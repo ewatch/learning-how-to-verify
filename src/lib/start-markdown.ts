@@ -1,6 +1,7 @@
 import type { Locale } from '../data/types';
 import { START_COPY as C, DIAGNOSE_COPY as D, START_ROUTES, START_LOOP, START_TOUR, startAgentPrompt } from '../data/start';
 import { PRACTICE_BY_ID } from '../data/practices';
+import { GUIDES_INDEX_COPY as G } from '../data/page-copy';
 import { GUIDES } from '../data/guides';
 import { SITE_URL } from './site';
 import { t } from '../i18n/ui';
@@ -16,12 +17,13 @@ const helpers = (locale: Locale) => {
 export function startMarkdown(locale: Locale): string {
   const { page, practice } = helpers(locale);
   const out = [`# ${C.title[locale]}`, '', C.intro[locale], '',
+    C.projectHint[locale], '', `[${C.project[locale]}](${page('diagnose/')})`, '',
     `**${C.after[locale]}:**`, '', ...C.outcomes.map((o) => `- ${o[locale]}`), '',
     `**${C.timeLabel[locale]}:** ${C.time[locale]}`, '',
     `## ${C.example[locale]}`, '', `${C.exampleText[locale]} **${C.rule[locale]}**`, '',
     `- \`reserve(rex, anna)\` → ${C.reservedFor[locale]}`,
     `- \`reserve(rex, ben)\` → ${C.rejected[locale]}`, '',
-    C.fee[locale], '',
+    ...C.risks.map((risk) => `- ${risk[locale]}`), '',
     `## ${C.learn[locale]}`, '', C.learnHint[locale], ''];
   START_TOUR.forEach((step, i) => {
     const p = step.practice ? PRACTICE_BY_ID.get(step.practice)! : undefined;
@@ -29,7 +31,7 @@ export function startMarkdown(locale: Locale): string {
     out.push(`${i + 1}. ${link}: ${step.exercise[locale]}${p?.sim ? ` (${C.sim[locale]})` : ''}`);
   });
   out.push('', `## ${C.whatNext[locale]}`, '',
-    `### ${C.diagnose[locale]}`, '', `${C.diagnoseHint[locale]} [${D.title[locale]}](${page('diagnose/')})`, '',
+    `[${G.first[locale]}](${page('guides/')})`, '',
     `### ${C.guides[locale]}`, '', C.guidesHint[locale], '',
     ...GUIDES.map((g) => `- [${g.title[locale]}](${page(`guides/${g.id}/`)})`),
     `- [${t(locale, 'navStack')}](${page('stack/')})`, '');

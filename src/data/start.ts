@@ -100,9 +100,16 @@ export const DIAGNOSE_COPY = {
 /** Copy for the "Getting Started" page: the guided tour. */
 export const START_COPY = {
   title: l('Getting Started', 'Erste Schritte'),
-  description: l('The tour has eight steps and takes 60–90 minutes. It uses a petstore example from the verification funnel to a canary rollout.', 'Die Tour hat acht Schritte und dauert 60 bis 90 Minuten. Das Petstore-Beispiel führt vom Trichter bis zu einem Canary Release.'),
-  intro: l('Use this tour to learn how to check code from coding agents.', 'Prüfe Code von Coding-Agenten anhand eines Beispiels. Die Tour zeigt dir die Checks in acht Schritten.'),
-  after: l('Afterwards you can', 'Danach kannst du'),
+  description: l('Choose a check for your next pull request or explore verification through a guided tour.', 'Wähle einen Check für deinen nächsten Pull Request oder lerne die Verfahren in einer Tour kennen.'),
+  intro: l('Think of the next change your coding agent will make. What must still work afterwards, and which check would tell you if it broke?', 'Denk an die nächste Änderung deines Coding-Agenten. Was muss danach weiter funktionieren? Welcher Check würde einen Fehler erkennen?'),
+  project: l('Improve verification in my project', 'Verifikation im eigenen Projekt verbessern'),
+  projectHint: l('Bring a recent bug or an upcoming change. Pick a symptom to find a first check. If you are unsure what already runs, start with the CI baseline.', 'Wähle einen kürzlich aufgetretenen Bug oder eine geplante Änderung. Über das Symptom findest du einen ersten Check. Wenn du die vorhandenen Checks noch nicht kennst, beginne mit der CI-Baseline.'),
+  risks: [
+    l('Stored state. After the rejection, read the reservation back. Anna must still own it.', 'Gespeicherter Zustand. Lies die Reservierung nach der Ablehnung erneut. Sie muss weiterhin Anna gehören.'),
+    l('Concurrency. Send both requests at once against an isolated database. Exactly one must succeed and exactly one active reservation must remain.', 'Nebenläufigkeit. Sende beide Requests gleichzeitig an eine isolierte Datenbank. Genau einer muss erfolgreich sein und genau eine aktive Reservierung muss bestehen bleiben.'),
+    l('Authorization. Have Ben try to cancel Anna’s reservation. Check both the denial and the unchanged reservation.', 'Autorisierung. Lass Ben versuchen, Annas Reservierung zu stornieren. Prüfe die Ablehnung und den unveränderten Zustand der Reservierung.'),
+  ],
+  after: l('In the guided tour you will learn to', 'In der Tour lernst du'),
   outcomes: [
     l('find a low-cost check for an error,', 'einen Check mit geringem Aufwand für einen Fehler finden,'),
     l('give the coding agent the results of type checks, lint and tests,', 'dem Coding-Agenten Ergebnisse von Type Checks, Lint und Tests geben,'),

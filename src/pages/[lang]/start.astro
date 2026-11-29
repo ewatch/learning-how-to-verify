@@ -1,8 +1,9 @@
 ---
+import { GUIDES_INDEX_COPY as G } from '../../data/page-copy';
 import Base from '../../layouts/Base.astro';
 import type { Locale } from '../../data/types';
 import { PRACTICE_BY_ID } from '../../data/practices';
-import { START_COPY as C, START_TOUR, DIAGNOSE_COPY } from '../../data/start';
+import { START_COPY as C, START_TOUR } from '../../data/start';
 import { GUIDE_BY_ID } from '../../data/guides';
 import { href, t } from '../../i18n/ui';
 import { langPaths } from '../../lib/paths';
@@ -25,6 +26,8 @@ const steps = START_TOUR.map((step) => {
     <header class="intro">
       <h1>{C.title[lang]}</h1>
       <p class="lede">{C.intro[lang]}</p>
+      <p>{C.projectHint[lang]}</p>
+      <a class="btn primary" href={href(lang, 'diagnose/')}>{C.project[lang]} →</a>
       <div class="facts">
         <div>
           <h2 class="eyebrow">{C.after[lang]}</h2>
@@ -36,7 +39,7 @@ const steps = START_TOUR.map((step) => {
         </div>
       </div>
       <div class="begin">
-        <a class="btn primary" href={steps[0].url} data-tour-begin data-step={steps[0].id}>{C.begin[lang]} →</a>
+        <a class="btn ghost" href={steps[0].url} data-tour-begin data-step={steps[0].id}>{C.begin[lang]} →</a>
         <p class="finished" role="status" data-tour-finished hidden>{C.finished[lang].replaceAll('{total}', String(steps.length))}</p>
         <p class="small muted progress" data-tour-status hidden>
           <span data-tour-count></span>
@@ -52,7 +55,7 @@ const steps = START_TOUR.map((step) => {
         <li class="ok"><code>reserve(rex, anna)</code><span class="arrow" aria-hidden="true">→</span><span class="res"><span aria-hidden="true">✓</span> {C.reservedFor[lang]}</span></li>
         <li class="bad"><code>reserve(rex, ben)</code><span class="arrow" aria-hidden="true">→</span><span class="res"><span aria-hidden="true">✗</span> {C.rejected[lang]}</span></li>
       </ol>
-      <p class="small muted fee">{C.fee[lang]}</p>
+      <ul>{C.risks.map((risk) => <li>{risk[lang]}</li>)}</ul>
       <p class="petstore"><a href={href(lang, 'petstore/')}>{C.petstore[lang]} <span aria-hidden="true">→</span></a></p>
     </aside>
 
@@ -77,9 +80,9 @@ const steps = START_TOUR.map((step) => {
       <h2 id="what-next">{C.whatNext[lang]}</h2>
       <div class="next-grid">
         <div class="card diag">
-          <h3>{C.diagnose[lang]}</h3>
-          <p>{C.diagnoseHint[lang]}</p>
-          <a class="btn ghost" href={href(lang, 'diagnose/')}>{DIAGNOSE_COPY.title[lang]} →</a>
+          <h3>{G.heading[lang]}</h3>
+          <p>{G.intro[lang]}</p>
+          <a class="btn ghost" href={href(lang, 'guides/#regression')}>{G.first[lang]} →</a>
         </div>
         <div class="setup">
           <h3>{C.guides[lang]}</h3>

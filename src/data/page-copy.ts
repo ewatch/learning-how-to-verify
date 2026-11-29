@@ -21,10 +21,17 @@ export const GLOSSARY_COPY = {
 };
 
 export const GUIDES_INDEX_COPY = {
-  intro: l(
-    'Use these guides to check a pet reservation or fee calculation. Each guide includes output from the tool. Introduce a known error to see how the tool reports it.',
-    'Prüfe mit diesen Anleitungen eine Reservierung oder eine Gebühr. Jede Anleitung zeigt die Ausgabe des Tools. Füge einen bekannten Fehler hinzu, um die Meldung zu prüfen.',
-  ),
+  heading: l('Verification guides', 'Anleitungen zur Verifikation'),
+  intro: l('Start with a failure your team has seen. Use your existing test runner and CI to protect the next change.', 'Wähle einen Fehler, der in deinem Projekt schon aufgetreten ist. Sichere die nächste Änderung mit dem vorhandenen Test Runner und der CI ab.'),
+  first: l('Turn a recent bug into a required pull-request check', 'Einen früheren Bug mit einem Pflicht-Check im Pull Request abdecken'),
+  steps: [
+    l('Choose a bug and agree on the expected result before the agent writes the fix. For example, Ben’s attempt to cancel Anna’s reservation must be denied and Anna must keep the reservation.', 'Wähle einen Bug und lege das erwartete Ergebnis fest, bevor der Agent den Fix schreibt. Beispiel: Bens Versuch, Annas Reservierung zu stornieren, muss abgelehnt werden. Annas Reservierung muss bestehen bleiben.'),
+    l('On an affected revision, arrange the smallest repeatable example using isolated test data. Run the test and inspect the failure. It should report the broken rule. Resolve setup errors first.', 'Stelle den Fehler auf einer betroffenen Revision mit isolierten Testdaten nach. Führe den Test aus und prüfe die Fehlermeldung. Sie soll die verletzte Regel zeigen. Behebe zuerst Fehler im Testaufbau.'),
+    l('Give the agent the failing result and the approved rule. Run the same test after the fix, then run the full required suite. Review changes to assertions, fixtures, permissions and CI settings.', 'Gib dem Agenten das Ergebnis und die vereinbarte Regel. Führe nach dem Fix denselben Test und danach alle Pflicht-Checks aus. Prüfe Änderungen an Assertions, Fixtures, Berechtigungen und CI-Konfiguration.'),
+    l('Run the test in a CI job on pull requests and require that job for merge. On a test pull request, verify that the broken revision fails the job and blocks merge. Push the fix and confirm the job passes.', 'Führe den Test in einem CI-Job für Pull Requests aus und mache den Job zur Merge-Voraussetzung. Prüfe in einem Test-Pull-Request, dass der Job mit der fehlerhaften Revision fehlschlägt und die Merge-Regel greift. Pushe den Fix und prüfe, dass der Job besteht.'),
+  ],
+  next: l('Which failure could still pass?', 'Welcher Fehler könnte noch unentdeckt bleiben?'),
+  deeper: l('If two requests can race, use the TLA+ guide to explore their possible execution orders. If a calculation must satisfy a rule for every permitted input, use the Dafny guide to express and prove that contract.', 'Wenn zwei Requests konkurrieren, untersuche mit der TLA+-Anleitung ihre möglichen Ausführungsreihenfolgen. Muss eine Berechnung für jede zulässige Eingabe eine Regel erfüllen, formuliere und beweise den Contract mit der Dafny-Anleitung.'),
 };
 
 export const STACK_COPY = {

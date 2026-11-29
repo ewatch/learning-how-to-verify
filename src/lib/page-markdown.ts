@@ -112,9 +112,10 @@ export function aboutMarkdown(loc: Locale): string {
 }
 
 export function guidesIndexMarkdown(loc: Locale): string {
-  const en = loc === 'en';
-  return [`# ${en ? 'Getting started' : 'Einstieg'}`, '',
-    GUIDES_INDEX_COPY.intro[loc], '',
+  const c = GUIDES_INDEX_COPY;
+  return [`# ${c.heading[loc]}`, '', c.intro[loc], '', `## ${c.first[loc]}`, '',
+    ...c.steps.map((step, i) => `${i + 1}. ${step[loc]}`), '',
+    `## ${c.next[loc]}`, '', c.deeper[loc], '',
     ...GUIDES.map((g) => `- [${g.title[loc]}](${SITE_URL}/${loc}/guides/${g.id}/index.md): ${g.outcome[loc]}`), ''].join('\n');
 }
 

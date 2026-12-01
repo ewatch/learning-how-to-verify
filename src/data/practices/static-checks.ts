@@ -36,7 +36,7 @@ export const staticChecks: Practice[] = [
       general: ev('moderate', f('gao2017', 'The study examined 400 public JavaScript defects. TypeScript and Flow would each have found approximately 15% of these defects. The defects had already passed through tests and review.', 'Von 400 öffentlichen JavaScript-Fehlern hätten TypeScript oder Flow jeweils etwa 15 % gefunden, obwohl diese Fehler Tests und Review schon überstanden hatten.')),
       ai: ev('moderate', f('mundler2025', 'Type errors made up 94% of compile errors in the TypeScript code that the LLM generated. Type-constrained decoding decreased compile errors by more than half and increased functional correctness.', '94 % der Compilerfehler in LLM-generiertem TypeScript waren Typfehler; typbeschränktes Decoding senkte die Compilerfehler um mehr als die Hälfte und verbesserte die funktionale Korrektheit.')),
     },
-    tools: { php: ['phpstan', 'psalm'], js: ['typescript'], python: ['mypy', 'pyright'], java: ['nullaway'], dotnet: ['roslyn'], go: ['go-vet'], rust: ['rustc'], cpp: ['clang'] },
+    tools: { php: ['phpstan', 'psalm'], js: ['typescript'], python: ['mypy', 'pyright', 'ty'], java: ['nullaway'], dotnet: ['roslyn'], go: ['go-vet'], rust: ['rustc'], cpp: ['clang'] },
     snippets: [
       { lang: 'js', file: 'reserve.ts', code: `// TypeScript 6: npx tsc --ignoreConfig --target es2022 --strict --noUncheckedIndexedAccess --noEmit reserve.ts
 // This version intentionally fails: 'pet' is possibly 'undefined'.
@@ -152,7 +152,7 @@ function owner(Reservation $reservation): string
       general: none(),
       ai: ev('moderate', f('sweagent2024', 'When the researchers removed the lint check from the SWE-agent edit command, success on SWE-bench Lite decreased from 18.0% to 15.0%.', 'In der Ablation von SWE-agent sank die Erfolgsquote auf SWE-bench Lite von 18,0 % auf 15,0 %, als der Linter-Schutz am Edit-Befehl entfernt wurde.')),
     },
-    tools: { php: ['phpcs', 'php-cs-fixer'], js: ['eslint', 'typescript-eslint', 'biome'], python: ['ruff'], java: ['checkstyle', 'detekt'], dotnet: ['roslyn-analyzers'], go: ['golangci-lint'], rust: ['clippy'], cpp: ['clang-tidy'], any: ['pre-commit'] },
+    tools: { php: ['phpcs', 'php-cs-fixer'], js: ['eslint', 'typescript-eslint', 'biome'], python: ['ruff'], java: ['checkstyle', 'detekt'], dotnet: ['roslyn-analyzers'], go: ['golangci-lint'], rust: ['clippy'], cpp: ['clang-tidy'], any: ['pre-commit', 'markdownlint'] },
     snippets: [
       { lang: 'js', file: 'eslint.config.js',
         enforcedBy: l('ESLint (with `typescript-eslint`) evaluates this config in your editor, in a `pre-commit` hook and in CI.', 'ESLint (mit `typescript-eslint`) prüft diese Konfiguration im Editor, im `pre-commit`-Hook und in CI.'),
@@ -242,7 +242,7 @@ select = ["E", "F", "B", "UP", "SIM", "S"]  # pyflakes, bugbear, security …
         f('sadowski2018tools', 'At Google, analysers were only used when built into the workflow (compiler, code review) and kept to a low effective false-positive rate.', 'Bei Google wurden Analysatoren nur genutzt, wenn sie im Arbeitsablauf (Compiler, Code-Review) steckten und kaum Fehlalarme lieferten.')),
       ai: ev('moderate', f('blyth2025', 'Feeding Bandit/Pylint findings back to GPT-4o cut outputs with security issues from over 40% to 13% within 10 iterations (preprint).', 'Bandit-/Pylint-Funde an GPT-4o zurückzugeben senkte den Anteil von Ausgaben mit Sicherheitsproblemen in 10 Iterationen von über 40 % auf 13 % (Preprint).')),
     },
-    tools: { php: ['phpstan', 'psalm'], java: ['error-prone', 'spotbugs', 'infer'], go: ['staticcheck'], cpp: ['clang-analyzer', 'cppcheck', 'infer'], any: ['semgrep'] },
+    tools: { php: ['phpstan', 'psalm'], java: ['error-prone', 'spotbugs', 'infer'], go: ['staticcheck', 'go-vet'], cpp: ['clang-analyzer', 'cppcheck', 'infer'], any: ['semgrep'] },
     snippets: [
       { lang: 'any', file: '.semgrep/no-client-price.yml',
         enforcedBy: l('Semgrep (`semgrep --config .semgrep --error`) evaluates this rule and fails CI on any finding (add `--severity ERROR` to fail only on `ERROR` rules).', 'Semgrep (`semgrep --config .semgrep --error`) wertet diese Regel aus und lässt CI bei jedem Fund fehlschlagen (mit `--severity ERROR` nur bei `ERROR`-Regeln).'),
@@ -317,7 +317,7 @@ select = ["E", "F", "B", "UP", "SIM", "S"]  # pyflakes, bugbear, security …
       { name: l('Supply chain (SBOM, provenance, pinning)', 'Lieferkette (SBOM, Herkunftsnachweis, Pinning)'), text: l('Record each component in the build. Check where each artifact came from. Start with lockfiles and a software bill of materials.', 'Erfasse jede Komponente des Builds. Prüfe die Herkunft der Artefakte. Beginne mit den Lockfiles und einem Software Bill of Materials.') },
       { name: l('DAST', 'DAST'), text: l('Dynamic scanning examines a running application. For example, run a baseline scan on a staging deployment.', 'Dynamic Scanning prüft eine laufende Anwendung. Führe zum Beispiel einen Baseline-Scan auf einem Staging-Deployment aus.') },
     ],
-    tools: { php: ['composer', 'psalm'], python: ['bandit'], go: ['gosec', 'govulncheck'], rust: ['cargo-audit'], any: ['gitleaks', 'osv-scanner', 'trivy', 'semgrep', 'syft', 'zap'] },
+    tools: { php: ['composer', 'psalm'], python: ['bandit'], go: ['gosec', 'govulncheck'], rust: ['cargo-audit'], any: ['gitleaks', 'osv-scanner', 'trivy', 'semgrep', 'syft', 'zap', 'defectdojo'] },
     snippets: [
       { lang: 'any', file: '.pre-commit-config.yaml',
         enforcedBy: l('The `pre-commit` framework installs a local Git hook and runs Gitleaks before `git commit`. Because `--no-verify` can skip local hooks, also run Gitleaks in CI to enforce it.', 'Das `pre-commit`-Framework richtet einen lokalen Git-Hook ein und führt Gitleaks vor `git commit` aus. Da `--no-verify` lokale Hooks umgehen kann, Gitleaks zur Durchsetzung zusätzlich in CI ausführen.'),
@@ -389,10 +389,11 @@ select = ["E", "F", "B", "UP", "SIM", "S"]  # pyflakes, bugbear, security …
       ai: none(),
     },
     variants: [
+      { name: l('Executable documentation', 'Ausführbare Dokumentation'), text: l('Run the reservation example from the quickstart against a fresh test database in CI. Check the returned status and reservation ID. Report the documentation file and line if the example fails.', 'Führe das Reservierungsbeispiel aus dem Quickstart in CI gegen eine frische Testdatenbank aus. Prüfe Status und Reservierungs-ID. Melde bei einem Fehler die Datei und die Zeile in der Dokumentation.') },
       { name: l('Flaky tests', 'Flaky Tests'), text: l('Run failed tests again automatically to identify tests with inconsistent results. Record the tests that give different results. Remove confirmed flaky tests from the required checks temporarily. Set a time limit to correct or remove each test. Tell coding agents to avoid skips, added delays and repeated runs until a pass. If the coding agent cannot find the cause, remove the test and record the reason.', 'Wiederhole fehlgeschlagene Tests automatisch, um Flaky Tests zu finden. Erfasse Tests mit wechselnden Ergebnissen. Entferne bestätigte Flaky Tests vorübergehend aus den erforderlichen Checks. Lege eine Frist zur Korrektur oder Entfernung fest. Verlange vom Coding-Agenten, dass er Tests weder überspringt noch künstliche Wartezeiten einfügt. Er darf Tests nicht bis zu einem zufälligen Erfolg wiederholen. Dokumentiere die Ursache oder die Entscheidung zur Entfernung.') },
       { name: l('New gates: off → observe → enforce', 'Neue Gates: off → observe → enforce'), text: l('First run the new check in observe mode. Record what the check would block. Examine the false positives. Then enable enforcement.', 'Starte den neuen Check im Modus observe. Erfasse, was der Check blockieren würde. Prüfe False Positives. Aktiviere danach den Modus enforce.') },
     ],
-    tools: { any: ['act', 'woodpecker', 'jenkins', 'pre-commit'] },
+    tools: { any: ['act', 'woodpecker', 'jenkins', 'pre-commit', 'tekton'] },
     snippets: [
       { lang: 'any', file: '.github/workflows/ci.yml',
         enforcedBy: l('GitHub Actions runs this workflow on every pull request and push (or run it locally with `act`). Branch Protection / Rulesets on your Git host enforce the `verify` job as a required status check before merge.', 'GitHub Actions führt diesen Workflow bei jedem Pull Request und Push aus (lokal auch mit `act`). Branch Protection oder Rulesets beim Git-Host erzwingen den Job `verify` als erforderlichen Status Check vor dem Merge.'),
@@ -471,7 +472,7 @@ jobs:
         f('mathews2024', 'Giving GPT-4 and Llama 3 the tests together with the problem statement raised success on MBPP and HumanEval.', 'Bekamen GPT-4 und Llama 3 die Tests zusammen mit der Aufgabenstellung, stieg der Erfolg auf MBPP und HumanEval.'),
         f('reflexion2023', 'Iterating on unit-test feedback raised HumanEval pass@1 to 91%.', 'Iteration auf Unit-Test-Feedback hob pass@1 auf HumanEval auf 91 %.')),
     },
-    tools: { php: ['phpunit', 'pest'], js: ['vitest'], python: ['pytest'], java: ['junit'], dotnet: ['xunit'], go: ['go-test'], rust: ['cargo-test'], cpp: ['googletest'], any: ['spec-kit'] },
+    tools: { php: ['phpunit', 'pest'], js: ['vitest', 'mocha'], python: ['pytest'], java: ['junit'], dotnet: ['xunit'], go: ['go-test'], rust: ['cargo-test'], cpp: ['googletest'], any: ['spec-kit'] },
     snippets: [
       { lang: 'js', file: 'reserve.test.ts',
         enforcedBy: l('Vitest (or Jest) runs these approved tests; CODEOWNERS enforced by your Git host\'s branch protection keeps the file unchanged while the code is written.', 'Vitest (oder Jest) führt diese freigegebenen Tests aus; CODEOWNERS mit Branch Protection beim Git-Host hält die Datei während der Implementierung unverändert.'),
@@ -567,7 +568,7 @@ final class ReservationTest extends TestCase
       general: none(),
       ai: ev('moderate', f('impossiblebench2026', 'GPT-5 made the checks pass without solving the problem on 76% of impossible tasks in one SWE-bench variant. Hidden tests decreased this behavior to almost zero. Read-only tests prevented changes to the tests.', 'GPT-5 schummelte in einer SWE-bench-Variante bei 76 % der unmöglichen Aufgaben; versteckte Tests senkten das fast auf null, schreibgeschützte Tests verhinderten Teständerungen.')),
     },
-    tools: { any: ['pre-commit', 'danger'] },
+    tools: { any: ['pre-commit', 'danger', 'gerrit'] },
     snippets: [
       { lang: 'any', file: '.github/CODEOWNERS',
         enforcedBy: l('GitHub reads `.github/CODEOWNERS` and enforces it only when branch protection or rulesets require Code Owner review before merge (GitLab uses `.gitlab/CODEOWNERS` or root `CODEOWNERS`, Premium plan). Without branch protection enabled, the file does not block merges.', 'GitHub liest `.github/CODEOWNERS` und erzwingt die Regel nur, wenn Branch Protection oder Rulesets vor dem Merge eine Code-Owner-Freigabe verlangen (GitLab nutzt `.gitlab/CODEOWNERS` oder `CODEOWNERS` im Root, Premium-Plan). Ohne aktivierte Branch Protection blockiert die Datei keinen Merge.'),

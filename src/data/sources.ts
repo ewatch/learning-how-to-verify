@@ -8,6 +8,7 @@ const s = (id: string, authors: string, title: string, venue: string, year: numb
   ({ id, authors, title, venue, year, url, preprint, verified: true });
 
 export const SOURCES: Source[] = [
+  s('nist2010recovery', 'Swanson, Bowen, Phillips, Gallup, Lynes', 'Contingency Planning Guide for Federal Information Systems', 'NIST SP 800-34 Rev. 1', 2010, 'https://doi.org/10.6028/NIST.SP.800-34r1'),
   s('just2014', 'Just, Jalali, Inozemtseva, Ernst, Holmes, Fraser', 'Are Mutants a Valid Substitute for Real Faults in Software Testing?', 'FSE', 2014, 'https://doi.org/10.1145/2635868.2635929'),
   s('inozemtseva2014', 'Inozemtseva, Holmes', 'Coverage Is Not Strongly Correlated with Test Suite Effectiveness', 'ICSE', 2014, 'https://doi.org/10.1145/2568225.2568271'),
   s('newcombe2015', 'Newcombe, Rath, Zhang, Munteanu, Brooker, Deardeuff', 'How Amazon Web Services Uses Formal Methods', 'CACM 58(4)', 2015, 'https://doi.org/10.1145/2699417'),

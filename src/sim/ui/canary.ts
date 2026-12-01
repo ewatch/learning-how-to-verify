@@ -20,7 +20,7 @@ const R = {
       'rollback-errors': (v: CV, l: Lang) => [`At ${v.weight}%, ${v.v2Hits} of ${v.v2Req} requests to v2 failed. That is an error rate of ${p1(v.v2Rate, l)}. The limit is ${p1(v.limit, l)}: v1 had ${p1(v.v1Rate, l)}, plus 1 point.`, `The rollout stopped at step ${v.stage} of ${STAGES.length}. ${n(v.affected, l)} requests hit the bug, not all users.`],
       'rollback-business': (v: CV, l: Lang) => [`At ${v.weight}%, ${v.v2Hits} of ${v.v2Req} reservations on v2 had a wrong price. That is ${p1(v.v2Rate, l)}. The limit is ${p1(v.limit, l)}: v1 had ${p1(v.v1Rate, l)}, plus 1 point.`, `All of these requests returned status 200. Only the business metric shows the bug. ${n(v.affected, l)} requests hit it before the rollback.`],
       'false-alarm': (v: CV, l: Lang) => [`At ${v.weight}%, only ${v.v2Req} requests reached v2. ${v.v2Hits} of them failed by chance: ${p1(v.v2Rate, l)}, above the limit of ${p1(v.limit, l)}.`, 'With few requests, one or two errors change the rate a lot. Real analyses set a minimum number of requests or measure more than once.'],
-      promoted: (v: CV, l: Lang) => [`v2 has no bug. Its error rate stayed below the limit at each step: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight}%: ${p1(s.v2Err, l)}`).join(', ')}.`, 'Each step compares v2 with v1 in the same time window.'],
+      promoted: (v: CV, l: Lang) => [`v2 has no bug. Its error rate stayed below the limit at each step: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight}%: ${p1(s.v2Err, l)}`).join(', ')}.`, 'At 100%, all requests reach v2. The last comparison with v1 was at 50%.'],
       'silent-missed': (v: CV, l: Lang) => [`v2 returned a wrong price on ${n(v.wrong, l)} of ${n(v.v2Total, l)} requests. Each of them had status 200, so the error rate of v2 stayed near the rate of v1.`, 'The analysis did not measure prices. A canary only finds what it measures.'],
       missed: () => ['v2 has a bug, but no step crossed the limit. This is chance: with few requests per step, the rates vary.'],
     } as Record<CanaryOutcome['causeId'], (v: CV, l: Lang) => string[]>,
@@ -54,7 +54,7 @@ const R = {
       'rollback-errors': (v: CV, l: Lang) => [`Bei ${v.weight} % sind ${v.v2Hits} von ${v.v2Req} Anfragen an v2 gescheitert. Das ist eine Fehlerrate von ${p1(v.v2Rate, l)}. Die Grenze ist ${p1(v.limit, l)}: v1 hatte ${p1(v.v1Rate, l)}, plus 1 Punkt.`, `Der Rollout stoppte bei Schritt ${v.stage} von ${STAGES.length}. ${n(v.affected, l)} Anfragen trafen den Fehler, nicht alle Nutzer.`],
       'rollback-business': (v: CV, l: Lang) => [`Bei ${v.weight} % hatten ${v.v2Hits} von ${v.v2Req} Reservierungen auf v2 einen falschen Preis. Das sind ${p1(v.v2Rate, l)}. Die Grenze ist ${p1(v.limit, l)}: v1 hatte ${p1(v.v1Rate, l)}, plus 1 Punkt.`, `Alle diese Anfragen lieferten Status 200. Nur die Geschäftsmetrik zeigt den Fehler. ${n(v.affected, l)} Anfragen trafen ihn vor dem Rollback.`],
       'false-alarm': (v: CV, l: Lang) => [`Bei ${v.weight} % erreichten nur ${v.v2Req} Anfragen v2. ${v.v2Hits} davon scheiterten zufällig: ${p1(v.v2Rate, l)}, über der Grenze von ${p1(v.limit, l)}.`, 'Bei wenigen Anfragen ändern ein oder zwei Fehler die Rate stark. Echte Analysen setzen eine Mindestzahl an Anfragen oder messen mehrmals.'],
-      promoted: (v: CV, l: Lang) => [`v2 hat keinen Fehler. Die Fehlerrate blieb in jedem Schritt unter der Grenze: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight} %: ${p1(s.v2Err, l)}`).join(', ')}.`, 'Jeder Schritt vergleicht v2 mit v1 im selben Zeitfenster.'],
+      promoted: (v: CV, l: Lang) => [`v2 hat keinen Fehler. Die Fehlerrate blieb in jedem Schritt unter der Grenze: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight} %: ${p1(s.v2Err, l)}`).join(', ')}.`, 'Bei 100 % gehen alle Requests an v2. Der letzte Vergleich mit v1 fand bei 50 % statt.'],
       'silent-missed': (v: CV, l: Lang) => [`v2 lieferte bei ${n(v.wrong, l)} von ${n(v.v2Total, l)} Anfragen einen falschen Preis. Jede davon hatte Status 200, darum blieb die Fehlerrate von v2 nahe bei der von v1.`, 'Die Analyse hat keine Preise gemessen. Ein Canary findet nur, was er misst.'],
       missed: () => ['v2 hat einen Fehler, aber kein Schritt hat die Grenze überschritten. Das ist Zufall: Bei wenigen Anfragen pro Schritt schwanken die Raten.'],
     } as Record<CanaryOutcome['causeId'], (v: CV, l: Lang) => string[]>,
@@ -85,12 +85,12 @@ export function canaryView(o: CanaryOutcome, report: string, lang: Lang): Result
 
 const T = {
   en: {
-    intro: 'v2 rolls out at 5%, 25%, 50%, and 100% traffic; automated checks compare v2 to v1 after each stage. Pick a bug in v2 and whether a business metric is checked.',
+    intro: 'Compare v2 with v1 at 5%, 25%, and 50% traffic. If those checks pass, v2 receives all requests. Pick a bug in v2 and whether a business metric is checked.',
     bug: 'Version 2 has…', bugs: { none: 'no bug', errors: 'a crash bug (8% errors)', silent: 'a silent bug (wrong price, status 200)' },
     biz: 'Analysis also watches a business metric: share of reservations with the correct price',
     start: 'Start rollout', users: 'users', stage: 'Stage', err: 'errors', wrong: 'wrong price', decision: 'Decision',
     promote: 'continue', rollback: 'roll back', reasons: { errors: 'v2 error rate above v1 + 1%', business: 'v2 wrong-price rate above v1 + 1%' },
-    notMeasured: 'not measured',
+    notMeasured: 'not measured', requests: 'requests', complete: 'full rollout',
     chart: 'Traffic diagram: requests go from users to v1 or v2; the share for v2 grows with each stage. Requests that hit the bug are coloured. The table below lists each stage.',
   },
   de: {
@@ -99,7 +99,7 @@ const T = {
     biz: 'Analyse beobachtet auch eine Geschäftsmetrik: Anteil der Reservierungen mit korrektem Preis',
     start: 'Rollout starten', users: 'Nutzer', stage: 'Stufe', err: 'Fehler', wrong: 'falscher Preis', decision: 'Entscheidung',
     promote: 'weiter', rollback: 'zurückrollen', reasons: { errors: 'Fehlerrate v2 über v1 + 1 %', business: 'Falschpreis-Rate v2 über v1 + 1 %' },
-    notMeasured: 'nicht gemessen',
+    notMeasured: 'nicht gemessen', requests: 'Requests', complete: 'Rollout abgeschlossen',
     chart: 'Verkehrsdiagramm: Anfragen gehen von den Nutzern an v1 oder v2; der Anteil für v2 wächst mit jeder Stufe. Anfragen, die den Fehler treffen, sind farbig. Die Tabelle darunter listet jede Stufe.',
   },
 };
@@ -171,9 +171,9 @@ export function mount(root: HTMLElement, lang: Lang) {
 
   function row(s: StageResult) {
     const pct = (n: number, d: number) => (d ? `${((100 * n) / d).toFixed(1)}%` : '–');
-    const cell = (c: StageResult['v1']) => h('td', {}, `${t.err} ${pct(c.err, c.req)}`, h('br'), h('span', { class: 'muted small' }, S.biz ? `${t.wrong} ${pct(c.wrong, c.req)}` : `${t.wrong}: ${t.notMeasured}`));
+    const cell = (c: StageResult['v1']) => h('td', {}, `${n(c.req, lang)} ${t.requests}`, h('br'), `${t.err} ${pct(c.err, c.req)}`, h('br'), h('span', { class: 'muted small' }, S.biz ? `${t.wrong} ${pct(c.wrong, c.req)}` : `${t.wrong}: ${t.notMeasured}`));
     return h('tr', { class: s.decision === 'rollback' ? 'cur' : '' }, h('td', {}, `${s.weight}%`), cell(s.v1), cell(s.v2),
-      h('td', {}, s.decision === 'rollback' ? h('span', { class: 'sim-pill bad' }, `↩ ${t.rollback}`) : h('span', { class: 'sim-pill ok' }, `→ ${t.promote}`), s.reason ? h('div', { class: 'sim-hint' }, t.reasons[s.reason]) : ''));
+      h('td', {}, s.decision === 'rollback' ? h('span', { class: 'sim-pill bad' }, `↩ ${t.rollback}`) : h('span', { class: 'sim-pill ok' }, s.weight === 100 ? t.complete : `→ ${t.promote}`), s.reason ? h('div', { class: 'sim-hint' }, t.reasons[s.reason]) : ''));
   }
 
   function reset() { S.run++; cancelAnimationFrame(anim); dots = []; weight = 0; tbody.replaceChildren(); panel.clear(); frame(); startBtn.disabled = false; }
@@ -195,6 +195,7 @@ export function mount(root: HTMLElement, lang: Lang) {
       if (s.decision === 'rollback') { weight = 0; frame(); break; }
     }
     if (!reducedMotion()) await sleep(900);
+    if (id !== S.run) return;
     cancelAnimationFrame(anim); dots = []; frame();
     const opts = { bug: S.bug, businessMetric: S.biz };
     panel.show(canaryView(canaryOutcome(opts, stages), canaryReport(opts, stages), lang));

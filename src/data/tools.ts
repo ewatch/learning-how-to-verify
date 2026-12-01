@@ -32,6 +32,7 @@ export const TOOLS: Tool[] = [
   t('phpunit-snapshots', 'PHPUnit Snapshot Assertions', 'https://github.com/spatie/phpunit-snapshot-assertions', 'spatie/phpunit-snapshot-assertions', 'MIT', ['php']),
 
   // ---------- test runners ----------
+  t('mocha', 'Mocha', 'https://github.com/mochajs/mocha', 'mochajs/mocha', 'MIT', ['js']),
   t('vitest', 'Vitest', 'https://vitest.dev', 'vitest-dev/vitest', 'MIT', ['js']),
   t('jest', 'Jest', 'https://jestjs.io', 'jestjs/jest', 'MIT', ['js']),
   t('node-test', 'node:test', 'https://nodejs.org/api/test.html', 'nodejs/node', 'MIT', ['js']),
@@ -55,6 +56,7 @@ export const TOOLS: Tool[] = [
   t('rapidcheck', 'RapidCheck', 'https://github.com/emil-e/rapidcheck', 'emil-e/rapidcheck', 'BSD-2-Clause', ['cpp']),
 
   // ---------- fuzzing ----------
+  t('honggfuzz', 'honggfuzz', 'https://github.com/google/honggfuzz', 'google/honggfuzz', 'Apache-2.0', ['cpp']),
   t('jazzer-js', 'Jazzer.js', 'https://github.com/CodeIntelligenceTesting/jazzer.js', 'CodeIntelligenceTesting/jazzer.js', 'Apache-2.0', ['js']),
   t('atheris', 'Atheris', 'https://github.com/google/atheris', 'google/atheris', 'Apache-2.0', ['python']),
   t('jazzer', 'Jazzer', 'https://github.com/CodeIntelligenceTesting/jazzer', 'CodeIntelligenceTesting/jazzer', 'Apache-2.0', ['java']),
@@ -76,6 +78,7 @@ export const TOOLS: Tool[] = [
   t('mull', 'Mull', 'https://mull.readthedocs.io', 'mull-project/mull', 'Apache-2.0', ['cpp']),
 
   // ---------- coverage ----------
+  t('istanbul', 'nyc (Istanbul)', 'https://github.com/istanbuljs/nyc', 'istanbuljs/nyc', 'ISC', ['js']),
   t('c8', 'c8', 'https://github.com/bcoe/c8', 'bcoe/c8', 'ISC', ['js']),
   t('coveragepy', 'Coverage.py', 'https://coverage.readthedocs.io', 'coveragepy/coveragepy', 'Apache-2.0', ['python']),
   t('jacoco', 'JaCoCo', 'https://www.jacoco.org', 'jacoco/jacoco', 'EPL-2.0', ['java']),
@@ -85,16 +88,18 @@ export const TOOLS: Tool[] = [
   t('lcov', 'gcov + lcov', 'https://github.com/linux-test-project/lcov', 'linux-test-project/lcov', 'GPL-2.0', ['cpp']),
 
   // ---------- types & compilers ----------
+  t('ty', 'ty', 'https://github.com/astral-sh/ty', 'astral-sh/ty', 'MIT', ['python']),
   t('typescript', 'TypeScript', 'https://www.typescriptlang.org', 'microsoft/TypeScript', 'Apache-2.0', ['js']),
   t('mypy', 'mypy', 'https://mypy-lang.org', 'python/mypy', 'MIT', ['python']),
   t('pyright', 'Pyright', 'https://microsoft.github.io/pyright/', 'microsoft/pyright', 'MIT', ['python']),
-  t('nullaway', 'NullAway', 'https://github.com/uber/NullAway', 'uber/NullAway', 'MIT', ['java']),
+  t('nullaway', 'NullAway', 'https://github.com/apache/nullaway', 'apache/nullaway', 'MIT', ['java']),
   t('roslyn', 'Roslyn (C# compiler, nullable reference types)', 'https://github.com/dotnet/roslyn', 'dotnet/roslyn', 'MIT', ['dotnet']),
   t('go-vet', 'go vet', 'https://pkg.go.dev/cmd/vet', 'golang/go', 'BSD-3-Clause', ['go']),
   t('rustc', 'rustc (borrow checker)', 'https://www.rust-lang.org', 'rust-lang/rust', 'Apache-2.0', ['rust']),
   t('clang', 'Clang / LLVM', 'https://clang.llvm.org', 'llvm/llvm-project', 'Apache-2.0 WITH LLVM-exception', ['cpp']),
 
   // ---------- lint ----------
+  t('markdownlint', 'markdownlint', 'https://github.com/DavidAnson/markdownlint', 'DavidAnson/markdownlint', 'MIT', ['any']),
   t('eslint', 'ESLint', 'https://eslint.org', 'eslint/eslint', 'MIT', ['js']),
   t('typescript-eslint', 'typescript-eslint', 'https://typescript-eslint.io', 'typescript-eslint/typescript-eslint', 'MIT', ['js']),
   t('biome', 'Biome', 'https://biomejs.dev', 'biomejs/biome', 'Apache-2.0', ['js']),
@@ -116,6 +121,7 @@ export const TOOLS: Tool[] = [
   t('clang-analyzer', 'Clang Static Analyzer', 'https://clang-analyzer.llvm.org', 'llvm/llvm-project', 'Apache-2.0 WITH LLVM-exception', ['cpp']),
 
   // ---------- security scanning ----------
+  t('defectdojo', 'DefectDojo (finding management)', 'https://github.com/DefectDojo/django-DefectDojo', 'DefectDojo/django-DefectDojo', 'BSD-3-Clause', ['any']),
   t('bandit', 'Bandit', 'https://bandit.readthedocs.io', 'PyCQA/bandit', 'Apache-2.0', ['python']),
   t('gosec', 'gosec', 'https://github.com/securego/gosec', 'securego/gosec', 'Apache-2.0', ['go']),
   t('govulncheck', 'govulncheck', 'https://go.dev/doc/security/vuln/', 'golang/vuln', 'BSD-3-Clause', ['go']),
@@ -132,12 +138,14 @@ export const TOOLS: Tool[] = [
   t('threagile', 'Threagile', 'https://threagile.io', 'Threagile/threagile', 'MIT', ['any']),
 
   // ---------- CI ----------
+  t('tekton', 'Tekton Pipelines', 'https://github.com/tektoncd/pipeline', 'tektoncd/pipeline', 'Apache-2.0', ['any']),
   t('woodpecker', 'Woodpecker CI', 'https://woodpecker-ci.org', 'woodpecker-ci/woodpecker', 'Apache-2.0', ['any']),
   t('jenkins', 'Jenkins', 'https://www.jenkins.io', 'jenkinsci/jenkins', 'MIT', ['any']),
   t('act', 'act (run GitHub Actions locally)', 'https://nektosact.com', 'nektos/act', 'MIT', ['any']),
   t('pre-commit', 'pre-commit', 'https://pre-commit.com', 'pre-commit/pre-commit', 'MIT', ['any']),
 
   // ---------- architecture & refactoring ----------
+  t('cpp-dependencies', 'cpp-dependencies', 'https://github.com/tomtom-international/cpp-dependencies', 'tomtom-international/cpp-dependencies', 'Apache-2.0', ['cpp']),
   t('dependency-cruiser', 'dependency-cruiser', 'https://github.com/sverweij/dependency-cruiser', 'sverweij/dependency-cruiser', 'MIT', ['js']),
   t('import-linter', 'Import Linter', 'https://import-linter.readthedocs.io', 'import-linter/import-linter', 'BSD-2-Clause', ['python']),
   t('archunit', 'ArchUnit', 'https://www.archunit.org', 'TNG/ArchUnit', 'Apache-2.0', ['java']),
@@ -150,6 +158,10 @@ export const TOOLS: Tool[] = [
   t('comby', 'Comby', 'https://comby.dev', 'comby-tools/comby', 'Apache-2.0', ['any']),
 
   // ---------- integration / component / e2e / BDD ----------
+  t('wiremock', 'WireMock', 'https://github.com/wiremock/wiremock', 'wiremock/wiremock', 'Apache-2.0', ['any']),
+  t('selenium', 'Selenium', 'https://github.com/SeleniumHQ/selenium', 'SeleniumHQ/selenium', 'Apache-2.0', ['js', 'python', 'java', 'dotnet']),
+  t('robot', 'Robot Framework', 'https://github.com/robotframework/robotframework', 'robotframework/robotframework', 'Apache-2.0', ['any']),
+  t('go-cmp', 'go-cmp', 'https://github.com/google/go-cmp', 'google/go-cmp', 'BSD-3-Clause', ['go']),
   t('testcontainers', 'Testcontainers', 'https://testcontainers.com', 'testcontainers/testcontainers-java', 'MIT', ['java', 'js', 'python', 'dotnet', 'go', 'rust']),
   t('playwright', 'Playwright', 'https://playwright.dev', 'microsoft/playwright', 'Apache-2.0', ['js', 'python', 'java', 'dotnet']),
   t('cypress', 'Cypress', 'https://www.cypress.io', 'cypress-io/cypress', 'MIT', ['js']),
@@ -162,22 +174,27 @@ export const TOOLS: Tool[] = [
   t('restler', 'RESTler', 'https://github.com/microsoft/restler-fuzzer', 'microsoft/restler-fuzzer', 'MIT', ['any']),
 
   // ---------- contracts (consumer-driven) ----------
+  t('buf', 'Buf (schema compatibility)', 'https://github.com/bufbuild/buf', 'bufbuild/buf', 'Apache-2.0', ['any']),
   t('pact', 'Pact', 'https://docs.pact.io', 'pact-foundation/pact-js', 'MIT', ['js', 'python', 'java', 'dotnet', 'go', 'rust']),
   t('specmatic', 'Specmatic', 'https://specmatic.io', 'specmatic/specmatic', 'MIT', ['any']),
 
   // ---------- snapshot / approval ----------
+  t('snapshottest', 'snapshottest', 'https://github.com/syrusakbary/snapshottest', 'syrusakbary/snapshottest', 'MIT', ['python']),
   t('syrupy', 'syrupy', 'https://github.com/syrupy-project/syrupy', 'syrupy-project/syrupy', 'MIT', ['python']),
   t('approvaltests', 'ApprovalTests', 'https://approvaltests.com', 'approvals/ApprovalTests.Java', 'Apache-2.0', ['java', 'dotnet', 'python', 'cpp', 'js']),
   t('verify', 'Verify', 'https://github.com/VerifyTests/Verify', 'VerifyTests/Verify', 'MIT', ['dotnet']),
   t('insta', 'insta', 'https://insta.rs', 'mitsuhiko/insta', 'Apache-2.0', ['rust']),
 
   // ---------- UI / a11y / visual ----------
+  t('obs', 'OBS Studio (session recording)', 'https://github.com/obsproject/obs-studio', 'obsproject/obs-studio', 'GPL-2.0', ['any']),
   t('axe-core', 'axe-core', 'https://github.com/dequelabs/axe-core', 'dequelabs/axe-core', 'MPL-2.0', ['js', 'any']),
   t('lighthouse', 'Lighthouse', 'https://developer.chrome.com/docs/lighthouse', 'GoogleChrome/lighthouse', 'Apache-2.0', ['any']),
   t('pa11y', 'Pa11y', 'https://pa11y.org', 'pa11y/pa11y', 'LGPL-3.0', ['any']),
   t('backstopjs', 'BackstopJS', 'https://github.com/garris/BackstopJS', 'garris/BackstopJS', 'MIT', ['any']),
 
   // ---------- benchmark / performance / load ----------
+  t('asv', 'asv', 'https://github.com/airspeed-velocity/asv', 'airspeed-velocity/asv', 'BSD-3-Clause', ['python']),
+  t('jmeter', 'Apache JMeter', 'https://github.com/apache/jmeter', 'apache/jmeter', 'Apache-2.0', ['any']),
   t('tinybench', 'tinybench', 'https://github.com/tinylibs/tinybench', 'tinylibs/tinybench', 'MIT', ['js']),
   t('pytest-benchmark', 'pytest-benchmark', 'https://pytest-benchmark.readthedocs.io', 'ionelmc/pytest-benchmark', 'BSD-2-Clause', ['python']),
   t('jmh', 'JMH', 'https://github.com/openjdk/jmh', 'openjdk/jmh', 'GPL-2.0', ['java']),
@@ -202,6 +219,7 @@ export const TOOLS: Tool[] = [
   t('parca', 'Parca', 'https://www.parca.dev', 'parca-dev/parca', 'Apache-2.0', ['any']),
 
   // ---------- formal ----------
+  t('apalache', 'Apalache', 'https://apalache-mc.org', 'apalache-mc/apalache', 'Apache-2.0', ['any']),
   t('tlaplus', 'TLA+ (TLC model checker)', 'https://lamport.azurewebsites.net/tla/tla.html', 'tlaplus/tlaplus', 'MIT', ['any']),
   t('dafny', 'Dafny', 'https://dafny.org', 'dafny-lang/dafny', 'MIT', ['any']),
   t('lean', 'Lean 4', 'https://lean-lang.org', 'leanprover/lean4', 'Apache-2.0', ['any']),
@@ -218,6 +236,7 @@ export const TOOLS: Tool[] = [
   t('klee', 'KLEE', 'https://klee-se.org', 'klee/klee', 'NCSA', ['cpp']),
 
   // ---------- contracts / runtime checks ----------
+  t('boost-contract', 'Boost.Contract', 'https://github.com/boostorg/contract', 'boostorg/contract', 'BSL-1.0', ['cpp']),
   t('zod', 'Zod', 'https://zod.dev', 'colinhacks/zod', 'MIT', ['js']),
   t('icontract', 'icontract', 'https://github.com/Parquery/icontract', 'Parquery/icontract', 'MIT', ['python']),
   t('deal', 'deal', 'https://deal.readthedocs.io', 'life4/deal', 'MIT', ['python']),
@@ -231,6 +250,8 @@ export const TOOLS: Tool[] = [
   t('valgrind', 'Valgrind', 'https://valgrind.org', 'https://sourceware.org/git/valgrind.git', 'GPL-2.0', ['cpp']),
 
   // ---------- production: rollout, traffic, flags ----------
+  t('flagd', 'flagd', 'https://github.com/open-feature/flagd', 'open-feature/flagd', 'Apache-2.0', ['any']),
+  t('traefik', 'Traefik Proxy', 'https://github.com/traefik/traefik', 'traefik/traefik', 'MIT', ['any']),
   t('argo-rollouts', 'Argo Rollouts', 'https://argoproj.github.io/rollouts/', 'argoproj/argo-rollouts', 'Apache-2.0', ['any']),
   t('flagger', 'Flagger', 'https://flagger.app', 'fluxcd/flagger', 'Apache-2.0', ['any']),
   t('envoy', 'Envoy', 'https://www.envoyproxy.io', 'envoyproxy/envoy', 'Apache-2.0', ['any']),
@@ -241,6 +262,10 @@ export const TOOLS: Tool[] = [
   t('flagsmith', 'Flagsmith', 'https://www.flagsmith.com', 'Flagsmith/flagsmith', 'BSD-3-Clause', ['any']),
 
   // ---------- observability ----------
+  t('skywalking', 'Apache SkyWalking', 'https://github.com/apache/skywalking', 'apache/skywalking', 'Apache-2.0', ['any']),
+  t('alloy', 'Grafana Alloy', 'https://github.com/grafana/alloy', 'grafana/alloy', 'Apache-2.0', ['any']),
+  t('faro', 'Grafana Faro Web SDK', 'https://github.com/grafana/faro-web-sdk', 'grafana/faro-web-sdk', 'Apache-2.0', ['js']),
+  t('tempo', 'Grafana Tempo', 'https://github.com/grafana/tempo', 'grafana/tempo', 'AGPL-3.0', ['any']),
   t('opentelemetry', 'OpenTelemetry', 'https://opentelemetry.io', 'open-telemetry/opentelemetry-specification', 'Apache-2.0', ['any']),
   t('prometheus', 'Prometheus', 'https://prometheus.io', 'prometheus/prometheus', 'Apache-2.0', ['any']),
   t('alertmanager', 'Alertmanager', 'https://prometheus.io/docs/alerting/latest/alertmanager/', 'prometheus/alertmanager', 'Apache-2.0', ['any']),
@@ -253,13 +278,18 @@ export const TOOLS: Tool[] = [
   t('boomerang', 'Boomerang', 'https://akamai.github.io/boomerang/', 'akamai/boomerang', 'BSD-3-Clause', ['js']),
   t('growthbook', 'GrowthBook', 'https://www.growthbook.io', 'growthbook/growthbook', 'MIT', ['any']),
 
+  // ---------- recovery ----------
+  t('restic', 'restic', 'https://github.com/restic/restic', 'restic/restic', 'BSD-2-Clause', ['any']),
+
   // ---------- chaos ----------
+  t('chaosblade', 'ChaosBlade', 'https://github.com/chaosblade-io/chaosblade', 'chaosblade-io/chaosblade', 'Apache-2.0', ['any']),
   t('chaos-mesh', 'Chaos Mesh', 'https://chaos-mesh.org', 'chaos-mesh/chaos-mesh', 'Apache-2.0', ['any']),
   t('litmus', 'LitmusChaos', 'https://litmuschaos.io', 'litmuschaos/litmus', 'Apache-2.0', ['any']),
   t('toxiproxy', 'Toxiproxy', 'https://github.com/Shopify/toxiproxy', 'Shopify/toxiproxy', 'MIT', ['any']),
   t('chaostoolkit', 'Chaos Toolkit', 'https://chaostoolkit.org', 'chaostoolkit/chaostoolkit', 'Apache-2.0', ['any']),
 
   // ---------- config ----------
+  t('opa', 'Open Policy Agent', 'https://github.com/open-policy-agent/opa', 'open-policy-agent/opa', 'Apache-2.0', ['any']),
   t('conftest', 'Conftest (OPA)', 'https://www.conftest.dev', 'open-policy-agent/conftest', 'Apache-2.0', ['any']),
   t('kubeconform', 'kubeconform', 'https://github.com/yannh/kubeconform', 'yannh/kubeconform', 'Apache-2.0', ['any']),
   t('checkov', 'Checkov', 'https://www.checkov.io', 'bridgecrewio/checkov', 'Apache-2.0', ['any']),
@@ -270,6 +300,7 @@ export const TOOLS: Tool[] = [
   t('osquery', 'osquery', 'https://osquery.io', 'osquery/osquery', 'Apache-2.0 OR GPL-2.0', ['any']),
 
   // ---------- review & agents ----------
+  t('agentevals', 'AgentEvals', 'https://github.com/langchain-ai/agentevals', 'langchain-ai/agentevals', 'MIT', ['python']),
   t('reviewdog', 'reviewdog', 'https://github.com/reviewdog/reviewdog', 'reviewdog/reviewdog', 'MIT', ['any']),
   t('danger', 'Danger', 'https://danger.systems/js/', 'danger/danger-js', 'MIT', ['any']),
   t('gerrit', 'Gerrit', 'https://www.gerritcodereview.com', 'https://gerrit.googlesource.com/gerrit', 'Apache-2.0', ['any']),

@@ -11,9 +11,9 @@ const filled = (x: L, where: string) => {
 };
 
 describe('practice data', () => {
-  it('has 56 practices with unique ids', () => {
-    expect(PRACTICES).toHaveLength(56);
-    expect(PRACTICE_BY_ID.size).toBe(56);
+  it('has 57 practices with unique ids', () => {
+    expect(PRACTICES).toHaveLength(57);
+    expect(PRACTICE_BY_ID.size).toBe(57);
   });
 
   it('every practice has enough think-first questions, benefits, limits and steps', () => {

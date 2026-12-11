@@ -15,7 +15,7 @@ A bilingual (English/German) static website that makes it easy to understand how
 - **Shared running example:** petstore pet reservation for adoption — "a pet must never be reserved twice".
 - Cross-cutting page **"Why one layer isn't enough with agents"** (PatchDiff, METR, ImpossibleBench, Perry et al.) — step 2 of "Getting Started" (DE: "Erste Schritte").
 
-## Practices (~56)
+## Practices (~57)
 
 Cindy's list (Monitoring merged into one page tagged release + post-release; performance/load/soak/benchmark separate but cross-linked), plus:
 - Funnel layers not in her list: API design/architecture/refactoring, type systems & compilers, CI (incl. flaky tests), prose rules (AGENTS.md/skills, sandboxing note), code review (incl. AI/LLM-as-judge first pass).
@@ -102,7 +102,7 @@ Funnel and lifecycle pictures as presented by Lauren Tan (@poteto); lifecycle ov
 ## Milestone 1 (to be judged)
 
 - Funnel home + lifecycle map.
-- All ~56 practice pages with layers 1, 2, 5, 6, 7 filled from data.
+- All ~57 practice pages with layers 1, 2, 5, 6, 7 filled from data.
 - Ported simulators: mutation, PBT, fuzzing, differential, formal verification (wp, Dafny, TLA+, Lean); new unit-test simulator; canary/feature-flag animation.
 - Getting-started guides: TLA+, Dafny.
 - EN + DE, `llms.txt`, deployment.

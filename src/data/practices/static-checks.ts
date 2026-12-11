@@ -152,7 +152,10 @@ function owner(Reservation $reservation): string
       general: none(),
       ai: ev('moderate', f('sweagent2024', 'When the researchers removed the lint check from the SWE-agent edit command, success on SWE-bench Lite decreased from 18.0% to 15.0%.', 'In der Ablation von SWE-agent sank die Erfolgsquote auf SWE-bench Lite von 18,0 % auf 15,0 %, als der Linter-Schutz am Edit-Befehl entfernt wurde.')),
     },
-    tools: { php: ['phpcs', 'php-cs-fixer'], js: ['eslint', 'typescript-eslint', 'biome'], python: ['ruff'], java: ['checkstyle', 'detekt'], dotnet: ['roslyn-analyzers'], go: ['golangci-lint'], rust: ['clippy'], cpp: ['clang-tidy'], any: ['pre-commit', 'markdownlint'] },
+    variants: [
+      { name: l('Internationalization (i18n)', 'Internationalisierung (i18n)'), text: l('Require identical keys and matching placeholders across locale files. For example, both “{pet} is already reserved” and “{pet} ist bereits reserviert” need `{pet}`. Both checks are deterministic and can block a pull request. Rules for hard-coded UI strings use heuristics and can flag valid code. People must assess translation quality.', 'Verlange in allen Locale-Dateien dieselben Keys und passende Platzhalter. Zum Beispiel brauchen „{pet} is already reserved“ und „{pet} ist bereits reserviert“ beide `{pet}`. Beide Checks sind deterministisch und können einen Pull Request blockieren. Regeln für fest codierte UI-Strings nutzen Heuristiken und können False Positives erzeugen. Menschen müssen die Qualität der Übersetzung beurteilen.') },
+    ],
+    tools: { php: ['phpcs', 'php-cs-fixer'], js: ['eslint', 'typescript-eslint', 'biome', 'eslint-plugin-i18next'], python: ['ruff'], java: ['checkstyle', 'detekt'], dotnet: ['roslyn-analyzers'], go: ['golangci-lint'], rust: ['clippy'], cpp: ['clang-tidy'], any: ['pre-commit', 'markdownlint'] },
     snippets: [
       { lang: 'js', file: 'eslint.config.js',
         enforcedBy: l('ESLint (with `typescript-eslint`) evaluates this config in your editor, in a `pre-commit` hook and in CI.', 'ESLint (mit `typescript-eslint`) prüft diese Konfiguration im Editor, im `pre-commit`-Hook und in CI.'),
@@ -314,10 +317,11 @@ select = ["E", "F", "B", "UP", "SIM", "S"]  # pyflakes, bugbear, security …
         f('secsmell2026', 'Across 4,022 agent-generated pull requests, 38.9% contained at least one security smell, and hard-coded credentials made up 99.6% of the critical ones (preprint).', 'In 4.022 von Agenten erzeugten Pull Requests enthielten 38,9 % mindestens einen Sicherheitsmangel; fest kodierte Zugangsdaten machten 99,6 % der kritischen aus (Preprint).')),
     },
     variants: [
+      { name: l('License compliance', 'License Compliance'), text: l('Use the same dependency graph or SBOM as SCA. Have CI block dependencies that violate the project license allowlist or denylist. A conflict concerns policy or legal obligations. It does not indicate a software bug. With clear SPDX metadata, the policy check is deterministic. License text detection uses heuristics. A person must review missing or unclear license information.', 'Nutze denselben Dependency Graph oder dieselbe SBOM wie bei SCA. Lass CI Abhängigkeiten blockieren, deren Lizenzen gegen die Allowlist oder Denylist des Projekts verstoßen. Ein Konflikt betrifft Projektregeln oder rechtliche Pflichten. Er zeigt keinen Softwarefehler an. Mit eindeutigen SPDX-Metadaten ist der Check deterministisch. Die Erkennung von Lizenztexten nutzt Heuristiken. Bei fehlenden oder unklaren Lizenzangaben muss ein Mensch entscheiden.') },
       { name: l('Supply chain (SBOM, provenance, pinning)', 'Lieferkette (SBOM, Herkunftsnachweis, Pinning)'), text: l('Record each component in the build. Check where each artifact came from. Start with lockfiles and a software bill of materials.', 'Erfasse jede Komponente des Builds. Prüfe die Herkunft der Artefakte. Beginne mit den Lockfiles und einem Software Bill of Materials.') },
       { name: l('DAST', 'DAST'), text: l('Dynamic scanning examines a running application. For example, run a baseline scan on a staging deployment.', 'Dynamic Scanning prüft eine laufende Anwendung. Führe zum Beispiel einen Baseline-Scan auf einem Staging-Deployment aus.') },
     ],
-    tools: { php: ['composer', 'psalm'], python: ['bandit'], go: ['gosec', 'govulncheck'], rust: ['cargo-audit'], any: ['gitleaks', 'osv-scanner', 'trivy', 'semgrep', 'syft', 'zap', 'defectdojo'] },
+    tools: { php: ['composer', 'psalm'], python: ['bandit'], go: ['gosec', 'govulncheck', 'go-licenses'], rust: ['cargo-audit', 'cargo-deny'], any: ['gitleaks', 'osv-scanner', 'trivy', 'ort', 'semgrep', 'syft', 'zap', 'defectdojo'] },
     snippets: [
       { lang: 'any', file: '.pre-commit-config.yaml',
         enforcedBy: l('The `pre-commit` framework installs a local Git hook and runs Gitleaks before `git commit`. Because `--no-verify` can skip local hooks, also run Gitleaks in CI to enforce it.', 'Das `pre-commit`-Framework richtet einen lokalen Git-Hook ein und führt Gitleaks vor `git commit` aus. Da `--no-verify` lokale Hooks umgehen kann, Gitleaks zur Durchsetzung zusätzlich in CI ausführen.'),
@@ -389,7 +393,6 @@ select = ["E", "F", "B", "UP", "SIM", "S"]  # pyflakes, bugbear, security …
       ai: none(),
     },
     variants: [
-      { name: l('Executable documentation', 'Ausführbare Dokumentation'), text: l('Run the reservation example from the quickstart against a fresh test database in CI. Check the returned status and reservation ID. Report the documentation file and line if the example fails.', 'Führe das Reservierungsbeispiel aus dem Quickstart in CI gegen eine frische Testdatenbank aus. Prüfe Status und Reservierungs-ID. Melde bei einem Fehler die Datei und die Zeile in der Dokumentation.') },
       { name: l('Flaky tests', 'Flaky Tests'), text: l('Run failed tests again automatically to identify tests with inconsistent results. Record the tests that give different results. Remove confirmed flaky tests from the required checks temporarily. Set a time limit to correct or remove each test. Tell coding agents to avoid skips, added delays and repeated runs until a pass. If the coding agent cannot find the cause, remove the test and record the reason.', 'Wiederhole fehlgeschlagene Tests automatisch, um Flaky Tests zu finden. Erfasse Tests mit wechselnden Ergebnissen. Entferne bestätigte Flaky Tests vorübergehend aus den erforderlichen Checks. Lege eine Frist zur Korrektur oder Entfernung fest. Verlange vom Coding-Agenten, dass er Tests weder überspringt noch künstliche Wartezeiten einfügt. Er darf Tests nicht bis zu einem zufälligen Erfolg wiederholen. Dokumentiere die Ursache oder die Entscheidung zur Entfernung.') },
       { name: l('New gates: off → observe → enforce', 'Neue Gates: off → observe → enforce'), text: l('First run the new check in observe mode. Record what the check would block. Examine the false positives. Then enable enforcement.', 'Starte den neuen Check im Modus observe. Erfasse, was der Check blockieren würde. Prüfe False Positives. Aktiviere danach den Modus enforce.') },
     ],
@@ -433,7 +436,63 @@ jobs:
         'The coding agent can remove the failing step. Protect the workflow with code-owner review. Require the status checks by name on the main branch.',
         'Den fehlschlagenden Schritt entfernen oder überspringen. Die Workflow-Datei per Code-Owner-Review schützen und die Status Checks auf dem Main-Branch namentlich verlangen.'),
     ],
-    related: ['test-integrity', 'lint', 'unit-tests', 'smoke-tests'],
+    related: ['test-integrity', 'docs-checks', 'lint', 'unit-tests', 'smoke-tests'],
+  },
+  {
+    id: 'docs-checks',
+    domain: { parts: ['fee', 'reserve'], what: l('The quickstart shows the adoption fee for Rex and how to reserve him.', 'Der Quickstart zeigt die Adoptionsgebühr für Rex und erklärt die Reservierung.') },
+    name: l('Documentation checks', 'Documentation Checks'),
+    layer: 'static',
+    phases: ['pre'],
+    fromOverview: false,
+    oneLiner: l('Run examples and check links to find documentation that no longer matches the project.', 'Führe Beispiele aus und prüfe Links. So findest du veraltete Angaben in der Dokumentation.'),
+    catches: l('Examples that fail or give different output, missing pages and anchors, and broken external links.', 'Fehlerhafte Beispiele, abweichende Ausgaben, fehlende Seiten und Anker sowie defekte externe Links.'),
+    intro: l('The quickstart shows a fee of 6000 cents for an eight-year-old dog. A change moves the discount to age nine. Does the example still give the same result?', 'Der Quickstart nennt für einen achtjährigen Hund eine Gebühr von 6000 Cent. Nach einer Änderung gilt der Rabatt erst ab neun Jahren. Liefert das Beispiel noch dasselbe Ergebnis?'),
+    cost: 1,
+    feedback: 'minutes',
+    worth: [
+      l('With fixed inputs and a clean local environment, doctests and example tests give deterministic results. They can block a pull request.', 'Mit festen Eingaben und einer sauberen lokalen Umgebung liefern Doctests und Example Tests deterministische Ergebnisse. Sie können einen Pull Request blockieren.'),
+      l('A check on documented commands catches renamed scripts before a coding agent tries to run them.', 'Ein Check der dokumentierten Befehle erkennt umbenannte Skripte, bevor ein Coding-Agent sie ausführt.'),
+      l('Internal link checks on a fixed build are deterministic. Require them on pull requests to catch missing pages and anchors.', 'Interne Link Checks für denselben Build sind deterministisch. Verlange sie bei Pull Requests, um fehlende Seiten und Anker zu finden.'),
+    ],
+    limits: [
+      l('External link checks depend on the network. Rate limits (HTTP 429) and timeouts can cause failures even when the link works.', 'Externe Link Checks hängen vom Netzwerk ab. Rate Limits (HTTP 429) und Timeouts können auch bei gültigen Links zu Fehlern führen.'),
+      l('A passing example can still describe the wrong fee. Check the expected amount against the discount rule.', 'Auch ein erfolgreiches Beispiel kann die falsche Gebühr zeigen. Vergleiche den erwarteten Betrag mit der Rabattregel.'),
+    ],
+    ai: l('Coding agents follow commands and paths in README and AGENTS.md. Check that the paths exist and that package.json defines a `ci` script for `npm run ci`.', 'Coding-Agenten nutzen Befehle und Pfade aus README und AGENTS.md. Prüfe, ob die Pfade existieren und package.json für `npm run ci` ein Skript namens `ci` enthält.'),
+    evidence: { general: none(), ai: none() },
+    variants: [
+      { name: l('Executable documentation', 'Ausführbare Dokumentation'), text: l('Run the reservation example from the quickstart against a fresh test database in CI. Check the returned status and reservation ID. Report the documentation file and line if the example fails.', 'Führe das Reservierungsbeispiel aus dem Quickstart in CI gegen eine frische Testdatenbank aus. Prüfe Status und Reservierungs-ID. Melde bei einem Fehler die Datei und die Zeile in der Dokumentation.') },
+      { name: l('Example tests', 'Example Tests'), text: l('Use Python `doctest` or run Rust examples with `cargo test --doc`. In Go, add a `// Output:` comment to each `Example` function so `go test` checks the result.', 'Nutze in Python `doctest` oder teste Rust-Beispiele mit `cargo test --doc`. Ergänze in Go jede `Example`-Funktion um einen Kommentar mit `// Output:`. Dann prüft `go test` das Ergebnis.') },
+    ],
+    tools: { python: ['pytest'], rust: ['cargo-test'], go: ['go-test'], any: ['lychee'] },
+    snippets: [{
+      lang: 'python', file: 'quickstart.txt',
+      enforcedBy: l('Run `python -m doctest quickstart.txt` in the directory that contains fee.py. Python compares the actual output with the next line.', 'Starte `python -m doctest quickstart.txt` im Verzeichnis von fee.py. Python vergleicht die Ausgabe mit der nächsten Zeile.'),
+      code: `>>> from fee import adoption_fee
+>>> adoption_fee(species="dog", age_years=7)
+12000
+>>> adoption_fee(species="dog", age_years=8)
+6000`,
+      focus: [
+        { line: 1, note: l('Import the real fee function so the example tests the current code.', 'Importiere die Gebührenfunktion aus dem Projekt. So prüft das Beispiel den aktuellen Code.') },
+        { line: [2, 3], note: l('At seven, the full fee applies. The function returns cents.', 'Mit sieben Jahren gilt die volle Gebühr. Die Funktion gibt Cent zurück.') },
+        { line: [4, 5], note: l('At eight, the senior discount halves the fee.', 'Ab acht Jahren halbiert der Seniorenrabatt die Gebühr.') },
+      ],
+    }],
+    steps: [
+      l('Run the quickstart examples on each pull request. Compare the output with the documented values.', 'Führe die Quickstart-Beispiele bei jedem Pull Request aus. Vergleiche die Ausgabe mit den dokumentierten Werten.'),
+      l('Build the site and check internal links and anchors. Require both the example tests and the internal link checks before merge.', 'Erstelle die Website und prüfe interne Links und Anker. Verlange vor dem Merge erfolgreiche Example Tests und interne Link Checks.'),
+      l('Schedule external link checks with lychee. Enable caching and retries. Never require this job on pull requests.', 'Führe externe Link Checks mit lychee nach Zeitplan aus. Aktiviere Caching und Retries. Verwende diesen Job nie als Pflichtprüfung für Pull Requests.'),
+    ],
+    done: l('A wrong fee or missing anchor blocks the merge. An external timeout only produces a report.', 'Eine falsche Gebühr oder ein fehlender Anker blockiert den Merge. Ein externer Timeout erscheint nur im Bericht.'),
+    think: [
+      q('The example now returns 12000 instead of 6000. What should you change?', 'Das Beispiel liefert jetzt 12000 statt 6000. Was änderst du?',
+        'Check the approved age threshold first. If the discount still starts at eight, fix the code.', 'Prüfe zuerst die vereinbarte Altersgrenze. Gilt der Rabatt weiterhin ab acht Jahren, korrigiere den Code.'),
+      q('An external site returns HTTP 429. Should you remove the link?', 'Eine externe Website meldet HTTP 429. Entfernst du den Link?',
+        'The site limits requests. Retry later before you decide whether the link needs a correction.', 'Die Website begrenzt die Anzahl der Anfragen. Prüfe den Link später erneut, bevor du ihn änderst.'),
+    ],
+    related: ['ci', 'agent-rules', 'unit-tests', 'lint'],
   },
   {
     id: 'tdd',

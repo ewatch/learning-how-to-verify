@@ -100,6 +100,7 @@ export const TOOLS: Tool[] = [
 
   // ---------- lint ----------
   t('markdownlint', 'markdownlint', 'https://github.com/DavidAnson/markdownlint', 'DavidAnson/markdownlint', 'MIT', ['any']),
+  t('eslint-plugin-i18next', 'eslint-plugin-i18next', gh('edvardchen/eslint-plugin-i18next'), 'edvardchen/eslint-plugin-i18next', 'MIT', ['js']),
   t('eslint', 'ESLint', 'https://eslint.org', 'eslint/eslint', 'MIT', ['js']),
   t('typescript-eslint', 'typescript-eslint', 'https://typescript-eslint.io', 'typescript-eslint/typescript-eslint', 'MIT', ['js']),
   t('biome', 'Biome', 'https://biomejs.dev', 'biomejs/biome', 'Apache-2.0', ['js']),
@@ -123,10 +124,16 @@ export const TOOLS: Tool[] = [
   // ---------- security scanning ----------
   t('defectdojo', 'DefectDojo (finding management)', 'https://github.com/DefectDojo/django-DefectDojo', 'DefectDojo/django-DefectDojo', 'BSD-3-Clause', ['any']),
   t('bandit', 'Bandit', 'https://bandit.readthedocs.io', 'PyCQA/bandit', 'Apache-2.0', ['python']),
+  t('go-licenses', 'go-licenses', gh('google/go-licenses'), 'google/go-licenses', 'Apache-2.0', ['go']),
   t('gosec', 'gosec', 'https://github.com/securego/gosec', 'securego/gosec', 'Apache-2.0', ['go']),
   t('govulncheck', 'govulncheck', 'https://go.dev/doc/security/vuln/', 'golang/vuln', 'BSD-3-Clause', ['go']),
+  t('cargo-deny', 'cargo-deny', gh('EmbarkStudios/cargo-deny'), 'EmbarkStudios/cargo-deny', 'Apache-2.0', ['rust']),
   t('cargo-audit', 'cargo-audit', 'https://rustsec.org', 'rustsec/rustsec', 'Apache-2.0 OR MIT', ['rust']),
   t('osv-scanner', 'OSV-Scanner', 'https://google.github.io/osv-scanner/', 'google/osv-scanner', 'Apache-2.0', ['any']),
+  t('lychee', 'lychee', gh('lycheeverse/lychee'), 'lycheeverse/lychee', 'Apache-2.0', ['any']),
+  t('ort', 'OSS Review Toolkit', gh('oss-review-toolkit/ort'), 'oss-review-toolkit/ort', 'Apache-2.0', ['any']),
+  t('openfasttrace', 'OpenFastTrace', gh('itsallcode/openfasttrace'), 'itsallcode/openfasttrace', 'GPL-3.0', ['any']),
+  t('sphinx-needs', 'Sphinx-Needs', gh('useblocks/sphinx-needs'), 'useblocks/sphinx-needs', 'MIT', ['any']),
   t('trivy', 'Trivy', 'https://trivy.dev', 'aquasecurity/trivy', 'Apache-2.0', ['any']),
   t('gitleaks', 'Gitleaks', 'https://gitleaks.io', 'gitleaks/gitleaks', 'MIT', ['any']),
   t('zap', 'ZAP', 'https://www.zaproxy.org', 'zaproxy/zaproxy', 'Apache-2.0', ['any']),

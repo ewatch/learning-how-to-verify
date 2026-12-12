@@ -15,7 +15,7 @@ interface Props {
   path: string;
   /** optional Markdown twin for LLMs */
   md?: string;
-  nav?: 'funnel' | 'lifecycle' | 'stack' | 'start' | 'guides' | 'glossary' | 'about';
+  nav?: 'funnel' | 'lifecycle' | 'stack' | 'start' | 'glossary' | 'about';
 }
 const { lang, title, description, path, nav } = Astro.props;
 const md = Astro.props.md && BASE + Astro.props.md;
@@ -27,7 +27,6 @@ const items = [
   ['lifecycle', 'lifecycle/', t(lang, 'navLifecycle')],
   ['stack', 'stack/', t(lang, 'navStack')],
   ['start', 'start/', t(lang, 'navStart')],
-  ['guides', 'guides/', t(lang, 'navGuides')],
   ['glossary', 'glossary/', t(lang, 'navGlossary')],
 ] as const;
 const fullTitle = path === '' ? `${t(lang, 'siteName')}: ${t(lang, 'tagline')}` : `${title} · ${t(lang, 'siteName')}`;

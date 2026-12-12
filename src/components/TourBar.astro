@@ -24,7 +24,7 @@ const steps = START_TOUR.map((s, i) => ({
 const step = START_TOUR[index];
 const here = steps[index];
 const last = index === total - 1;
-const nextUrl = last ? href(lang, 'start/') : steps[index + 1]?.url;
+const nextUrl = last ? href(lang, 'start/tour/') : steps[index + 1]?.url;
 const states = { done: B.done[lang], opened: B.opened[lang], current: B.current[lang], open: B.open[lang] };
 ---
 {step && (
@@ -44,7 +44,7 @@ const states = { done: B.done[lang], opened: B.opened[lang], current: B.current[
               <li><a href={s.url} data-tour-dot={s.id} aria-current={s.n === index + 1 ? 'step' : undefined}><span class="dot" aria-hidden="true">{s.n}</span><span class="visually-hidden">{fill(B.stepOf[lang], { n: s.n, total })}: {s.name} (<span data-dot-state></span>)</span></a></li>
             ))}
           </ol>
-          <a class="tour-overview" href={href(lang, 'start/')}>{B.overview[lang]}</a>
+          <a class="tour-overview" href={href(lang, 'start/tour/')}>{B.overview[lang]}</a>
         </nav>
         <div class="tour-detail">
           <p class="tour-task">{step.task[lang]}</p>

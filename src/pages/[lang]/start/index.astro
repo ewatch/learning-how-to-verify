@@ -1,0 +1,102 @@
+---
+import Base from '../../../layouts/Base.astro';
+import type { Locale } from '../../../data/types';
+import { PRACTICE_BY_ID } from '../../../data/practices';
+import { START_COPY as C, START_HUB as H, START_TOUR } from '../../../data/start';
+import { GUIDES_INDEX_COPY as G } from '../../../data/page-copy';
+import { TECHNIQUES_COPY as T } from '../../../data/techniques';
+import { href } from '../../../i18n/ui';
+import { langPaths } from '../../../lib/paths';
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Locale };
+const steps = START_TOUR.map((step) => ({
+  id: step.id,
+  url: step.practice ? href(lang, `practices/${PRACTICE_BY_ID.get(step.practice)!.id}/`) : href(lang, step.path),
+}));
+const ways = [
+  { title: C.learn[lang], text: H.tourText[lang], link: H.tourLink[lang], url: href(lang, 'start/tour/') },
+  { title: G.heading[lang], text: G.intro[lang], link: H.guidesLink[lang], url: href(lang, 'guides/') },
+  { title: T.title[lang], text: T.homeWay[lang], link: H.techniquesLink[lang], url: href(lang, 'techniques/') },
+];
+---
+<Base lang={lang} path="start/" nav="start" title={C.title[lang]} description={C.description[lang]} md={`/${lang}/start/index.md`}>
+  <article class="wrap start" data-tour data-ids={steps.map((s) => s.id).join(' ')} data-urls={steps.map((s) => s.url).join(' ')}
+    data-resume={C.resume[lang]} data-review={C.allOpened[lang]} data-progress={C.progress[lang]} data-states="{}">
+    <header class="intro">
+      <h1>{C.title[lang]}</h1>
+      <p class="lede">{C.intro[lang]}</p>
+      <p>{C.projectHint[lang]}</p>
+      <a class="btn primary" href={href(lang, 'diagnose/')}>{C.project[lang]} →</a>
+      <div class="facts">
+        <div>
+          <h2 class="eyebrow">{C.after[lang]}</h2>
+          <ul class="outcomes">{C.outcomes.map((o) => <li>{o[lang]}</li>)}</ul>
+        </div>
+        <div>
+          <h2 class="eyebrow">{C.timeLabel[lang]}</h2>
+          <p class="time">{C.time[lang]}</p>
+        </div>
+      </div>
+      <div class="begin">
+        <a class="btn ghost" href={steps[0].url} data-tour-begin data-step={steps[0].id}>{C.begin[lang]} →</a>
+        <p class="finished" role="status" data-tour-finished hidden>{C.finished[lang].replaceAll('{total}', String(steps.length))}</p>
+        <p class="small muted progress" data-tour-status hidden>
+          <span data-tour-count></span>
+          <button type="button" class="linkish" data-tour-reset>{C.reset[lang]}</button>
+        </p>
+      </div>
+    </header>
+
+    <section class="ways" aria-labelledby="ways-title">
+      <h2 id="ways-title">{H.waysTitle[lang]}</h2>
+      <ul class="way-list">
+        {ways.map((w) => (
+          <li>
+            <a class="way" href={w.url}>
+              <strong>{w.title}</strong>
+              <span class="text">{w.text}</span>
+              <span class="go">{w.link} <span aria-hidden="true">→</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</Base>
+<script>
+  import { initTourProgress } from '../../../lib/start-page';
+  const root = document.querySelector<HTMLElement>('[data-tour]');
+  if (root) initTourProgress(root);
+</script>
+<style>
+  .start { max-width: 65rem; }
+  .intro { margin-bottom: 28px; }
+  .intro .lede { margin-bottom: 24px; }
+  .facts { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px 40px; max-width: 56rem; margin-top: 28px; }
+  .facts h2 { margin: 0 0 8px; }
+  .outcomes { margin: 0; padding-left: 1.2em; color: var(--ink-2); }
+  .outcomes li { margin: 0 0 4px; }
+  .time { margin: 0; color: var(--ink-2); }
+  .begin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 24px; }
+  .btn.primary { font-size: var(--fs-body); padding: 11px 18px; font-weight: 600; }
+  .progress { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .progress[hidden] { display: none; }
+  .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+  .finished { flex-basis: 100%; margin: 0; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--rule)); background: color-mix(in srgb, var(--ok) 7%, var(--card)); border-radius: var(--radius); font-weight: 600; max-width: 40rem; }
+  .finished[hidden] { display: none; }
+
+  .ways { padding-top: 28px; border-top: 1px solid var(--rule); }
+  .ways > h2 { margin-bottom: 0.75rem; }
+  .way-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0 2.5rem; }
+  .way-list li { margin: 0; border-top: 1px solid var(--rule); }
+  .way { display: flex; flex-direction: column; gap: 6px; padding: 1rem 0 1.25rem; text-decoration: none; color: var(--ink); height: 100%; }
+  .way strong { font-size: var(--fs-lg); }
+  .way .text { color: var(--ink-2); font-size: var(--fs-ui); }
+  .way .go { margin-top: auto; color: var(--link); font-size: var(--fs-ui); font-weight: 600; }
+  .way .go span { display: inline-block; transition: transform .15s ease-out; }
+  .way:hover .go { text-decoration: underline; text-underline-offset: 0.18em; }
+  .way:hover .go span { transform: translateX(3px); }
+  @media (max-width: 650px) {
+    .facts { grid-template-columns: 1fr; }
+  }
+</style>

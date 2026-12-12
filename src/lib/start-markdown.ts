@@ -1,8 +1,9 @@
 import type { Locale } from '../data/types';
-import { START_COPY as C, DIAGNOSE_COPY as D, START_ROUTES, START_LOOP, START_TOUR, startAgentPrompt } from '../data/start';
+import { START_COPY as C, START_HUB as H, DIAGNOSE_COPY as D, START_ROUTES, START_LOOP, START_TOUR, startAgentPrompt } from '../data/start';
 import { PRACTICE_BY_ID } from '../data/practices';
 import { GUIDES_INDEX_COPY as G } from '../data/page-copy';
 import { GUIDES } from '../data/guides';
+import { TECHNIQUES_COPY as T } from '../data/techniques';
 import { SITE_URL } from './site';
 import { t } from '../i18n/ui';
 
@@ -13,18 +14,28 @@ const helpers = (locale: Locale) => {
   return { page, name, practice };
 };
 
-/** "Getting Started": the guided tour. */
+/** "Getting Started": the entry page with the three ways in. */
 export function startMarkdown(locale: Locale): string {
-  const { page, practice } = helpers(locale);
-  const out = [`# ${C.title[locale]}`, '', C.intro[locale], '',
+  const { page } = helpers(locale);
+  return [`# ${C.title[locale]}`, '', C.intro[locale], '',
     C.projectHint[locale], '', `[${C.project[locale]}](${page('diagnose/')})`, '',
     `**${C.after[locale]}:**`, '', ...C.outcomes.map((o) => `- ${o[locale]}`), '',
     `**${C.timeLabel[locale]}:** ${C.time[locale]}`, '',
+    `## ${H.waysTitle[locale]}`, '',
+    `- [${C.learn[locale]}](${page('start/tour/')}): ${H.tourText[locale]}`,
+    `- [${G.heading[locale]}](${page('guides/')}): ${G.intro[locale]}`,
+    `- [${T.title[locale]}](${page('techniques/')}): ${T.homeWay[locale]}`, ''].join('\n');
+}
+
+/** "Getting Started" → tour: the eight steps. */
+export function tourMarkdown(locale: Locale): string {
+  const { page, practice } = helpers(locale);
+  const out = [`# ${C.learn[locale]}`, '', C.learnHint[locale], '', C.time[locale], '',
     `## ${C.example[locale]}`, '', `${C.exampleText[locale]} **${C.rule[locale]}**`, '',
     `- \`reserve(rex, anna)\` → ${C.reservedFor[locale]}`,
     `- \`reserve(rex, ben)\` → ${C.rejected[locale]}`, '',
     ...C.risks.map((risk) => `- ${risk[locale]}`), '',
-    `## ${C.learn[locale]}`, '', C.learnHint[locale], ''];
+    `## ${C.learn[locale]}`, ''];
   START_TOUR.forEach((step, i) => {
     const p = step.practice ? PRACTICE_BY_ID.get(step.practice)! : undefined;
     const link = p ? practice(p.id) : `[${step.title![locale]}](${page(step.path!)})`;
@@ -41,7 +52,7 @@ export function startMarkdown(locale: Locale): string {
 /** "Diagnose my project": the problem chooser and the feedback loop. */
 export function diagnoseMarkdown(locale: Locale): string {
   const { page, practice } = helpers(locale);
-  const out = [`# ${D.title[locale]}`, '', D.intro[locale], '', `${D.tour[locale]} [${D.tourLink[locale]}](${page('start/')})`, '',
+  const out = [`# ${D.title[locale]}`, '', D.intro[locale], '', `${D.tour[locale]} [${D.tourLink[locale]}](${page('start/tour/')})`, '',
     `## ${D.chooser[locale]}`, '', D.chooseHint[locale], ''];
   for (const route of START_ROUTES) {
     out.push(`### ${route.label[locale]}`, '', route.why[locale], '', `${D.first[locale]}: ${practice(route.practice)}`, '',

@@ -1,6 +1,7 @@
+import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, pill, codeRows, type Lang } from './kit';
-import { CHANGES, CONTRACT, BASE_RESPONSE, applyChanges, contractLine, jsonLines, violationPaths, verifyEach, verifyAll, type Verdict, type Violation } from '../engine/contract';
+import { verify, CHANGES, CONTRACT, applyChanges, contractLine, jsonLines, violationPaths, verifyEach, verifyAll, type Verdict, type Violation } from '../engine/contract';
 import './contract.css';
 
 const T = {
@@ -10,7 +11,6 @@ const T = {
     compatible: 'compatible', breaking: 'breaking', fails: 'fails', missing: 'field missing', type: 'wrong type', enum: 'value not allowed', range: 'out of range',
     stale: 'Changes edited. Verify again.', none: 'Switch on at least one change.',
     allOk: 'Every selected change is compatible.', someBad: 'Breaking changes found.',
-    lesson: 'Additive changes are safe. Renames, type changes and enum changes break consumers that the agent never saw.',
   },
   de: {
     intro: EXERCISE_DE.contract.intro,
@@ -18,7 +18,6 @@ const T = {
     compatible: 'kompatibel', breaking: 'Breaking', fails: 'scheitert', missing: 'Feld fehlt', type: 'falscher Typ', enum: 'Wert nicht erlaubt', range: 'außerhalb des Bereichs',
     stale: 'Änderungen angepasst. Erneut verifizieren.', none: 'Schalte mindestens eine Änderung ein.',
     allOk: 'Alle gewählten Änderungen sind kompatibel.', someBad: 'Breaking Changes gefunden.',
-    lesson: 'Additive Änderungen sind sicher. Umbenennungen, Typ- und Enum-Änderungen brechen Consumer, die der Agent nie gesehen hat.',
   },
 };
 
@@ -30,6 +29,7 @@ export function mount(root: HTMLElement, lang: Lang) {
 
   const toggles = h('div', { class: 'ct-toggles' });
   const contractBox = h('div');
+  const preview = h('div', {class:'sim-card sim-trace'});
   const jsonBox = h('div');
   const results = h('div', { class: 'ct-res', 'aria-live': 'polite' });
   const lesson = h('div', { class: 'sim-callout', hidden: true, role: 'status' });
@@ -44,7 +44,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     h('div', { class: 'sim-cols' },
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.changes), toggles, h('div', { class: 'sim-row', style: 'margin-top:10px' }, runBtn)),
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.contract), contractBox)),
-    results,
+    results, preview,
     h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.response), jsonBox),
     lesson));
 
@@ -63,7 +63,16 @@ export function mount(root: HTMLElement, lang: Lang) {
       return h('label', { for: id }, h('input', { type: 'checkbox', id, checked: on.has(c.id), onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) on.add(c.id); else on.delete(c.id); render(); } }), c.title[lang]);
     }));
     contractBox.replaceChildren(codeRows(CONTRACT.map((f) => ({ html: `<span>${contractLine(f)}</span>`, cls: failing.has(f.name) ? 'err' : '' })), t.contract));
-    jsonBox.replaceChildren(codeRows(jsonLines(applyChanges(ids, BASE_RESPONSE)).map((l) => ({ html: l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ /g, ' ') || ' ', cls: paths.has(l.path) ? 'err' : '' })), t.response));
+    const pets = applyChanges(ids);
+    const violations = verify(pets);
+    preview.replaceChildren(h('strong', {}, illustrations[lang].consumer), ...pets.map((pet, i) => {
+      const field = (name: string, value: string) => violations.some(v => v.index === i && v.field === name)
+        ? h('strong', { style:'color:var(--bad)' }, '✗ ' + name) : h('span', {}, value);
+      return h('div', { class:'sim-row' }, field('name', String(pet.name)),
+        field('priceCents', (Number(pet.priceCents)/100).toLocaleString(lang, { style:'currency', currency:'EUR' })),
+        field('status', String(pet.status)));
+    }));
+    jsonBox.replaceChildren(codeRows(jsonLines(pets).map((l) => ({ html: l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ /g, ' ') || ' ', cls: paths.has(l.path) ? 'err' : '' })), t.response));
 
     results.replaceChildren();
     lesson.hidden = true;
@@ -79,7 +88,7 @@ export function mount(root: HTMLElement, lang: Lang) {
       if (shown.ids.length) {
         lesson.hidden = false;
         lesson.className = `sim-callout ${bad.length ? 'bad' : 'ok'}`;
-        lesson.replaceChildren(h('p', {}, h('b', {}, bad.length ? t.someBad : t.allOk)), h('p', {}, t.lesson));
+        lesson.replaceChildren(h('p', {}, h('b', {}, bad.length ? t.someBad : t.allOk)), h('p', {}, illustrations[lang].contract));
       }
     }
   }

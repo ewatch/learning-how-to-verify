@@ -194,3 +194,18 @@
 }
 /* `hidden` must win over layout classes such as .grid (the lint mode switch relied on it) */
 .sim [hidden] { display: none !important; }
+
+.sim-trace { display:grid; gap: .75rem; overflow-wrap:anywhere; min-width:0 }
+.sim-trace > *, .sim-trace .sim-row { min-width:0 }
+.sim-trace .trace-strip { display:flex; gap:4px; flex-wrap:wrap; margin-block:.5rem }
+.sim-trace .trace-strip > span { flex:1; text-align:center; border:1px dashed var(--rule); padding:.45rem; font-variant-numeric:tabular-nums }
+.sim-trace .trace-strip > .seen { border:1px solid var(--ok); background:color-mix(in srgb,var(--ok) 9%,transparent) }
+.sim-trace .trace-strip > .cursor { border:2px solid currentColor; font-weight:700 }
+.sim-trace .branch { border-inline-start:2px solid var(--rule); padding:.35rem .7rem; margin-inline-start:.5rem }
+.sim-trace .branch::before { content:'↳ '; }
+.sim-mount.predicting .sim-tag { display:none }
+.sim-prediction { margin-bottom:.8rem }
+.sim-prediction label { display:grid; gap:.45rem; padding:.75rem }
+.sim-prediction textarea { resize:vertical; font:inherit; background:transparent; color:inherit; border:1px solid var(--rule); padding:.5rem; min-width:0 }
+.sim-trace .trace-strip > .share { flex:1 0 auto; border-style:solid; padding:.35rem; white-space:nowrap }
+.sim-trace .share small { color:var(--ink-3) }

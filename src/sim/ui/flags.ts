@@ -1,3 +1,4 @@
+import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, segmented, roleTag, resultPanel, type Lang, type ResultView } from './kit';
 import { USERS, flagOn, flagsOutcome, flagsReport, type Target, type FlagsOutcome } from '../engine/flags';
@@ -6,14 +7,14 @@ type FV = FlagsOutcome['values'];
 const T = {
   en: {
     intro: 'v2 is already deployed dark behind a feature flag. Enable it for staff, beta, or a share of traffic — then hit the kill switch when an incident strikes.',
-    target: 'Flag "reservation-v2" is on for', off: 'nobody', staff: 'staff', beta: 'staff + beta', percent: 'percentage of everyone', pct: 'Percentage',
+    target: 'Flag "reservation-v2" is on for', off: 'nobody', staff: 'staff', beta: 'staff + beta', percent: 'staff + beta + percentage of others', pct: 'Percentage',
     incident: 'Simulate an incident in v2', kill: 'Kill switch: turn the flag off', staffL: 'staff', betaL: 'beta', allL: 'everyone else',
     legend: ['v1 (old flow)', 'v2 (new flow)', 'v2 failing'], deployed: 'Deploys so far: 1 (v2 shipped dark). Flag changes are not deploys.',
     stable: 'Same user, same answer: the flag hashes the user id, so a person does not flip between v1 and v2 on every request.',
   },
   de: {
     intro: EXERCISE_DE.flags.intro,
-    target: 'Flag „reservation-v2“ ist an für', off: 'niemanden', staff: 'Mitarbeitende', beta: 'Mitarbeitende + Beta', percent: 'Prozentsatz aller', pct: 'Prozentsatz',
+    target: 'Flag „reservation-v2“ ist an für', off: 'niemanden', staff: 'Mitarbeitende', beta: 'Mitarbeitende + Beta', percent: 'Mitarbeitende + Beta + Anteil der übrigen Nutzer', pct: 'Prozentsatz',
     incident: 'Vorfall in v2 simulieren', kill: 'Notschalter: Flag ausschalten', staffL: 'Mitarbeitende', betaL: 'Beta', allL: 'alle anderen',
     legend: ['v1 (alter Ablauf)', 'v2 (neuer Ablauf)', 'v2 scheitert'], deployed: 'Bisherige Deploys: 1 (v2 ausgeschaltet ausgeliefert). Flag-Änderungen sind keine Deploys.',
     stable: 'Gleicher Nutzer, gleiche Antwort: Das Flag hasht die Nutzer-ID, damit niemand bei jeder Anfrage zwischen v1 und v2 wechselt.',
@@ -85,6 +86,9 @@ export function flagsView(o: FlagsOutcome, lang: Lang): ResultView {
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
   const S = { target: 'off' as Target, pct: 10, incident: false, killedFrom: null as null | { target: Target; pct: number } };
+  const selection = h('select', { onchange: () => render() }, ...USERS.map(u => h('option', {value:u.id}, '#'+(u.id+1))));
+  selection.value = '20';
+  const assignment = h('span', { 'aria-live':'polite' });
   const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(20,1fr);gap:4px;max-width:520px' });
   const pctInput = h('input', { type: 'range', min: 0, max: 100, step: 5, value: S.pct, 'aria-label': t.pct, oninput: (e: Event) => { S.pct = Number((e.target as HTMLInputElement).value); pctLabel.textContent = `${S.pct}%`; S.killedFrom = null; render(); } });
   const pctLabel = h('span', {}, `${S.pct}%`);
@@ -104,6 +108,7 @@ export function mount(root: HTMLElement, lang: Lang) {
       h('div', { class: 'sim-row small muted', style: 'margin-bottom:8px' },
         ...[['var(--ink-3)', t.legend[0]], ['var(--l-verification)', t.legend[1]], ['var(--bad)', t.legend[2]]].map(([c, l]) => h('span', { class: 'inline' }, h('i', { style: `display:inline-block;width:12px;height:12px;border-radius:3px;background:${c}` }), l))),
       grid,
+      h('div', { class:'sim-row' }, h('label', {}, illustrations[lang].inspect, ' ', selection), assignment),
       h('p', { class: 'small muted', style: 'margin:8px 0 0' }, `■ 1–5: ${t.staffL} · 6–20: ${t.betaL} · 21–100: ${t.allL}`)),
     panel.el,
     h('p', { class: 'small muted', style: 'margin:0' }, t.deployed, ' ', t.stable),
@@ -114,10 +119,12 @@ export function mount(root: HTMLElement, lang: Lang) {
   }
 
   function render() {
+    const user = USERS[Number(selection.value)]!;
+    assignment.textContent = `${user.seg} · Bucket ${user.bucket} → ${on(user) ? 'v2' : 'v1'}`;
     grid.replaceChildren(...USERS.map((u) => {
       const v2 = on(u);
       const c = v2 ? (S.incident ? 'var(--bad)' : 'var(--l-verification)') : 'var(--ink-3)';
-      return h('span', { title: `#${u.id + 1} ${u.seg}: ${v2 ? 'v2' : 'v1'}`, style: `aspect-ratio:1;border-radius:3px;background:${c};opacity:${u.seg === 'all' ? 0.85 : 1};outline:${u.seg !== 'all' ? '1.5px solid var(--ink)' : 'none'}` });
+      return h('span', { title: `#${u.id + 1} ${u.seg}: ${v2 ? 'v2' : 'v1'}`, style: `box-shadow:${u === user ? '0 0 0 2px var(--ink)' : 'none'};aspect-ratio:1;border-radius:3px;background:${c};opacity:${u.seg === 'all' ? 0.85 : 1};outline:${u.seg !== 'all' ? '1.5px solid var(--ink)' : 'none'}` });
     }));
     const o = flagsOutcome(S);
     if (o) panel.show(flagsView(o, lang)); else panel.clear();

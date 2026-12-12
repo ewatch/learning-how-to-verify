@@ -1,6 +1,7 @@
+import { simulationCopy } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, segmented, sleep, reducedMotion, type Lang } from './kit';
-import { modelCheck, type Step } from '../engine/modelcheck';
+import { init, next, onlyOneOwner, modelCheck, type Step } from '../engine/modelcheck';
 import adopt from '../../../guides-src/tla/Adopt.tla?raw';
 import adoptFixed from '../../../guides-src/tla/AdoptFixed.tla?raw';
 
@@ -78,6 +79,23 @@ function mountModelCheck(root: HTMLElement, lang: Lang) {
     counter.textContent = t.explored(r.distinct, r.generated);
     if (r.violation) out.replaceChildren(h('div', { class: 'sim-callout bad' }, h('p', {}, h('strong', {}, t.bad))), lane(r.violation.trace), h('p', { class: 'sim-hint' }, t.lesson(S.people)));
     else out.replaceChildren(h('div', { class: 'sim-callout ok' }, t.ok(r.distinct)));
+    const label = simulationCopy[lang];
+    const tree = h('div', { class: 'sim-card sim-trace' });
+    const path: Step[] = r.violation?.trace.slice(0, 1) ?? [];
+    function branches() {
+      const state = path.at(-1)?.state ?? init(S);
+      const describe = (s: Step) => NAMES[s.actor] + ' · ' +
+        (s.state.pc[s.actor] === 'done' && !s.state.owners.includes(s.actor) ? label.busy : t.actions[s.action]);
+      const choices = onlyOneOwner(state) ? next(state, S) : [];
+      tree.replaceChildren(h('strong', {}, label.paths),
+        ...path.map((s, i) => h('div', { class: 'branch', style: `margin-inline-start:${i * 0.6}rem` }, describe(s))),
+        h('div', { role: 'status' }, `${t.owner}: ${state.owners.map(o => NAMES[o]).join(', ') || t.none} ${!onlyOneOwner(state) ? '✗' : choices.length ? '' : '✓'}`),
+        h('div', { class: 'sim-row' }, ...choices.map(s => h('button', { type:'button', class:'btn ghost sm', onclick: () => { path.push(s); branches(); } }, describe(s)))),
+        h('button', { type:'button', class:'btn ghost sm', disabled: !path.length, onclick: () => { path.pop(); branches(); } }, label.undo));
+      if (tree.isConnected) tree.querySelector('button')?.focus({ preventScroll: true });
+    }
+    branches();
+    out.append(tree);
     runBtn.disabled = false;
   }
   render();

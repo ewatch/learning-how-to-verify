@@ -170,8 +170,7 @@ export function pbtOutcome(implId: string, propId: string, r: RunResult, total =
     return { status: causeId === 'holds' ? 'pass' : 'warn', tone: causeId === 'holds' ? 'ok' : 'warn', causeId, values: base };
   }
   const { minimal: m, out } = r.failure;
-  const t = sum(m.weights);
-  const exact = m.weights.map((w) => (t === 0 ? 0 : (m.amount * w) / t));
+  const exact = proportionalShares(m);
   const values: PbtValues = { ...base, amount: m.amount, weights: m.weights, shares: out, exact, sum: sum(out), shrinks: r.failure.steps.length - 1 };
   if (propId === 'sum') {
     const diff = m.amount - sum(out);
@@ -206,4 +205,16 @@ export function fastCheckReport(propId: string, r: RunResult): string {
     `Shrunk ${f.steps.length - 1} time(s)`,
     `Got AssertionError: ${(ASSERT[propId] ?? ASSERT.bound)(f.minimal, f.out)}`,
   ].join('\n');
+}
+
+export function proportionalShares({amount, weights}: Input) {
+  const total = sum(weights);
+  return weights.map(weight => total ? amount * weight / total : 0);
+}
+
+export function allocationComparison(input: Input) {
+  return Object.entries(IMPLS).map(([id, impl]) => {
+    const shares = impl.fn(input.amount, input.weights);
+    return { id, shares, total: sum(shares), delta: sum(shares) - input.amount };
+  });
 }

@@ -199,7 +199,8 @@ export function mount(root: HTMLElement, lang: Lang) {
       const label = impl.buggy ? (isCaught ? BUG_LABEL[impl.id][lang] : `${lang === 'en' ? 'Implementation' : 'Implementierung'} ${IMPLS.indexOf(impl)}`) : BUG_LABEL.correct[lang];
       return h('details', { class: 'disclose sim-impl' },
         h('summary', {}, h('span', { class: 'sim-impl-name' }, label, ' ', roleTag(impl.buggy ? 'bug' : 'correct', lang)), h('span', { class: 'sim-impl-res' }, cells, badge)),
-        h('div', { class: 'body' }, codeView(impl.code)));
+        h('div', { class: 'body' }, ...results.flatMap((x,i) => cell(x.outcome !== 'pass', i) === 'fail'
+          ? [h('p', {class:'small'}, `${t.example} ${i+1} · ${t.expected}: ${cases[i]!.expect} → ${t.got}: ${x.got}`)] : []), codeView(impl.code)));
     }));
     panel.show(unitView(unitOutcome(cases), lang));
     vitest.textContent = toVitest(cases);

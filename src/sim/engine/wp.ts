@@ -311,3 +311,19 @@ export const PRESETS: Preset[] = [
     bug: { pre: 'true' },
   },
 ];
+
+/** Find a concrete run allowed by P, using the same domain as the search. */
+export function exampleRun(a: Analysis, search: Search) {
+  for (let k = 0; k < search.total; k++) {
+    const input = envAt(search, k);
+    try {
+      if (!ev(a.P, input)) continue;
+      const trace: TraceEntry[] = [];
+      const output = exec(a.stmts, { ...input }, trace);
+      return { input, trace, q: ev(a.Q, output) };
+    } catch (error) {
+      if (!(error instanceof EvalError)) throw error;
+    }
+  }
+  return null;
+}

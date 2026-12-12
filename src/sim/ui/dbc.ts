@@ -1,3 +1,4 @@
+import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeView, rich, segmented, type Lang, type LineMark } from './kit';
 import { run, INPUT_IDS, ALLOCATE_SRC, CLAUSE_LINE, SCENARIOS, type InputId, type Clause, type RunResult, type Anomaly } from '../engine/dbc';
@@ -67,6 +68,7 @@ export function mount(root: HTMLElement, lang: Lang) {
   let input: InputId = 'negDiscount';
   let contracts = false;
   const seen = new Set<string>();
+  const comparison = h('div', {class:'sim-trace'});
   const pipe = h('div', { class: 'dbc-pipe', role: 'group', 'aria-label': 'pipeline' });
   const msg = h('div', { class: 'sim-callout', 'aria-live': 'polite' });
   const codeHost = h('div');
@@ -82,10 +84,13 @@ export function mount(root: HTMLElement, lang: Lang) {
   root.append(h('div', { class: 'sim', id: undefined },
     h('p', { class: 'sim-intro' }, t.intro),
     h('div', { class: 'sim-row' }, sel, h('label', { class: 'dbc-toggle', for: 'dbc-contracts' }, toggle, t.contracts)),
-    pipe, msg, codeHost, lesson));
+    pipe, comparison, msg, codeHost, lesson));
 
   function render() {
     const r = run(input, contracts);
+    comparison.replaceChildren(...[true,false].map(active => h('div', {class:'branch small'},
+      active ? illustrations[lang].on : illustrations[lang].off, ' · ',
+      run(input, active).steps.map((s,i) => t.steps[i] + ' ' + ({ok:'✓',bad:'✗',tainted:'⚠',skipped:'—'})[s]).join(' → '))));
     const sc = SCENARIOS.find((s) => s.id === input)!;
     const bad = r.cause !== null;
     if (bad) seen.add(contracts ? 'on' : 'off');

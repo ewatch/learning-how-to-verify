@@ -1,3 +1,4 @@
+import { illustrations } from '../../data/simulation-copy';
 import { tokenize } from '../engine/jsrun';
 import { toneOf, type ReaderTone } from '../engine/outcome';
 import './sim.css';
@@ -220,12 +221,15 @@ export function resultPanel(lang: Lang): { el: HTMLElement; show: (v: ResultView
     if (live.textContent === text) return;
     setTimeout(() => { live.textContent = text; }, 50);
   };
+  let last: string | undefined;
   const section = (title: string, ...kids: (Node | string)[]) => h('div', { class: 'sim-result-sec' }, h('h4', {}, title), ...kids);
   return {
     el,
     show(v) {
       const tone = toneOf(v);
       const kids: Node[] = [h('h3', { id, class: 'sim-result-verdict' }, h('span', { class: 'sim-result-icon', 'aria-hidden': 'true' }, ICON[tone]), h('span', {}, ...rich(v.verdict)))];
+      if (last && last !== v.verdict) kids.push(h('div', { class:'small' }, illustrations[lang].previous, ' · ', ...rich(last)));
+      last = v.verdict;
       kids.push(section(c.why, ...(Array.isArray(v.why) ? v.why : [v.why]).map((p) => h('p', {}, ...rich(p)))));
       if (v.agent) {
         kids.push(section(c.agent,

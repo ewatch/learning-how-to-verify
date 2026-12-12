@@ -1,6 +1,7 @@
+import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, segmented, sleep, reducedMotion, rng, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
-import { STAGES, runStage, canaryOutcome, canaryReport, type Bug, type StageResult, type CanaryOutcome } from '../engine/canary';
+import { thresholds, STAGES, runStage, canaryOutcome, canaryReport, type Bug, type StageResult, type CanaryOutcome } from '../engine/canary';
 
 type CV = CanaryOutcome['values'];
 const BUG_TAG: Record<Bug, TagKind> = { none: 'correct', errors: 'bug', silent: 'bug' };
@@ -35,10 +36,10 @@ const R = {
     next: {
       'rollback-errors': 'Select **a silent bug** and start the rollout again.',
       'rollback-business': 'Select **no bug** and start the rollout again.',
-      'false-alarm': 'Start the rollout again. Each run sends new random traffic.',
+      'false-alarm': 'Choose **New traffic** to repeat the rollout with another sample.',
       promoted: 'Select **a crash bug** and start the rollout again.',
       'silent-missed': 'Switch on the business metric and start the rollout again.',
-      missed: 'Start the rollout again. Each run sends new random traffic.',
+      missed: 'Choose **New traffic** to repeat the rollout with another sample.',
     } as Record<CanaryOutcome['causeId'], string>,
   },
   de: {
@@ -69,10 +70,10 @@ const R = {
     next: {
       'rollback-errors': 'Wähle bei „Version 2 hat …“ **einen stillen Fehler** und starte den Rollout erneut.',
       'rollback-business': 'Wähle bei „Version 2 hat …“ **keinen Fehler** und starte den Rollout erneut.',
-      'false-alarm': 'Starte den Rollout erneut. Jeder Lauf schickt neuen zufälligen Verkehr.',
+      'false-alarm': 'Wähle **Neuer Traffic** für einen weiteren Rollout mit anderen Anfragen.',
       promoted: 'Wähle bei „Version 2 hat …“ **einen Absturzfehler** und starte den Rollout erneut.',
       'silent-missed': 'Schalte die Geschäftsmetrik ein und starte den Rollout erneut.',
-      missed: 'Starte den Rollout erneut. Jeder Lauf schickt neuen zufälligen Verkehr.',
+      missed: 'Wähle **Neuer Traffic** für einen weiteren Rollout mit anderen Anfragen.',
     } as Record<CanaryOutcome['causeId'], string>,
   },
 };
@@ -87,7 +88,7 @@ const T = {
   en: {
     intro: 'Compare v2 with v1 at 5%, 25%, and 50% traffic. If those checks pass, v2 receives all requests. Pick a bug in v2 and whether a business metric is checked.',
     bug: 'Version 2 has…', bugs: { none: 'no bug', errors: 'a crash bug (8% errors)', silent: 'a silent bug (wrong price, status 200)' },
-    biz: 'Analysis also watches a business metric: share of reservations with the correct price',
+    biz: 'Analysis also watches a business metric: share of reservations with the wrong price',
     start: 'Start rollout', users: 'users', stage: 'Stage', err: 'errors', wrong: 'wrong price', decision: 'Decision',
     promote: 'continue', rollback: 'roll back', reasons: { errors: 'v2 error rate above v1 + 1%', business: 'v2 wrong-price rate above v1 + 1%' },
     notMeasured: 'not measured', requests: 'requests', complete: 'full rollout',
@@ -96,7 +97,7 @@ const T = {
   de: {
     intro: EXERCISE_DE.canary.intro,
     bug: 'Version 2 hat …', bugs: { none: 'keinen Fehler', errors: 'einen Absturzfehler (8 % Fehler)', silent: 'einen stillen Fehler (falscher Preis, Status 200)' },
-    biz: 'Analyse beobachtet auch eine Geschäftsmetrik: Anteil der Reservierungen mit korrektem Preis',
+    biz: 'Analyse beobachtet auch eine Geschäftsmetrik: Anteil der Reservierungen mit falschem Preis',
     start: 'Rollout starten', users: 'Nutzer', stage: 'Stufe', err: 'Fehler', wrong: 'falscher Preis', decision: 'Entscheidung',
     promote: 'weiter', rollback: 'zurückrollen', reasons: { errors: 'Fehlerrate v2 über v1 + 1 %', business: 'Falschpreis-Rate v2 über v1 + 1 %' },
     notMeasured: 'nicht gemessen', requests: 'Requests', complete: 'Rollout abgeschlossen',
@@ -115,16 +116,19 @@ export function mount(root: HTMLElement, lang: Lang) {
   svg.setAttribute('aria-label', t.chart);
   const tbody = h('tbody');
   const panel = resultPanel(lang);
+  let seed = 1001;
+  const chart = h('div');
+  const label = illustrations[lang];
   const startBtn = h('button', { class: 'btn', type: 'button', onclick: () => start() }, t.start);
 
   root.append(h('div', { class: 'sim' },
     h('p', { class: 'sim-intro' }, t.intro),
     h('div', { class: 'sim-row' }, segmented(t.bug, (['none', 'errors', 'silent'] as Bug[]).map((b) => ({ value: b, label: t.bugs[b], tag: roleTag(BUG_TAG[b], lang) })), S.bug, (v) => { S.bug = v; reset(); })),
     h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e: Event) => { S.biz = (e.target as HTMLInputElement).checked; reset(); } }), t.biz, ' ', roleTag('gate', lang)),
-    h('div', { class: 'sim-row' }, startBtn),
+    h('div', { class: 'sim-row' }, startBtn, h('button', {type:'button', class:'btn ghost sm', onclick: () => { seed++; start(); }}, label.traffic), h('span', {class:'small'}, label.policy)),
     h('div', { class: 'sim-card' }, svg),
     h('table', { class: 'sim-table' }, h('thead', {}, h('tr', {}, h('th', {}, t.stage), h('th', {}, 'v1'), h('th', {}, 'v2'), h('th', {}, t.decision))), tbody),
-    panel.el,
+    chart, panel.el,
   ));
 
   type Dot = { x: number; lane: 1 | 2; bad: boolean; el: SVGCircleElement };
@@ -181,15 +185,15 @@ export function mount(root: HTMLElement, lang: Lang) {
       h('td', {}, s.decision === 'rollback' ? h('span', { class: 'sim-pill bad' }, `↩ ${t.rollback}`) : h('span', { class: 'sim-pill ok' }, s.weight === 100 ? t.complete : `→ ${t.promote}`), s.reason ? h('div', { class: 'sim-hint' }, t.reasons[s.reason]) : ''));
   }
 
-  function reset() { S.run++; cancelAnimationFrame(anim); dots = []; weight = 0; tbody.replaceChildren(); panel.clear(); frame(); startBtn.disabled = false; }
+  function reset() { S.run++; cancelAnimationFrame(anim); dots = []; weight = 0; tbody.replaceChildren(); chart.replaceChildren(); panel.clear(); frame(); startBtn.disabled = false; }
 
   async function start() {
     reset();
     const id = S.run;
     startBtn.disabled = true;
-    const r = rng(1000 + S.run);
+    const r = rng(seed);
     const stages: StageResult[] = [];
-    if (!reducedMotion()) animate(rng(S.run));
+    if (!reducedMotion()) animate(rng(seed));
     for (const w of STAGES) {
       weight = w; frame();
       if (!reducedMotion()) await sleep(1400);
@@ -197,6 +201,17 @@ export function mount(root: HTMLElement, lang: Lang) {
       const s = runStage(w, { bug: S.bug, businessMetric: S.biz, seed: 0 }, r);
       stages.push(s);
       tbody.append(row(s));
+      const rates = thresholds(s, S.biz);
+      if (rates.length) {
+        const scale = Math.max(.02, ...rates.flatMap(x => [x.limit, x.observed])) * 1.1;
+        chart.replaceChildren(h('div', { class:'sim-card sim-trace' },
+          h('strong', {}, `${t.stage} ${w}% · ${label.threshold}`),
+          ...rates.map(x => h('div', {},
+            h('div', { class:'small' }, `${x.metric === 'err' ? t.err : t.wrong} · v1 ${p1(x.baseline*100,lang)} · ${label.limit} ${p1(x.limit*100,lang)} · v2 ${p1(x.observed*100,lang)} ${x.crossed ? '✗' : '✓'}`),
+            h('div', { class:'sim-meter', style:'position:relative' },
+              h('i', { style:`width:${100*x.observed/scale}%;background:var(--${x.crossed ? 'bad':'ok'})` }),
+              h('span', { style:`position:absolute;inset-block:0;left:${100*x.limit/scale}%;border-left:2px solid var(--ink)` }))))));
+      }
       if (s.decision === 'rollback') { weight = 0; frame(); break; }
     }
     if (!reducedMotion()) await sleep(900);

@@ -1,13 +1,15 @@
+import { simulationCopy } from '../../data/simulation-copy';
+import { stepper } from './trace';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, highlight, rich, pill, sleep, reducedMotion, type Lang } from './kit';
-import { OBLIGATIONS, VARIANTS, checkState, linesFor, spaceFor, states, type Arr, type Failure, type FailureCode, type ObligationKey, type State, type Variant } from '../engine/invariant';
+import { loopFrames, OBLIGATIONS, VARIANTS, checkState, linesFor, spaceFor, states, type Arr, type Failure, type FailureCode, type ObligationKey, type State, type Variant } from '../engine/invariant';
 
 const KWS = new Set(['method', 'returns', 'requires', 'ensures', 'invariant', 'decreases', 'var', 'while', 'if', 'forall', 'exists', 'array', 'int']);
 const T = {
   en: {
     intro: 'Verifiers like Dafny require a loop invariant that holds before and after each iteration, creating four proof obligations. After the loop, Dafny knows only the invariant. This demo checks small arrays; Dafny proves all arrays symbolically.',
     pick: 'Variant (changed lines are wavy-underlined)', verify: '▶ Verify', checks: (n: string) => `checks every obligation over up to ${n} states`,
-    open: 'open', running: 'checking …', proven: '✓ proven', failed: '✗ failed', relevant: 'relevant states', allOk: 'all ✓', cex: 'Counterexample:',
+    open: 'open', running: 'checking …', proven: simulationCopy.en.passed, failed: '✗ failed', relevant: 'relevant states', allOk: 'all ✓', cex: 'Counterexample:',
     removed: '(line with `invariant forall …` removed)', term: 'Dafny-style output',
     note: 'Honest note: this is a finite check (arrays of length 1–4 with values −2…2). Dafny does not test; it proves the obligations for all arrays.',
     errors: (n: number) => `${n} error${n === 1 ? '' : 's'}`,
@@ -15,7 +17,7 @@ const T = {
   de: {
     intro: EXERCISE_DE.invariant.intro,
     pick: 'Variante (geänderte Zeilen sind wellig unterstrichen)', verify: '▶ Verifizieren', checks: (n: string) => `prüft jede Verpflichtung für bis zu ${n} Zustände`,
-    open: 'offen', running: 'prüft …', proven: '✓ bewiesen', failed: '✗ fehlgeschlagen', relevant: 'relevante Zustände', allOk: 'alle ✓', cex: 'Gegenbeispiel:',
+    open: 'offen', running: 'prüft …', proven: simulationCopy.de.passed, failed: '✗ fehlgeschlagen', relevant: 'relevante Zustände', allOk: 'alle ✓', cex: 'Gegenbeispiel:',
     removed: '(Zeile mit `invariant forall …` entfernt)', term: 'Ausgabe im Dafny-Stil',
     note: EXERCISE_DE.invariant.note,
     errors: (n: number) => `${n} error${n === 1 ? '' : 's'}`,
@@ -49,6 +51,8 @@ export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
   const S = { v: VARIANTS[0]!, run: 0 };
   const code = h('div');
+  const example = h('div');
+  const label = simulationCopy[lang];
   const desc = h('p', { class: 'sim-hint' });
   const obls = h('div', { class: 'sim-obls' });
   const term = h('pre', { class: 'sim-log', 'aria-label': t.term, tabindex: 0 });
@@ -62,7 +66,7 @@ export function mount(root: HTMLElement, lang: Lang) {
 
   root.append(h('div', { class: 'sim' },
     h('p', { class: 'sim-intro' }, t.intro),
-    chips,
+    chips, example,
     h('div', { class: 'sim-cols' },
       h('div', {}, code, desc),
       h('div', {}, h('div', { class: 'sim-row' }, runBtn, h('span', { class: 'sim-hint' }, t.checks(states().length.toLocaleString(lang)))), obls)),
@@ -79,7 +83,21 @@ export function mount(root: HTMLElement, lang: Lang) {
     S.run++;
     runBtn.disabled = false;
     code.replaceChildren(listing(S.v));
-    desc.replaceChildren(...rich(S.v.desc[lang]), ...(S.v.removedInvariant ? [' ', ...rich(t.removed)] : []));
+    const frames = loopFrames(S.v);
+    example.replaceChildren(stepper(lang, label.loop, frames.length, k => {
+      const f = frames[k]!;
+      const mark = (value: boolean) => value ? '✓ ' : '✗ ';
+      return h('div', {}, h('code', {}, `i = ${f.i} · m = ${f.m}`),
+        h('div', { class: 'trace-strip' }, ...f.a.map((x, i) => h('span', {
+          class: i < f.i ? 'seen' : i === f.i ? 'cursor' : '',
+        }, i < f.i ? '✓ ' : i === f.i ? 'i → ' : '', String(x)))),
+        h('div', { class: 'small' }, `${label.seen}: ${f.i} · ${label.remaining}: ${f.a.length - f.i}`),
+        h('div', {}, f.upper === undefined ? label.missing : mark(f.upper) + label.upper),
+        h('div', {}, mark(f.member) + label.member),
+        f.stalled && h('strong', {}, label.stuck),
+        !f.running && h('strong', {}, label.exit + ' ' + mark(f.maximum)));
+    }));
+    desc.replaceChildren(...rich(S.v.id === 'correct' ? label.sample : S.v.desc[lang]), ...(S.v.removedInvariant ? [' ', ...rich(t.removed)] : []));
     obls.replaceChildren(...OBLIGATIONS.map((o) => h('div', { class: 'sim-card', 'data-k': o.key },
       h('div', { class: 'sim-card-title' }, o.title[lang], pill('idle', t.open)),
       h('div', { class: 'sim-hint' }, o.what[lang]),
@@ -131,7 +149,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     }
     if (id !== S.run) return;
     code.replaceChildren(listing(v, errors.map((e) => e.line)));
-    const lines = ['$ dafny verify max.dfy', ...errors.map((e) => `max.dfy(${e.line + 1}): Error: ${DAFNY[e.code]}`), '', `Dafny program verifier finished with ${OBLIGATIONS.length - errors.length} verified, ${t.errors(errors.length)}`];
+    const lines = [t.note, ...errors.map((e) => `max.dfy(${e.line + 1}): Error: ${DAFNY[e.code]}`), '', `${OBLIGATIONS.length - errors.length}/${OBLIGATIONS.length} ${label.passed}, ${t.errors(errors.length)}`];
     term.replaceChildren(...lines.map((l, i) => h('span', { class: l.includes('Error:') || (i === lines.length - 1 && errors.length) ? 'bad' : i === lines.length - 1 ? 'ok' : '' }, l + '\n')));
     runBtn.disabled = false;
   }

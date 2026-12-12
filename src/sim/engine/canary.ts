@@ -130,3 +130,14 @@ export function canaryReport(o: Pick<CanaryOptions, 'bug' | 'businessMetric'>, s
   out.push(last.decision === 'rollback' ? `result: ABORTED at ${last.weight}%, all traffic back to v1` : 'result: PROMOTED, v2 serves 100%');
   return out.join('\n');
 }
+
+export function thresholds(stage: StageResult, business: boolean) {
+  if (stage.weight === 100 || !stage.v1.req || !stage.v2.req) return [];
+  const metrics: ('err' | 'wrong')[] = business ? ['err', 'wrong'] : ['err'];
+  return metrics.map(metric => {
+    const baseline = stage.v1[metric] / stage.v1.req;
+    const observed = stage.v2[metric] / stage.v2.req;
+    const limit = baseline + MARGIN;
+    return { metric, baseline, observed, limit, crossed: observed > limit };
+  });
+}

@@ -1,3 +1,4 @@
+import { illustrations } from '../../data/simulation-copy';
 import { h, codeView, codeEditor, pill, sleep, reducedMotion, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
 import { runWithCoverage } from '../engine/jsrun';
 import { vitestReport, vitestMessage } from '../engine/outcome';
@@ -229,6 +230,7 @@ export function mount(root: HTMLElement, lang: Lang) {
   const metric = (label: string, val: HTMLElement, bar: HTMLElement, c: string) =>
     h('div', { class: 'sim-metric' }, h('span', {}, label), val, h('div', { class: 'sim-meter', style: `--c:${c}` }, bar));
 
+  const matrix = h('div');
   root.append(h('div', { class: 'sim' },
     exBar, explain,
     h('div', { class: 'sim-cols' },
@@ -243,7 +245,7 @@ export function mount(root: HTMLElement, lang: Lang) {
       detail,
     ),
     // the verdict concludes the run: below the mutant list, so it never pushes the list down while it fills
-    panel.el,
+    panel.el, matrix,
   ));
 
   EXAMPLES.forEach((ex, i) => exBar.append(h('button', { class: 'btn ghost sm', type: 'button', 'aria-pressed': String(i === 0), onclick: () => load(i) }, ex.name[lang], ' ', roleTag(EX_TAG[i], lang))));
@@ -251,6 +253,17 @@ export function mount(root: HTMLElement, lang: Lang) {
   function setSuite(k: TagKind | '') { suite = k; testTag.replaceChildren(...(k ? [roleTag(k, lang)] : [])); }
 
   function showPanel() {
+    const rows = S.results.find(r => r.results.length)?.results;
+    if (rows) {
+      const t = illustrations[lang];
+      matrix.replaceChildren(h('details', { class: 'disclose' }, h('summary', {}, t.matrix),
+        h('div', { class: 'body', style: 'overflow:auto', tabindex: 0, role: 'region', 'aria-label': t.matrix },
+          h('p', { class:'small' }, t.key),
+          h('table', { class:'sim-table' },
+            h('thead', {}, h('tr', {}, h('th', {}, 'Test'), ...S.results.map(r => h('th', { scope:'col' }, '#'+r.mutant.id)))),
+            h('tbody', {}, ...rows.map((test, i) => h('tr', {}, h('th', { scope:'row' }, test.name),
+              ...S.results.map(r => h('td', {}, !r.results[i] ? '—' : r.results[i].ok ? '·' : '✓')))))))));
+    }
     const known = new Set(S.results.filter((r) => EXAMPLES[S.ex].equivalent?.[eqKey(r)]).map((r) => r.mutant.id));
     const run: MutationRun = { results: S.results, marked: S.eq, knownEquivalent: known, coverage: S.cov?.pct ?? 0, tests: lastRun.tests, error: lastRun.error };
     const o = mutationOutcome(run);
@@ -324,7 +337,7 @@ export function mount(root: HTMLElement, lang: Lang) {
 
   function reset() {
     S.run++; S.results = []; S.eq.clear(); S.cov = null; S.sel = -1;
-    panel.clear(); lastRun.error = undefined; lastRun.report = undefined; runBtn.disabled = false; runBtn.textContent = t.run;
+    matrix.replaceChildren(); panel.clear(); lastRun.error = undefined; lastRun.report = undefined; runBtn.disabled = false; runBtn.textContent = t.run;
     renderCode(); renderTests(); renderRows(); renderMetrics(); renderDetail();
   }
 

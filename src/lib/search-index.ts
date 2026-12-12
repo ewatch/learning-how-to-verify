@@ -10,6 +10,7 @@ import { WHY } from '../data/why';
 import { HOME } from '../data/home';
 import { PARTS, PETSTORE_COPY } from '../data/petstore';
 import { REFERENCES, REFERENCES_COPY } from '../data/references';
+import { TECHNIQUES, TECHNIQUES_COPY } from '../data/techniques';
 import { ABOUT_COPY, GLOSSARY_COPY, LIFECYCLE_COPY, STACK_COPY, GUIDES_INDEX_COPY } from '../data/page-copy';
 import { href, other, t } from '../i18n/ui';
 import type { SearchDoc } from './search-core';
@@ -215,6 +216,16 @@ export function buildSearchIndex(lang: Locale): SearchDoc[] {
       meta: pageLabel,
       keywords: clean([t(alt, 'navGlossary')]),
       body: clean([GLOSSARY_COPY.intro[lang]]),
+    },
+    {
+      id: 'page:techniques',
+      kind: 'page',
+      title: TECHNIQUES_COPY.title[lang],
+      url: href(lang, 'techniques/'),
+      summary: clean([TECHNIQUES_COPY.intro[lang]]),
+      meta: pageLabel,
+      keywords: clean([TECHNIQUES_COPY.title[alt], ...TECHNIQUES.map((g) => g.title[lang])]),
+      body: clean(TECHNIQUES.flatMap((g) => g.items.map((i) => i[lang]))),
     },
     {
       id: 'page:why-layers',

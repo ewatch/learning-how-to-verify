@@ -1,0 +1,46 @@
+---
+import Base from '../../../layouts/Base.astro';
+import type { Locale } from '../../../data/types';
+import { TECHNIQUES, TECHNIQUES_COPY as C } from '../../../data/techniques';
+import { PRACTICE_BY_ID } from '../../../data/practices';
+import { href, t } from '../../../i18n/ui';
+import { langPaths } from '../../../lib/paths';
+export const getStaticPaths = langPaths;
+const { lang } = Astro.props as { lang: Locale };
+const en = lang === 'en';
+---
+<Base lang={lang} path="techniques/" md={`/${lang}/techniques/index.md`} nav="start" title={C.title[lang]} description={C.intro[lang]}>
+  <div class="wrap">
+    <header>
+      <nav class="breadcrumb small" aria-label={en ? 'Breadcrumbs' : 'Brotkrumen'}><ol><li><a href={href(lang, 'start/')}>{t(lang, 'navStart')}</a></li><li><a href={href(lang, 'techniques/')} aria-current="page">{C.title[lang]}</a></li></ol></nav>
+      <h1>{C.title[lang]}</h1>
+      <p class="lede">{C.intro[lang]}</p>
+      <p class="credit small"><a href={href(lang, 'references/#lauren-tan-talk')}>{C.credit[lang]}</a></p>
+    </header>
+    <ol class="tech-list">
+      {TECHNIQUES.map((g, i) => (
+        <li class="tech" id={`group-${i + 1}`}>
+          <h2>{g.title[lang]}</h2>
+          <ul>{g.items.map((item) => <li>{item[lang]}</li>)}</ul>
+          <p class="learn"><span>{C.learnHere[lang]}:</span> {g.practices.map((id, k) => (
+            <>{k > 0 && ', '}<a href={href(lang, `practices/${id}/`)}>{PRACTICE_BY_ID.get(id)!.name[lang]}</a></>
+          ))}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>
+
+<style>
+  header { max-width: 46rem; padding-bottom: 1.5rem; }
+  .lede { max-width: 42rem; }
+  .credit { color: var(--ink-3); margin-top: 0.75rem; }
+  .tech-list { margin: 0; padding: 0; list-style: none; counter-reset: tech; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); column-gap: 3rem; }
+  .tech { counter-increment: tech; margin: 0; padding: 1rem 0 1.25rem; border-top: 1px solid var(--rule); scroll-margin-top: 4.5rem; }
+  .tech h2 { font-size: var(--fs-lg); margin: 0 0 0.5rem; }
+  .tech h2::before { content: counter(tech) ". "; color: var(--ink-3); }
+  .tech ul { margin: 0 0 0.75rem; padding-left: 1.1rem; color: var(--ink-2); }
+  .tech ul li { margin: 0 0 0.25rem; }
+  .learn { margin: 0; font-size: var(--fs-sm); color: var(--ink-3); }
+  .learn span { font-weight: 600; }
+</style>

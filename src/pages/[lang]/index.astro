@@ -9,6 +9,7 @@ import { langPaths } from '../../lib/paths';
 import { START_TOUR } from '../../data/start';
 import { HOME } from '../../data/home';
 import { PETSTORE_COPY } from '../../data/petstore';
+import { TECHNIQUES_COPY } from '../../data/techniques';
 export const getStaticPaths = langPaths;
 const { lang } = Astro.props as { lang: Locale };
 const en = lang === 'en';
@@ -42,6 +43,7 @@ const sims = new Set(PRACTICES.map((p) => p.sim).filter(Boolean)).size;
         <li><a class="way" href={href(lang, 'diagnose/')}><strong>{HOME.diagnoseTitle[lang]} <span aria-hidden="true">→</span></strong><span>{HOME.diagnose[lang]}</span></a></li>
         <li><a class="way" href={href(lang, 'stack/')}><strong>Tech Stack <span aria-hidden="true">→</span></strong><span>{HOME.stack[lang]}</span></a></li>
         <li><a class="way" href={href(lang, 'lifecycle/')}><strong>{en ? 'Lifecycle map' : 'Lebenszyklus'} <span aria-hidden="true">→</span></strong><span>{HOME.lifecycle[lang]}</span></a></li>
+        <li><a class="way" href={href(lang, 'techniques/')}><strong>{TECHNIQUES_COPY.title[lang]} <span aria-hidden="true">→</span></strong><span>{TECHNIQUES_COPY.homeWay[lang]}</span></a></li>
         <li><a class="way" href={href(lang, 'petstore/')}><strong>{PETSTORE_COPY.open[lang]} <span aria-hidden="true">→</span></strong><span>{PETSTORE_COPY.homeWay[lang]}</span></a></li>
       </ul>
     </section>

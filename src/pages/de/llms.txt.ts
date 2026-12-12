@@ -31,6 +31,7 @@ export const GET: APIRoute = () => {
     `- [Werkzeuge nach Sprache](${SITE_URL}/de/stack/index.md)`,
     `- [Das Petstore-Beispiel](${SITE_URL}/de/petstore/index.md): das durchgehende Beispiel an einem Ort (Daten, Operationen, Regeln wie „ein Tier darf nie doppelt reserviert werden“, Systemteile) und die Praktiken, die jeden Teil prüfen`,
     `- [Über die Seite, Quellen und Selbstverifikation](${SITE_URL}/de/about/index.md)`,
+    `- [Techniken zum Lernen](${SITE_URL}/de/techniques/index.md): Liste von Lauren Tan mit sieben Gruppen von Techniken, die das Urteil des Agenten in deterministische Checks verlagern, mit Links zu den Praktik-Seiten`,
     `- [Referenzen](${SITE_URL}/de/references/index.md): Vorträge und Artikel aus der Praxis, auf denen diese Seite aufbaut (keine Evidence; die Evidence-Bewertungen nutzen die Studien auf der About-Seite)`,
     '',
     '## Start',

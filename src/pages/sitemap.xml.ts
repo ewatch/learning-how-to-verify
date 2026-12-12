@@ -4,7 +4,7 @@ import { GUIDES } from '../data/guides';
 import { LANGS } from '../data/taxonomy';
 import { SITE_URL } from '../lib/site';
 
-const PAGES = ['', 'lifecycle', 'glossary', 'guides', 'stack', 'about', 'petstore', 'start', 'diagnose', 'references', 'why-layers'];
+const PAGES = ['', 'lifecycle', 'glossary', 'guides', 'stack', 'about', 'petstore', 'start', 'diagnose', 'references', 'why-layers', 'techniques'];
 /** Paths of one language, relative to /<lang>/, each with a trailing slash (or empty for the home page). */
 export const sitemapPaths = (): string[] => [
   ...PAGES.map((x) => (x ? `${x}/` : '')),

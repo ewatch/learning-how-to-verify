@@ -3,12 +3,62 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 6 * * 1' # weekly check for upstream license/repo drift
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verify: ${{ steps.filter.outputs.verify }}
+      licenses: ${{ steps.filter.outputs.licenses }}
+      guides: ${{ steps.filter.outputs.guides }}
+      mutation: ${{ steps.filter.outputs.mutation }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "verify=false" >> "$GITHUB_OUTPUT"
+            echo "licenses=true" >> "$GITHUB_OUTPUT"
+            echo "guides=false" >> "$GITHUB_OUTPUT"
+            echo "mutation=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "${{ github.event_name }}" != "pull_request" ] || ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "verify=true" >> "$GITHUB_OUTPUT"
+            echo "licenses=true" >> "$GITHUB_OUTPUT"
+            echo "guides=true" >> "$GITHUB_OUTPUT"
+            echo "mutation=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          echo "Changed files:"
+          echo "$changed"
+
+          match() { grep -Eq "$1" <<< "$changed" && echo true || echo false; }
+          echo "verify=true" >> "$GITHUB_OUTPUT"
+          echo "licenses=$(match '^(src/data/tools\.ts|scripts/check-licenses\.ts|\.github/workflows/ci\.yml)$')" >> "$GITHUB_OUTPUT"
+          echo "guides=$(match '^(guides-src/|scripts/check-guide-outputs\.sh|scripts/normalize-output\.mjs|\.github/workflows/ci\.yml)$')" >> "$GITHUB_OUTPUT"
+          echo "mutation=$(match '^(src/sim/engine/|tests/unit/|stryker\.config\.json|vitest(\.stryker)?\.config\.ts|package-lock\.json|\.github/workflows/ci\.yml)$')" >> "$GITHUB_OUTPUT"
+
   verify:
+    needs: changes
+    if: needs.changes.outputs.verify == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -19,7 +69,22 @@ jobs:
       - run: npm run check          # types (astro check, TypeScript strict)
       - run: npm test               # data completeness + engine unit/property tests
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - name: Detect Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Playwright Chromium
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install-deps chromium
+          fi
       - run: npm run test:e2e       # smoke + accessibility, both languages, desktop + mobile
         env: { CI: '1' }
       - uses: actions/upload-artifact@v4
@@ -27,8 +92,10 @@ jobs:
         with: { name: playwright-report, path: test-results/ }
 
   licenses:
+    needs: changes
+    if: needs.changes.outputs.licenses == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +104,8 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
 
   guide-outputs:
+    needs: changes
+    if: needs.changes.outputs.guides == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,16 +119,26 @@ jobs:
       - name: Install TLA+ tools and Dafny (versions the guides were recorded with)
         run: |
           curl -fsSL -o tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-          dotnet tool install --global dafny --version 4.11.0
+          curl -fsSL -o dafny.zip https://github.com/dafny-lang/dafny/releases/download/v4.11.0/dafny-4.11.0-x64-ubuntu-22.04.zip
+          unzip -q dafny.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/dafny" >> "$GITHUB_PATH"
       - run: ./scripts/check-guide-outputs.sh
         env: { TLA2TOOLS: tla2tools.jar }
 
   mutation:
+    needs: changes
+    if: needs.changes.outputs.mutation == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run test:mutation  # StrykerJS on the simulator engines; breaks below the threshold
+      - uses: actions/cache@v4
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-incremental-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            stryker-incremental-${{ runner.os }}-
+      - run: npm run test:mutation -- --incremental  # StrykerJS on the simulator engines; breaks below the threshold

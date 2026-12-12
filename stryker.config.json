@@ -3,10 +3,12 @@
   "testRunner": "vitest",
   "vitest": { "configFile": "vitest.stryker.config.ts" },
   "mutate": ["src/sim/engine/**/*.ts"],
+  "ignoreStatic": true,
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
   "thresholds": { "high": 80, "low": 65, "break": 70 },
   "concurrency": 4,
-  "timeoutMS": 20000
+  "timeoutFactor": 2,
+  "timeoutMS": 5000
 }

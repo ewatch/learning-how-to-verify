@@ -1,5 +1,5 @@
 import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeView, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
+import { h, codeView, roleTag, resultPanel, reducedMotion, type Lang, type ResultView, type TagKind } from './kit';
 import { createFuzzer, step, fuzzOutcome, jazzerReport, PARSER_SOURCE, TOTAL_BRANCHES, type FuzzState, type FuzzOutcome } from '../engine/fuzz';
 
 type FV = FuzzOutcome['values'];
@@ -80,6 +80,9 @@ const T = {
 };
 
 const MAX_IT = 60000;
+/** The guided fuzzer's climb to its crash takes about CLIMB_MS whatever the seed (its crash comes after
+ *  2,000 to 60,000 inputs), so each new branch can be watched. Then the blind one fast-forwards to show it stays stuck. */
+const CLIMB_MS = 4000, MIN_RATE = 1500, FAST_RATE = 24000, CHUNK = 400;
 
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
@@ -107,9 +110,10 @@ export function mount(root: HTMLElement, lang: Lang) {
     h('p', { class: 'sim-intro' }, t.intro),
     h('details', { class: 'disclose' }, h('summary', {}, t.parser), h('div', { class: 'body' }, codeView(PARSER_SOURCE))),
     h('div', { class: 'sim-row' }, startBtn, resetBtn, dict),
-    panel.el,
     h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.chart), chart),
     h('div', { class: 'sim-cols' }, pb.el, pg.el),
+    // the verdict concludes the race: below it, so it never pushes the chart away while it is watched
+    panel.el,
     lesson,
   ));
 
@@ -153,13 +157,24 @@ export function mount(root: HTMLElement, lang: Lang) {
     renderPanel(pb, A); renderPanel(pg, B); drawChart();
   }
 
-  function tick() {
+  // the blind fuzzer runs until MAX_IT, or to 3x the inputs the guided one needed for its crash
+  const blindLimit = () => (B.crash ? Math.min(MAX_IT, B.crash.at * 3) : MAX_IT);
+  const advance = (n: number) => {
+    if (!A.crash && A.iterations < blindLimit()) step(A, Math.min(n, blindLimit() - A.iterations));
+    if (!B.crash && B.iterations < MAX_IT) step(B, Math.min(n, MAX_IT - B.iterations));
+    return (A.crash || A.iterations >= blindLimit()) && (B.crash || B.iterations >= MAX_IT);
+  };
+  const finish = () => { running = false; startBtn.textContent = t.start; lesson.hidden = false; panel.show(fuzzView(fuzzOutcome(A, B), lang)); };
+
+  let last = 0, rate = MIN_RATE;
+  function tick(now: number) {
     if (!running) return;
-    if (!A.crash && A.iterations < MAX_IT) step(A, 400);
-    if (!B.crash && B.iterations < MAX_IT) step(B, 400);
+    // paced by elapsed time, not per frame, so a 120 Hz screen does not run twice as fast
+    const dt = last ? Math.min(100, now - last) : 16;
+    last = now;
+    const done = advance(Math.max(1, Math.round(((B.crash ? FAST_RATE : rate) * dt) / 1000)));
     renderPanel(pb, A); renderPanel(pg, B); drawChart();
-    const done = (A.crash || A.iterations >= MAX_IT) && (B.crash || B.iterations >= MAX_IT);
-    if (done || (B.crash && A.iterations >= Math.min(MAX_IT, B.crash.at * 3))) { running = false; startBtn.textContent = t.start; lesson.hidden = false; panel.show(fuzzView(fuzzOutcome(A, B), lang)); return; }
+    if (done) { finish(); return; }
     requestAnimationFrame(tick);
   }
 
@@ -167,7 +182,19 @@ export function mount(root: HTMLElement, lang: Lang) {
     if (running) { running = false; startBtn.textContent = t.start; panel.show(fuzzView(fuzzOutcome(A, B), lang)); return; }
     if (A.crash || B.crash || A.iterations >= MAX_IT) reset();
     panel.clear();
-    running = true; startBtn.textContent = t.stop; requestAnimationFrame(tick);
+    running = true;
+    if (reducedMotion()) {
+      // no race to watch: same chunks as before, so the chart has the same detail
+      while (!advance(CHUNK)) { /* run to the end */ }
+      renderPanel(pb, A); renderPanel(pg, B); drawChart(); finish(); return;
+    }
+    // a copy of the guided fuzzer, same seed, shows where it will crash: pick the speed from that
+    if (!B.iterations) {
+      const probe = createFuzzer('guided', seed, useDict);
+      while (!probe.crash && probe.iterations < MAX_IT) step(probe, CHUNK);
+      rate = Math.min(FAST_RATE, Math.max(MIN_RATE, (probe.crash?.at ?? MAX_IT) / (CLIMB_MS / 1000)));
+    }
+    startBtn.textContent = t.stop; last = 0; requestAnimationFrame(tick);
   });
   resetBtn.addEventListener('click', reset);
   reset();

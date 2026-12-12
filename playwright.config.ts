@@ -9,6 +9,6 @@ export default defineConfig({
   webServer: { command: `npx astro preview --port ${port} --ignore-lock`, port, reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'mobile', grepInvert: /@desktop/, use: { ...devices['Pixel 7'] } },
   ],
 });

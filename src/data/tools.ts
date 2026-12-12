@@ -88,7 +88,7 @@ export const TOOLS: Tool[] = [
   t('typescript', 'TypeScript', 'https://www.typescriptlang.org', 'microsoft/TypeScript', 'Apache-2.0', ['js']),
   t('mypy', 'mypy', 'https://mypy-lang.org', 'python/mypy', 'MIT', ['python']),
   t('pyright', 'Pyright', 'https://microsoft.github.io/pyright/', 'microsoft/pyright', 'MIT', ['python']),
-  t('nullaway', 'NullAway', 'https://github.com/uber/NullAway', 'uber/NullAway', 'MIT', ['java']),
+  t('nullaway', 'NullAway', 'https://github.com/apache/nullaway', 'apache/nullaway', 'MIT', ['java']),
   t('roslyn', 'Roslyn (C# compiler, nullable reference types)', 'https://github.com/dotnet/roslyn', 'dotnet/roslyn', 'MIT', ['dotnet']),
   t('go-vet', 'go vet', 'https://pkg.go.dev/cmd/vet', 'golang/go', 'BSD-3-Clause', ['go']),
   t('rustc', 'rustc (borrow checker)', 'https://www.rust-lang.org', 'rust-lang/rust', 'Apache-2.0', ['rust']),

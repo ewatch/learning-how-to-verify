@@ -12,7 +12,8 @@
     "test:mutation": "stryker run",
     "ci": "npm run check && npm test && npm run build && npm run test:e2e",
     "check:licenses": "node scripts/check-licenses.ts",
-    "check:guides": "./scripts/check-guide-outputs.sh"
+    "check:guides": "./scripts/check-guide-outputs.sh",
+    "record:sims": "node scripts/record-sims.ts"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

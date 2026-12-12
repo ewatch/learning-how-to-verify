@@ -200,8 +200,8 @@ const R = {
 };
 
 const T = {
-  en: { run: 'Run mutation testing', running: 'Running…', better: 'Load better tests', reset: 'Reset tests', editCode: 'Edit code', editTests: 'Edit tests', done: 'Done editing', code: 'Code under test', tests: 'Tests', coverage: 'Line coverage', score: 'Mutation score', mutants: 'Mutants', killed: 'killed', survived: 'survived', timeout: 'timeout (killed)', invalid: 'does not compile', equivalent: 'equivalent', markEq: 'mark as equivalent', unmarkEq: 'equivalent (undo)', by: 'killed by', isEq: 'Is there any input for which this mutant behaves differently from the original? If not, it is equivalent.', notStarted: 'Not started yet.', click: 'Click a row to see the change.', col: ['#', 'Line', 'Change', 'Status'] },
-  de: { run: 'Mutation Testing starten', running: 'Läuft …', better: 'Bessere Tests laden', reset: 'Tests zurücksetzen', editCode: 'Code bearbeiten', editTests: 'Tests bearbeiten', done: 'Fertig', code: 'Getesteter Code', tests: 'Tests', coverage: 'Zeilenabdeckung', score: 'Mutation Score', mutants: 'Mutanten', killed: 'getötet', survived: 'überlebt', timeout: 'Timeout (getötet)', invalid: 'kompiliert nicht', equivalent: 'äquivalent', markEq: 'als äquivalent markieren', unmarkEq: 'äquivalent (zurücknehmen)', by: 'getötet durch', isEq: 'Gibt es überhaupt eine Eingabe, bei der sich dieser Mutant anders verhält als das Original? Wenn nicht, ist er äquivalent.', notStarted: 'Noch nicht gestartet.', click: 'Zeile anklicken, um die Änderung zu sehen.', col: ['#', 'Zeile', 'Änderung', 'Status'] },
+  en: { run: 'Run mutation testing', running: 'Running…', better: 'Load better tests', reset: 'Reset tests', editCode: 'Edit code', editTests: 'Edit tests', done: 'Done editing', code: 'Code under test', tests: 'Tests', coverage: 'Line coverage', score: 'Mutation score', mutants: 'Mutants', killed: 'killed', survived: 'survived', timeout: 'timeout (killed)', invalid: 'does not compile', equivalent: 'equivalent', markEq: 'mark as equivalent', unmarkEq: 'equivalent (undo)', by: 'killed by', isEq: 'Is there any input for which this mutant behaves differently from the original? If not, it is equivalent.', notStarted: 'Not started yet.', checked: 'checked', click: 'Click a row to see the change.', col: ['#', 'Line', 'Change', 'Status'] },
+  de: { run: 'Mutation Testing starten', running: 'Läuft …', better: 'Bessere Tests laden', reset: 'Tests zurücksetzen', editCode: 'Code bearbeiten', editTests: 'Tests bearbeiten', done: 'Fertig', code: 'Getesteter Code', tests: 'Tests', coverage: 'Zeilenabdeckung', score: 'Mutation Score', mutants: 'Mutanten', killed: 'getötet', survived: 'überlebt', timeout: 'Timeout (getötet)', invalid: 'kompiliert nicht', equivalent: 'äquivalent', markEq: 'als äquivalent markieren', unmarkEq: 'äquivalent (zurücknehmen)', by: 'getötet durch', isEq: 'Gibt es überhaupt eine Eingabe, bei der sich dieser Mutant anders verhält als das Original? Wenn nicht, ist er äquivalent.', notStarted: 'Noch nicht gestartet.', checked: 'geprüft', click: 'Zeile anklicken, um die Änderung zu sehen.', col: ['#', 'Zeile', 'Änderung', 'Status'] },
 };
 
 export function mount(root: HTMLElement, lang: Lang) {
@@ -237,12 +237,13 @@ export function mount(root: HTMLElement, lang: Lang) {
     ),
     h('div', { class: 'sim-row' }, runBtn, betterBtn, resetBtn),
     h('div', { class: 'sim-row' }, metric(t.coverage, covVal, covBar, 'var(--l-static)'), metric(t.score, scoreVal, scoreBar, 'var(--ok)')),
-    panel.el,
     h('div', { class: 'sim-cols' },
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.mutants, h('span', { class: 'small muted', style: 'text-transform:none;letter-spacing:0;font-weight:400' }, t.click)),
         h('table', { class: 'sim-table' }, h('thead', {}, h('tr', {}, ...t.col.map((c) => h('th', {}, c)))), tbody)),
       detail,
     ),
+    // the verdict concludes the run: below the mutant list, so it never pushes the list down while it fills
+    panel.el,
   ));
 
   EXAMPLES.forEach((ex, i) => exBar.append(h('button', { class: 'btn ghost sm', type: 'button', 'aria-pressed': String(i === 0), onclick: () => load(i) }, ex.name[lang], ' ', roleTag(EX_TAG[i], lang))));
@@ -310,9 +311,11 @@ export function mount(root: HTMLElement, lang: Lang) {
       h('ul', { tabindex: 0, class: 'sim-log' }, ...r.results.map((x) => h('li', { class: x.ok ? 'ok' : 'bad' }, `${x.ok ? '✓' : '✗'} ${x.name}${x.msg ? ` — ${x.msg}` : ''}`)))));
   }
 
-  function renderMetrics(final = false) {
+  function renderMetrics(final = false, progress?: { done: number; total: number }) {
     covVal.textContent = S.cov ? `${Math.round(S.cov.pct)} %` : '–';
     covBar.style.width = `${S.cov?.pct ?? 0}%`;
+    // during a run the score of the first few mutants says little (one killed mutant reads 100 %): show progress
+    if (progress) { scoreVal.textContent = `${progress.done} / ${progress.total} ${t.checked}`; scoreBar.style.width = '0'; return; }
     const sc = mutationScore(S.results, S.eq);
     scoreVal.textContent = sc === null ? '–' : `${Math.round(sc)} %`;
     scoreBar.style.width = `${sc ?? 0}%`;
@@ -363,12 +366,13 @@ export function mount(root: HTMLElement, lang: Lang) {
       }
       renderCode(); renderMetrics();
       const mutants = generateMutants(S.code);
-      const delay = reducedMotion() ? 0 : Math.max(60, 900 / mutants.length);
+      // long enough per mutant to read the changed line in the code; about 2.5 s for a typical run
+      const delay = reducedMotion() ? 0 : Math.min(400, Math.max(180, 2400 / mutants.length));
       for (const m of mutants) {
         if (id !== S.run) return;
         S.results.push(runMutant(m, S.tests, lang, EXTRA));
         S.sel = m.id;
-        renderRows(); renderCode(); renderMetrics();
+        renderRows(); renderCode(); renderMetrics(false, { done: S.results.length, total: mutants.length });
         if (delay) await sleep(delay);
       }
       S.sel = -1; renderRows(); renderCode(); renderMetrics(true);

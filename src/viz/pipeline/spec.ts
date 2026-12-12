@@ -1,7 +1,7 @@
 export type Lang = 'en' | 'de';
-export type GateId = 'lint' | 'types' | 'unit' | 'static' | 'config' | 'build' | 'san' | 'merge';
-export type BugType = 'unused-var' | 'type-error' | 'null-deref' | 'price-trusted' | 'missing-limit' | 'timeout-zero' | 'buffer-overflow' | 'untested-branch' | 'clean';
-export type Mode = 'ci' | 'static-analysis' | 'config-tests' | 'sanitizers' | 'coverage';
+export type GateId = 'lint' | 'types' | 'unit' | 'static' | 'config' | 'build' | 'docs' | 'san' | 'merge';
+export type BugType = 'unused-var' | 'type-error' | 'null-deref' | 'price-trusted' | 'missing-limit' | 'timeout-zero' | 'buffer-overflow' | 'untested-branch' | 'stale-example' | 'missing-script' | 'external-429' | 'clean';
+export type Mode = 'ci' | 'static-analysis' | 'config-tests' | 'sanitizers' | 'coverage' | 'docs-checks';
 type L = Record<Lang, string>;
 
 export const GATE_ORDER: GateId[] = ['lint', 'types', 'unit', 'static', 'config', 'build', 'san', 'merge'];
@@ -12,6 +12,7 @@ export const GATES: Record<GateId, { name: L; time: string }> = {
   static: { name: { en: 'static', de: 'Analyse' }, time: '1m' },
   config: { name: { en: 'config', de: 'Config' }, time: '5s' },
   build: { name: { en: 'build', de: 'Build' }, time: '1m' },
+  docs: { name: { en: 'docs', de: 'Doku' }, time: '20s' },
   san: { name: { en: 'sanitizer', de: 'Sanitizer' }, time: '3m' },
   merge: { name: { en: 'merge', de: 'Merge' }, time: '' },
 };
@@ -27,13 +28,19 @@ export const BUG_LABEL: Record<BugType, L> = {
   'timeout-zero': { en: 'timeout: 0', de: 'timeout: 0' },
   'buffer-overflow': { en: 'buffer overflow', de: 'buffer overflow' },
   'untested-branch': { en: 'untested branch', de: 'Branch ungetestet' },
+  'stale-example': { en: 'stale example', de: 'altes Beispiel' },
+  'missing-script': { en: 'renamed script', de: 'Skript umbenannt' },
+  'external-429': { en: 'external link', de: 'externer Link' },
   clean: { en: 'clean', de: 'sauber' },
 };
 
 /** Which gate catches which bug type (first gate in pipeline order that can see it). */
 const CATCHER: Record<BugType, GateId | null> = {
   'unused-var': 'lint', 'type-error': 'types', 'untested-branch': 'unit', 'null-deref': 'static', 'price-trusted': 'static',
-  'missing-limit': 'config', 'timeout-zero': 'config', 'buffer-overflow': 'san', clean: null,
+  'missing-limit': 'config', 'timeout-zero': 'config', 'buffer-overflow': 'san',
+  'stale-example': 'docs', 'missing-script': 'docs',
+  // external links depend on the network: a scheduled job reports them, no pull request gate blocks them
+  'external-429': null, clean: null,
 };
 
 /** Pure: the gate that stops a commit, or 'merge' when it gets through. Without a sanitizer build, memory bugs slip through. */
@@ -84,6 +91,17 @@ export const SPECS: Record<Mode, ModeSpec> = {
     commits: [c('a', 'clean', { note: { en: 'diff 95%', de: 'Diff 95 %' } }), c('b', 'untested-branch', { note: { en: 'diff 40%', de: 'Diff 40 %' } })],
     caption: { en: 'The test gate reports diff coverage and flags the uncovered lines before a human reviews the change.', de: 'Das Test-Gate meldet die Diff-Coverage und markiert ungetestete Zeilen, bevor ein Mensch den Change reviewt.' },
     takeaway: { en: 'Covered is not checked: a line that runs without an assertion proves nothing.', de: 'Abgedeckt heißt nicht geprüft: Eine Zeile, die ohne Assertion läuft, beweist nichts.' },
+  },
+  'docs-checks': {
+    gates: ['lint', 'types', 'unit', 'build', 'docs', 'merge'], focus: 'docs',
+    commits: [
+      c('a', 'clean'),
+      c('b', 'stale-example', { note: { en: '6000 ≠ 12000', de: '6000 ≠ 12000' } }),
+      c('c', 'missing-script', { note: { en: 'no ci script', de: 'kein ci-Skript' } }),
+      c('d', 'external-429', { note: { en: 'report only', de: 'nur Bericht' } }),
+    ],
+    caption: { en: 'The docs gate blocks a stale fee example and a removed command; an external HTTP 429 only goes into a report.', de: 'Das Doku-Gate blockiert ein veraltetes Gebührenbeispiel und einen entfernten Befehl; ein externes HTTP 429 erscheint nur im Bericht.' },
+    takeaway: { en: 'Block on what the repository controls. Only report what depends on the network.', de: 'Blockiere, was das Repository kontrolliert. Melde nur, was vom Netzwerk abhängt.' },
   },
 };
 

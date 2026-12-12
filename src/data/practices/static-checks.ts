@@ -440,13 +440,14 @@ jobs:
   },
   {
     id: 'docs-checks',
+    viz: { kind: 'pipeline', mode: 'docs-checks' },
     domain: { parts: ['fee', 'reserve'], what: l('The quickstart shows the adoption fee for Rex and how to reserve him.', 'Der Quickstart zeigt die Adoptionsgebühr für Rex und erklärt die Reservierung.') },
     name: l('Documentation checks', 'Documentation Checks'),
     layer: 'static',
     phases: ['pre'],
     fromOverview: false,
     oneLiner: l('Run examples and check links to find documentation that no longer matches the project.', 'Führe Beispiele aus und prüfe Links. So findest du veraltete Angaben in der Dokumentation.'),
-    catches: l('Examples that fail or give different output, missing pages and anchors, and broken external links.', 'Fehlerhafte Beispiele, abweichende Ausgaben, fehlende Seiten und Anker sowie defekte externe Links.'),
+    catches: l('Examples that fail or give different output, commands and paths in README or AGENTS.md that no longer exist, missing pages and anchors, and broken external links.', 'Fehlerhafte Beispiele, abweichende Ausgaben, Befehle und Pfade in README oder AGENTS.md, die es nicht mehr gibt, fehlende Seiten und Anker sowie defekte externe Links.'),
     intro: l('The quickstart shows a fee of 6000 cents for an eight-year-old dog. A change moves the discount to age nine. Does the example still give the same result?', 'Der Quickstart nennt für einen achtjährigen Hund eine Gebühr von 6000 Cent. Nach einer Änderung gilt der Rabatt erst ab neun Jahren. Liefert das Beispiel noch dasselbe Ergebnis?'),
     cost: 1,
     feedback: 'minutes',
@@ -458,6 +459,7 @@ jobs:
     limits: [
       l('External link checks depend on the network. Rate limits (HTTP 429) and timeouts can cause failures even when the link works.', 'Externe Link Checks hängen vom Netzwerk ab. Rate Limits (HTTP 429) und Timeouts können auch bei gültigen Links zu Fehlern führen.'),
       l('A passing example can still describe the wrong fee. Check the expected amount against the discount rule.', 'Auch ein erfolgreiches Beispiel kann die falsche Gebühr zeigen. Vergleiche den erwarteten Betrag mit der Rabattregel.'),
+      l('Doctests check only the examples that exist. They cannot find a missing or unclear explanation.', 'Doctests prüfen nur vorhandene Beispiele. Fehlende oder unklare Erklärungen finden sie nicht.'),
     ],
     ai: l('Coding agents follow commands and paths in README and AGENTS.md. Check that the paths exist and that package.json defines a `ci` script for `npm run ci`.', 'Coding-Agenten nutzen Befehle und Pfade aus README und AGENTS.md. Prüfe, ob die Pfade existieren und package.json für `npm run ci` ein Skript namens `ci` enthält.'),
     evidence: { general: none(), ai: none() },
@@ -479,18 +481,94 @@ jobs:
         { line: [2, 3], note: l('At seven, the full fee applies. The function returns cents.', 'Mit sieben Jahren gilt die volle Gebühr. Die Funktion gibt Cent zurück.') },
         { line: [4, 5], note: l('At eight, the senior discount halves the fee.', 'Ab acht Jahren halbiert der Seniorenrabatt die Gebühr.') },
       ],
+    }, {
+      lang: 'go', file: 'fee_example_test.go',
+      enforcedBy: l('`go test` runs each `Example` function that has an `// Output:` comment and compares the printed lines. Without the comment, Go only compiles the example.', '`go test` führt jede `Example`-Funktion mit einem `// Output:`-Kommentar aus und vergleicht die ausgegebenen Zeilen. Ohne den Kommentar kompiliert Go das Beispiel nur.'),
+      code: `package fee
+
+import "fmt"
+
+func ExampleAdoptionFee() {
+	fmt.Println(AdoptionFee("dog", 7))
+	fmt.Println(AdoptionFee("dog", 8))
+	// Output:
+	// 12000
+	// 6000
+}`,
+      focus: [
+        { line: 5, note: l('godoc shows this function as the usage example for `AdoptionFee`. The documentation and the test are the same code.', 'godoc zeigt diese Funktion als Beispiel für `AdoptionFee`. Dokumentation und Test sind derselbe Code.') },
+        { line: [8, 10], note: l('If the discount moves to age nine, the second line prints 12000 and `go test` fails.', 'Gilt der Rabatt erst ab neun Jahren, gibt die zweite Zeile 12000 aus und `go test` schlägt fehl.') },
+      ],
+    }, {
+      lang: 'js', file: 'scripts/check-agent-docs.mjs',
+      enforcedBy: l('Run `node scripts/check-agent-docs.mjs` as a CI step and make it a required check. The script exits with code 1 and lists each stale line.', 'Führe `node scripts/check-agent-docs.mjs` als CI-Schritt aus und mache ihn zum Required Check. Das Skript endet mit Code 1 und nennt jede veraltete Zeile.'),
+      code: `import { readFileSync, existsSync } from 'node:fs';
+
+const scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts ?? {};
+const errors = [];
+
+for (const file of ['README.md', 'AGENTS.md']) {
+  readFileSync(file, 'utf8').split('\\n').forEach((line, i) => {
+    for (const [, name] of line.matchAll(/npm run ([\\w:-]+)/g)) {
+      if (!(name in scripts)) errors.push(\`\${file}:\${i + 1} npm run \${name}: no such script\`);
+    }
+    for (const [, path] of line.matchAll(/\`((?:src|docs|scripts|tests)\\/[\\w./-]*)\`/g)) {
+      if (!existsSync(path)) errors.push(\`\${file}:\${i + 1} \${path}: no such path\`);
+    }
+  });
+}
+
+if (errors.length) { console.error(errors.join('\\n')); process.exit(1); }`,
+      focus: [
+        { line: 3, note: l('package.json is the source of truth for commands. The docs must follow it.', 'package.json ist die Quelle für Befehle. Die Dokumentation muss ihr folgen.') },
+        { line: [8, 10], note: l('A coding agent runs the commands it reads here. A renamed script fails the pull request that renamed it.', 'Ein Coding-Agent führt die Befehle aus, die er hier liest. Ein umbenanntes Skript lässt genau den Pull Request scheitern, der es umbenannt hat.') },
+        { line: [11, 13], note: l('Only plain paths under known folders count. Globs and placeholders such as `src/*.ts` do not match. Adjust the folder list for your repository.', 'Nur einfache Pfade in bekannten Ordnern zählen. Globs und Platzhalter wie `src/*.ts` passen nicht. Passe die Ordnerliste an dein Repository an.') },
+      ],
+    }, {
+      lang: 'any', file: '.github/workflows/doc-links.yml',
+      enforcedBy: l('GitHub Actions runs the `internal` job on each pull request and the `external` job each Monday. Make only `internal` a required status check.', 'GitHub Actions führt den Job `internal` bei jedem Pull Request und den Job `external` jeden Montag aus. Mache nur `internal` zum Required Status Check.'),
+      code: `name: doc links
+on:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+jobs:
+  internal:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --include-fragments --no-progress 'docs/**/*.md' README.md
+  external:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --max-retries 3 --retry-wait-time 10 --no-progress 'docs/**/*.md' README.md
+          fail: false`,
+      focus: [
+        { line: 14, note: l('`--offline` skips remote URLs, so the result depends only on the repository. `--include-fragments` also checks anchors.', '`--offline` überspringt entfernte URLs, das Ergebnis hängt also nur vom Repository ab. `--include-fragments` prüft zusätzlich Anker.') },
+        { line: [22, 23], note: l('Retries absorb short rate limits. `fail: false` turns failures into a report, not a red build.', 'Retries fangen kurze Rate Limits ab. `fail: false` macht aus Fehlern einen Bericht statt eines roten Builds.') },
+      ],
     }],
     steps: [
-      l('Run the quickstart examples on each pull request. Compare the output with the documented values.', 'Führe die Quickstart-Beispiele bei jedem Pull Request aus. Vergleiche die Ausgabe mit den dokumentierten Werten.'),
-      l('Build the site and check internal links and anchors. Require both the example tests and the internal link checks before merge.', 'Erstelle die Website und prüfe interne Links und Anker. Verlange vor dem Merge erfolgreiche Example Tests und interne Link Checks.'),
-      l('Schedule external link checks with lychee. Enable caching and retries. Never require this job on pull requests.', 'Führe externe Link Checks mit lychee nach Zeitplan aus. Aktiviere Caching und Retries. Verwende diesen Job nie als Pflichtprüfung für Pull Requests.'),
+      l('Run the quickstart examples as doctests or Go examples on each pull request. Compare the output with the documented values.', 'Führe die Quickstart-Beispiele bei jedem Pull Request als Doctests oder Go-Examples aus. Vergleiche die Ausgabe mit den dokumentierten Werten.'),
+      l('Check that each command and path in README and AGENTS.md exists.', 'Prüfe, ob jeder Befehl und jeder Pfad in README und AGENTS.md existiert.'),
+      l('Check internal links and anchors offline. Make the example, command and internal link checks required before merge.', 'Prüfe interne Links und Anker offline. Mache Beispiel-, Befehls- und interne Link Checks vor dem Merge zur Pflicht.'),
+      l('Schedule external link checks with lychee. Use retries. Send failures to a report, not to the pull request.', 'Führe externe Link Checks mit lychee nach Zeitplan aus. Nutze Retries. Melde Fehler in einem Bericht, nicht im Pull Request.'),
     ],
-    done: l('A wrong fee or missing anchor blocks the merge. An external timeout only produces a report.', 'Eine falsche Gebühr oder ein fehlender Anker blockiert den Merge. Ein externer Timeout erscheint nur im Bericht.'),
+    done: l('A wrong fee, a missing anchor or a renamed script blocks the merge. An external timeout only produces a report.', 'Eine falsche Gebühr, ein fehlender Anker oder ein umbenanntes Skript blockiert den Merge. Ein externer Timeout erscheint nur im Bericht.'),
     think: [
       q('The example now returns 12000 instead of 6000. What should you change?', 'Das Beispiel liefert jetzt 12000 statt 6000. Was änderst du?',
         'Check the approved age threshold first. If the discount still starts at eight, fix the code.', 'Prüfe zuerst die vereinbarte Altersgrenze. Gilt der Rabatt weiterhin ab acht Jahren, korrigiere den Code.'),
       q('An external site returns HTTP 429. Should you remove the link?', 'Eine externe Website meldet HTTP 429. Entfernst du den Link?',
         'The site limits requests. Retry later before you decide whether the link needs a correction.', 'Die Website begrenzt die Anzahl der Anfragen. Prüfe den Link später erneut, bevor du ihn änderst.'),
+      q('AGENTS.md says `npm test`. The script is now `test:unit`. What does a coding agent do?', 'AGENTS.md nennt `npm test`. Das Skript heißt jetzt `test:unit`. Was macht ein Coding-Agent?',
+        'It runs the old command, gets an error and guesses another command. A command check fails the pull request that renamed the script.', 'Er führt den alten Befehl aus, bekommt einen Fehler und rät einen anderen Befehl. Ein Befehls-Check lässt den Pull Request scheitern, der das Skript umbenannt hat.'),
     ],
     related: ['ci', 'agent-rules', 'unit-tests', 'lint'],
   },

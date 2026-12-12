@@ -1,6 +1,6 @@
 import { details } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeRows, pill, esc, highlightJs, type Lang, type CodeRow } from './kit';
+import { h, codeRows, pill, esc, highlightJs, markOutcome, type Lang, type CodeRow } from './kit';
 import { PR, SCANNERS, ISSUES, analyse, type IssueId, type ScannerId } from '../engine/secrets';
 import './secrets.css';
 
@@ -81,6 +81,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     }));
 
     const caught = a.issues.length - a.slipping.length;
+    markOutcome(root, a.solved ? 'solved' : 'slipping');
     const list = h('ul', { class: 'sc-issues' }, ...a.issues.map((i) => h('li', {},
       i.caughtBy.length ? pill('ok', `✓ ${t.caught} ${i.caughtBy.map((s) => t.sc[s][0]).join(', ')}`) : pill('bad', `✕ ${t.slips}`),
       h('span', {}, t.issue[i.id]),

@@ -200,6 +200,8 @@ export interface ResultView {
   held?: boolean;
   /** One suggestion what to try next. */
   next?: string;
+  /** The engine's outcome code (`causeId`), exposed as `data-cause` for the scenario recordings. */
+  cause?: string;
 }
 
 const RESULT_COPY = {
@@ -241,12 +243,22 @@ export function resultPanel(lang: Lang): { el: HTMLElement; show: (v: ResultView
       el.className = `sim-result sim-callout ${tone}${v.held ? ' held' : ''}`;
       el.setAttribute('data-status', v.status);
       el.setAttribute('data-tone', tone);
+      if (v.cause) el.setAttribute('data-cause', v.cause); else el.removeAttribute('data-cause');
       el.replaceChildren(...kids);
       el.hidden = false;
       announce(v.verdict.replace(/\*\*|`/g, ''));
     },
-    clear() { el.hidden = true; el.replaceChildren(); el.removeAttribute('data-status'); el.removeAttribute('data-tone'); },
+    clear() { el.hidden = true; el.replaceChildren(); el.removeAttribute('data-status'); el.removeAttribute('data-tone'); el.removeAttribute('data-cause'); },
   };
+}
+
+/**
+ * Simulators without the shared result panel mark their current result on their mount element as
+ * `data-outcome` (null removes it). The scenario recordings (`scripts/record-sims.ts --scenarios`) read it
+ * and compare it with `src/sim/scenarios.ts`.
+ */
+export function markOutcome(root: HTMLElement, code: string | null) {
+  if (code) root.setAttribute('data-outcome', code); else root.removeAttribute('data-outcome');
 }
 
 export function card(title: string, ...kids: (Node | string)[]): HTMLElement {

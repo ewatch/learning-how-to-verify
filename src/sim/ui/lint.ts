@@ -87,13 +87,13 @@ const R = {
 export function lintView(o: LintOutcome, src: string, enabled: Set<RuleId>, lang: Lang): ResultView {
   const r = R[lang], v = o.values, c = o.causeId;
   const why = c === 'findings' ? [r.rule[v.first!.rule](v.first!), ...(v.count > 1 ? [r.more(v.count - 1)] : [])] : r.why[c](v);
-  return { status: o.status, verdict: r.verdict[c](v), why, agent: { tool: 'ESLint', output: eslintReport(lint(src, enabled)), use: r.use[c] }, next: r.next[c](v) };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict[c](v), why, agent: { tool: 'ESLint', output: eslintReport(lint(src, enabled)), use: r.use[c] }, next: r.next[c](v) };
 }
 
 export function ciResultView(lang: Lang): ResultView {
   const r = R[lang].ci, o = ciOutcome(), f = o.values.finding;
   const output = `${eslintReport(lint(PATCH_AFTER, ['no-floating-promise']), 'src/reservations.ts')}\nError: Process completed with exit code 1.`;
-  return { status: o.status, verdict: r.verdict, why: r.why(f), agent: { tool: 'ESLint in CI', output, use: r.use }, next: r.next };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict, why: r.why(f), agent: { tool: 'ESLint in CI', output, use: r.use }, next: r.next };
 }
 import './lint.css';
 
@@ -195,7 +195,7 @@ export function mount(root: HTMLElement, lang: Lang) {
   const lines = PATCH_AFTER.split('\n');
   const before = PATCH_BEFORE.split('\n');
   const diffRows: CodeRow[] = lines.flatMap<CodeRow>((l, i) => l === before[i] ? [{ no: i + 1, html: esc(l) || ' ' }] : [{ no: '−', html: esc(before[i]), cls: 'minus' }, { no: '+', html: esc(l), cls: 'plus' }]);
-  ciView.append(h('p', { class: 'sim-intro' }, t.ciIntro), h('div', { class: 'sim-card-title' }, t.diff), codeRows(diffRows, t.diff), h('div', {}, runBtn, ' ', wait),
+  ciView.append(h('div', { class: 'sim-card-title' }, t.diff), codeRows(diffRows, t.diff), h('div', {}, runBtn, ' ', wait),
     h('div', { class: 'lint-two' },
       h('div', {}, h('div', { class: 'sim-card-title' }, h('span', {}, t.prose, ' ', roleTag('nogate', lang))), h('div', { class: 'small', style: 'margin-bottom:6px' }, t.proseRule), proseOut),
       h('div', {}, h('div', { class: 'sim-card-title' }, h('span', {}, t.lintSide, ' ', roleTag('gate', lang))), h('div', { class: 'small', style: 'margin-bottom:6px' }, t.lintRule), lintOut)),

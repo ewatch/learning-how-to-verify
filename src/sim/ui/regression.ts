@@ -67,7 +67,7 @@ export function regressionView(o: RegressionOutcome, report: string, lang: Lang)
   const norepro = c === 'no-assertion' || c === 'no-trailing-space' || c === 'no-repro';
   const key = norepro ? 'norepro' : c;
   return {
-    status: o.status,
+    status: o.status, cause: o.causeId,
     verdict: r.verdict[key as keyof typeof r.verdict](),
     why: r.why[c](v),
     agent: { tool: 'Vitest', output: report, use: r.use[key as keyof typeof r.use] },

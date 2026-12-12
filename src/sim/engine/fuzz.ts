@@ -74,6 +74,10 @@ export function execute(input: string): Exec {
 const PRINTABLE = ' abcdefghijklmnopqrstuvwxyz0123456789-:<>%.ABCXYZ!"#&()*+,/;=?@[]^_{}|~';
 export const DICTIONARY = ['price', 'category:', '<', '>', '%', '-'];
 
+/** Inputs the guided fuzzer gets per run. Over samples 1 to 1000 (the page picks one at random) its crash
+ *  comes after 2,000 to 99,426 inputs (median about 24,000), so every sample finds it within this budget. */
+export const BUDGET = 120000;
+
 export interface FuzzState {
   mode: 'guided' | 'blind';
   useDict: boolean;

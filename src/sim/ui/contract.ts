@@ -1,6 +1,6 @@
 import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, pill, codeRows, type Lang } from './kit';
+import { h, pill, codeRows, markOutcome, type Lang } from './kit';
 import { verify, CHANGES, CONTRACT, applyChanges, contractLine, jsonLines, violationPaths, verifyEach, verifyAll, type Verdict, type Violation } from '../engine/contract';
 import './contract.css';
 
@@ -76,6 +76,7 @@ export function mount(root: HTMLElement, lang: Lang) {
 
     results.replaceChildren();
     lesson.hidden = true;
+    markOutcome(root, shown ? (bad.length ? 'breaking' : 'compatible') : null);
     if (stale) results.append(h('span', { class: 'small muted' }, t.stale));
     else if (shown) {
       if (!shown.ids.length) results.append(h('span', { class: 'small muted' }, t.none));

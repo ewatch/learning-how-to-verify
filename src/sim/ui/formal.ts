@@ -1,6 +1,6 @@
 import { simulationCopy } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, segmented, sleep, reducedMotion, type Lang } from './kit';
+import { h, segmented, sleep, reducedMotion, markOutcome, type Lang } from './kit';
 import { init, next, onlyOneOwner, modelCheck, type Step } from '../engine/modelcheck';
 import adopt from '../../../guides-src/tla/Adopt.tla?raw';
 import adoptFixed from '../../../guides-src/tla/AdoptFixed.tla?raw';
@@ -46,7 +46,7 @@ function mountModelCheck(root: HTMLElement, lang: Lang) {
     h('details', { class: 'disclose' }, h('summary', {}, t.spec), h('div', { class: 'body' }, spec)),
   ));
 
-  function render() { S.run++; runBtn.disabled = false; out.replaceChildren(); counter.textContent = ''; spec.textContent = (S.atomic ? adoptFixed : adopt).trim(); }
+  function render() { S.run++; runBtn.disabled = false; out.replaceChildren(); markOutcome(root, null); counter.textContent = ''; spec.textContent = (S.atomic ? adoptFixed : adopt).trim(); }
 
   function lane(trace: Step[]) {
     const people = NAMES.slice(0, S.people);
@@ -77,6 +77,7 @@ function mountModelCheck(root: HTMLElement, lang: Lang) {
     }
     if (id !== S.run) return;
     counter.textContent = t.explored(r.distinct, r.generated);
+    markOutcome(root, r.violation ? 'violation' : 'holds');
     if (r.violation) out.replaceChildren(h('div', { class: 'sim-callout bad' }, h('p', {}, h('strong', {}, t.bad))), lane(r.violation.trace), h('p', { class: 'sim-hint' }, t.lesson(S.people)));
     else out.replaceChildren(h('div', { class: 'sim-callout ok' }, t.ok(r.distinct)));
     const label = simulationCopy[lang];

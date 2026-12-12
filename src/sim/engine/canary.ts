@@ -2,8 +2,13 @@
 import { rng } from './rng';
 import type { Outcome } from './outcome';
 
-/** The analysis rolls back when v2's rate is above v1's rate + this margin (1 percentage point). */
+/** The analysis rolls back when v2's rate is above v1's rate + this margin (1 percentage point)… */
 export const MARGIN = 0.01;
+/** …and at least this many v2 requests had the problem. At 5% traffic v2 gets about 200 requests: without
+ *  a minimum, 2 or 3 chance errors (base rate 0.4%) cross the limit and roll back a version without a bug. */
+export const MIN_HITS = 8;
+/** Requests per analysis window. */
+export const WINDOW = 4000;
 
 export type Bug = 'none' | 'errors' | 'silent';
 export interface CanaryOptions { bug: Bug; businessMetric: boolean; seed: number }
@@ -19,8 +24,12 @@ export function serve(version: 1 | 2, bug: Bug, r: () => number): { error: boole
   return { error, wrong };
 }
 
+const rateOf = (c: Counts, k: 'err' | 'wrong') => (c.req ? c[k] / c.req : 0);
+/** The analysis rule: v2's rate above v1's rate + MARGIN, with at least MIN_HITS v2 requests affected. */
+export const fails = (v1: Counts, v2: Counts, k: 'err' | 'wrong') => rateOf(v2, k) > rateOf(v1, k) + MARGIN && v2[k] >= MIN_HITS;
+
 /** Run one analysis window (`n` requests) at the given canary weight. */
-export function runStage(weight: number, o: CanaryOptions, r: () => number, n = 2000): StageResult {
+export function runStage(weight: number, o: CanaryOptions, r: () => number, n = WINDOW): StageResult {
   const v1: Counts = { req: 0, err: 0, wrong: 0 }, v2: Counts = { req: 0, err: 0, wrong: 0 };
   for (let i = 0; i < n; i++) {
     const ver: 1 | 2 = r() * 100 < weight ? 2 : 1;
@@ -28,9 +37,8 @@ export function runStage(weight: number, o: CanaryOptions, r: () => number, n = 
     const s = serve(ver, o.bug, r);
     c.req++; if (s.error) c.err++; if (s.wrong) c.wrong++;
   }
-  const rate = (c: Counts, k: 'err' | 'wrong') => (c.req ? c[k] / c.req : 0);
-  if (weight < 100 && rate(v2, 'err') > rate(v1, 'err') + MARGIN) return { weight, v1, v2, decision: 'rollback', reason: 'errors' };
-  if (weight < 100 && o.businessMetric && rate(v2, 'wrong') > rate(v1, 'wrong') + MARGIN) return { weight, v1, v2, decision: 'rollback', reason: 'business' };
+  if (weight < 100 && fails(v1, v2, 'err')) return { weight, v1, v2, decision: 'rollback', reason: 'errors' };
+  if (weight < 100 && o.businessMetric && fails(v1, v2, 'wrong')) return { weight, v1, v2, decision: 'rollback', reason: 'business' };
   return { weight, v1, v2, decision: 'promote', reason: null };
 }
 
@@ -122,9 +130,10 @@ export function canaryReport(o: Pick<CanaryOptions, 'bug' | 'businessMetric'>, s
       if (o.businessMetric) out.push(`  v2 wrong-price ${f1(r.v2Wrong)}`);
       return;
     }
-    const state = (v1: number, v2: number, reason: 'errors' | 'business') => (v2 > v1 + 100 * MARGIN ? (s.reason === reason ? 'FAILED' : 'above limit') : 'ok');
-    out.push(`  error-rate   v1 ${f1(r.v1Err)}  v2 ${f1(r.v2Err)}  limit ${f1(r.v1Err + 100 * MARGIN)}  ${state(r.v1Err, r.v2Err, 'errors')}`);
-    if (o.businessMetric) out.push(`  wrong-price  v1 ${f1(r.v1Wrong)}  v2 ${f1(r.v2Wrong)}  limit ${f1(r.v1Wrong + 100 * MARGIN)}  ${state(r.v1Wrong, r.v2Wrong, 'business')}`);
+    const state = (k: 'err' | 'wrong', reason: 'errors' | 'business') => (fails(s.v1, s.v2, k) ? (s.reason === reason ? 'FAILED' : 'above limit')
+      : rateOf(s.v2, k) > rateOf(s.v1, k) + MARGIN ? `ok (${s.v2[k]} < ${MIN_HITS} requests)` : 'ok');
+    out.push(`  error-rate   v1 ${f1(r.v1Err)}  v2 ${f1(r.v2Err)}  limit ${f1(r.v1Err + 100 * MARGIN)}  ${state('err', 'errors')}`);
+    if (o.businessMetric) out.push(`  wrong-price  v1 ${f1(r.v1Wrong)}  v2 ${f1(r.v2Wrong)}  limit ${f1(r.v1Wrong + 100 * MARGIN)}  ${state('wrong', 'business')}`);
   });
   const last = stages[stages.length - 1]!;
   out.push(last.decision === 'rollback' ? `result: ABORTED at ${last.weight}%, all traffic back to v1` : 'result: PROMOTED, v2 serves 100%');
@@ -138,6 +147,6 @@ export function thresholds(stage: StageResult, business: boolean) {
     const baseline = stage.v1[metric] / stage.v1.req;
     const observed = stage.v2[metric] / stage.v2.req;
     const limit = baseline + MARGIN;
-    return { metric, baseline, observed, limit, crossed: observed > limit };
+    return { metric, baseline, observed, limit, hits: stage.v2[metric], crossed: fails(stage.v1, stage.v2, metric) };
   });
 }

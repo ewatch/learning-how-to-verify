@@ -44,7 +44,7 @@ const R = {
     next: {
       'incident-exposed': 'Click **Kill switch: turn the flag off**.',
       'incident-dark': 'Turn the flag on for **staff** and see who gets the failure.',
-      killed: 'Turn the flag on for **staff** again. Then simulate the incident with a larger percentage.',
+      killed: 'Turn the flag on for **staff + beta + percentage of others**, raise the percentage and simulate the incident again.',
       'killed-none': 'Turn the flag on for **staff + beta** and simulate the incident.',
     } as Record<FlagsOutcome['causeId'], string>,
   },
@@ -70,7 +70,7 @@ const R = {
     next: {
       'incident-exposed': 'Klicke auf **Notschalter: Flag ausschalten**.',
       'incident-dark': 'Schalte das Flag für **Mitarbeitende** ein und sieh nach, wer den Fehler bekommt.',
-      killed: 'Schalte das Flag wieder für **Mitarbeitende** ein. Simuliere dann den Vorfall mit einem größeren Prozentsatz.',
+      killed: 'Schalte das Flag für **Mitarbeitende + Beta + Anteil der übrigen Nutzer** ein, erhöhe den Prozentsatz und simuliere den Vorfall erneut.',
       'killed-none': 'Schalte das Flag für **Mitarbeitende + Beta** ein und simuliere den Vorfall.',
     } as Record<FlagsOutcome['causeId'], string>,
   },
@@ -80,7 +80,7 @@ const R = {
 export function flagsView(o: FlagsOutcome, lang: Lang): ResultView {
   const r = R[lang], c = o.causeId;
   const v = { ...o.values, target: (T[lang][o.values.target] as string) } as FV;
-  return { status: o.status, verdict: r.verdict[c](v), why: r.why[c](v), agent: { tool: lang === 'en' ? 'flag service log (neutral format)' : 'Log des Flag-Dienstes (neutrales Format)', output: flagsReport(o), use: r.use[c] }, next: r.next[c] };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict[c](v), why: r.why[c](v), agent: { tool: lang === 'en' ? 'flag service log (neutral format)' : 'Log des Flag-Dienstes (neutrales Format)', output: flagsReport(o), use: r.use[c] }, next: r.next[c] };
 }
 
 export function mount(root: HTMLElement, lang: Lang) {

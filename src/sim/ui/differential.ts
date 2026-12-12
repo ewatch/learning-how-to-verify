@@ -68,7 +68,7 @@ const T = {
     intro: 'An agent was asked to "clean up" the voucher pricing. All existing example tests still pass. Run the old and the new version side by side on 2,000 random prices and voucher codes, and compare.',
     old: 'Old (reference)', neu: 'New', run: 'Compare on 2,000 inputs', allow: 'Accept intended change: lower-case voucher codes now work',
     versions: { round: 'Refactor 1', ceil: 'Refactor 2', integer: 'Refactor 3' },
-    agree: (a: number, n: number) => `${a.toLocaleString('en')} of ${n.toLocaleString('en')} inputs agree`,
+    agree: (a: number, n: number) => `${a.toLocaleString('en')} of ${n.toLocaleString('en')} inputs satisfy the comparison policy`,
     diffs: 'Differences', minimal: 'Smallest differing price',
     intended: 'intended', cents: 'cents', voucher: 'voucher', empty: '(none)',
   },
@@ -76,7 +76,7 @@ const T = {
     intro: EXERCISE_DE.differential.intro,
     old: 'Alt (Referenz)', neu: 'Neu', run: 'Auf 2.000 Eingaben vergleichen', allow: 'Gewollte Änderung akzeptieren: Gutscheincodes in Kleinbuchstaben funktionieren jetzt',
     versions: { round: 'Refactor 1', ceil: 'Refactor 2', integer: 'Refactor 3' },
-    agree: (a: number, n: number) => `${a.toLocaleString('de')} von ${n.toLocaleString('de')} Eingaben stimmen überein`,
+    agree: (a: number, n: number) => `${a.toLocaleString('de')} von ${n.toLocaleString('de')} Eingaben erfüllen die Vergleichsregel`,
     diffs: 'Unterschiede', minimal: 'Kleinster abweichender Preis',
     intended: 'gewollt', cents: 'Cent', voucher: 'Gutschein', empty: '(keiner)',
   },
@@ -112,8 +112,9 @@ export function mount(root: HTMLElement, lang: Lang) {
     const r = compare(v.fn, S.seed, n, S.allow);
     const row = (d: Diff) => h('tr', {}, h('td', {}, String(d.cents)), h('td', {}, h('code', {}, d.voucher || t.empty)), h('td', {}, String(d.old)), h('td', { style: 'color:var(--bad);font-weight:700' }, String(d.neu)), h('td', {}, d.intended ? h('span', { class: 'sim-pill idle' }, t.intended) : ''));
     const { identical, expected, unexpected } = breakdown(v, S.seed, n);
-    const meter = h('div', { class: 'sim-meter', style: '--c:var(--ok)' }, h('i', { style: `width:${(100 * identical) / n}%` }));
-    const parts: Node[] = [h('div', { class: 'sim-metric' }, h('span', {}, t.agree(identical, n)), meter),
+    // the bar counts what the verdict counts: identical prices plus accepted intended changes
+    const meter = h('div', { class: 'sim-meter', style: '--c:var(--ok)' }, h('i', { style: `width:${(100 * r.agree) / n}%` }));
+    const parts: Node[] = [h('div', { class: 'sim-metric' }, h('span', {}, t.agree(r.agree, n)), meter),
       h('div', { class: 'sim-row' }, `${label.same}: ${identical} · ${label.expected}: ${expected.length} · ${label.unexpected}: ${unexpected.length}`)];
     const examples = [...unexpected.slice(0, 4), ...expected.slice(0, 4)];
     if (examples.length) parts.push(stepper(lang, label.inspect, examples.length, i => {

@@ -28,7 +28,7 @@ export const illustrations = {
     consumer: 'Reservation screen', limit: 'Limit', traffic: 'New traffic', inspect: 'Inspect user', history: 'Recent runs',
     invoice: 'View invoices', contract: 'This consumer ignores extra fields. It relies on the names, types and allowed values above.',
     on: 'With contracts', off: 'Without contracts', earlier: 'Previous goal', previous: 'Previous run',
-    policy: 'Start with the same inputs or choose new ones.', threshold: 'The vertical mark shows the rollback limit.',
+    policy: 'Start rollout repeats the same requests; New traffic draws new ones.', threshold: 'The vertical mark shows the rollback limit.',
     equality: 'No counterexample in this range. A symbolic proof would need to rule out every assignment satisfying P and violating wp.',
   },
   de: {
@@ -37,7 +37,7 @@ export const illustrations = {
     consumer: 'Reservierungsansicht', limit: 'Grenze', traffic: 'Neuer Traffic', inspect: 'Nutzer auswählen', history: 'Letzte Testläufe',
     invoice: 'Rechnungen ansehen', contract: 'Dieser Consumer ignoriert zusätzliche Felder. Er benötigt die angegebenen Feldnamen, Typen und zulässigen Werte.',
     on: 'Mit Contracts', off: 'Ohne Contracts', earlier: 'Vorheriges Ziel', previous: 'Vorheriger Lauf',
-    policy: 'Wiederhole den Lauf mit denselben Eingaben oder wähle neue.', threshold: 'Die senkrechte Markierung zeigt die Grenze für den Rollback.',
+    policy: '„Rollout starten“ wiederholt dieselben Anfragen, „Neuer Traffic“ zieht neue.', threshold: 'Die senkrechte Markierung zeigt die Grenze für den Rollback.',
     equality: 'Kein Gegenbeispiel im geprüften Bereich. Ein symbolischer Beweis müsste jede Belegung ausschließen, die P erfüllt und wp verletzt.',
   },
 };

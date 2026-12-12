@@ -1,7 +1,7 @@
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeView, roleTag, resultPanel, reducedMotion, type Lang, type ResultView, type TagKind } from './kit';
 import { illustrations, simulationCopy } from '../../data/simulation-copy';
-import { priceProgress, createFuzzer, step, fuzzOutcome, jazzerReport, PARSER_SOURCE, TOTAL_BRANCHES, type FuzzState, type FuzzOutcome } from '../engine/fuzz';
+import { priceProgress, createFuzzer, step, BUDGET, fuzzOutcome, jazzerReport, PARSER_SOURCE, TOTAL_BRANCHES, type FuzzState, type FuzzOutcome } from '../engine/fuzz';
 
 type FV = FuzzOutcome['values'];
 const n = (x: number, lang: Lang) => x.toLocaleString(lang);
@@ -80,9 +80,9 @@ const T = {
   },
 };
 
-const MAX_IT = 60000;
+const MAX_IT = BUDGET;
 /** The guided fuzzer's climb to its crash takes about CLIMB_MS whatever the seed (its crash comes after
- *  2,000 to 60,000 inputs), so each new branch can be watched. Then the blind one fast-forwards to show it stays stuck. */
+ *  2,000 to 100,000 inputs), so each new branch can be watched. Then the blind one fast-forwards to show it stays stuck. */
 const CLIMB_MS = 4000, MIN_RATE = 1500, FAST_RATE = 24000, CHUNK = 400;
 
 export function mount(root: HTMLElement, lang: Lang) {

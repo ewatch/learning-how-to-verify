@@ -121,7 +121,8 @@ export function mount(root: HTMLElement, lang: Lang) {
     panel.el,
     // a plain section, not a card: its rows are bordered disclosures already
     h('div', { class: 'sim-sec' }, h('div', { class: 'sim-card-title' }, t.impls),
-      h('p', { class: 'sim-hint sim-legend' }, t.legend, ' ', h('span', { class: 'sim-pill hit', 'aria-hidden': 'true' }, h('span', { class: 'x' }, '✗'), '2'), ' ', `= ${t.legendFails}. ${t.legendCaught}`),
+      h('p', { class: 'sim-hint sim-legend' }, t.legend, ' ', h('span', { class: 'sim-pill hit', 'aria-hidden': 'true' }, h('span', { class: 'x' }, '✗'), '2'), ' ', `= ${t.legendFails}. ${t.legendCaught}`,
+        ' ', h('span', { class: 'sim-pill void', 'aria-hidden': 'true' }, '1'), ` = ${t.cell.void}.`),
       implList),
     h('details', { class: 'disclose' }, h('summary', {}, t.code), h('div', { class: 'body' }, vitest)),
   ));

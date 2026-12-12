@@ -11,14 +11,14 @@ const T = {
     steps: ['Red', 'Green', 'Refactor'], tests: 'Approved tests', locked: 'locked', change: 'Change tests',
     gate: 'Blocked by the gate. If the agent (or you) could edit the tests to make them pass, a green run would prove nothing. Tests stay fixed; only the implementation changes.',
     impl: 'Your implementation', run: 'Run tests', solution: 'Show a solution', clean: 'Use cleaner version', label: 'reserve implementation',
-    runNo: (n: number) => `Run ${n}`, same: 'same code, same result as the run before',
+    same: 'same code, same result as the run before',
   },
   de: {
     intro: EXERCISE_DE.tdd.intro,
     steps: ['Red', 'Green', 'Refactor'], tests: 'Freigegebene Tests', locked: 'gesperrt', change: 'Tests ändern',
     gate: 'Vom Gate blockiert. Könnte der Agent (oder du) die Tests anpassen, bis sie bestehen, würde ein grüner Lauf nichts beweisen. Die Tests bleiben fest; nur die Implementierung ändert sich.',
     impl: 'Deine Implementierung', run: 'Tests ausführen', solution: 'Lösung zeigen', clean: 'Sauberere Version nutzen', label: 'reserve-Implementierung',
-    runNo: (n: number) => `Lauf ${n}`, same: 'gleicher Code, gleiches Ergebnis wie beim Lauf davor',
+    same: 'gleicher Code, gleiches Ergebnis wie beim Lauf davor',
   },
 };
 
@@ -119,11 +119,11 @@ export function mount(root: HTMLElement, lang: Lang) {
     cleanBtn.hidden = state.phase !== 'green';
   }
 
-  // a rerun of unchanged code would change nothing on screen: number the runs, say when nothing
-  // changed, and flash the results so a click always gets a visible answer
+  // a rerun of unchanged code would change nothing on screen: say when nothing changed (the runs are
+  // numbered in "Recent runs") and flash the results, so a click always gets a visible answer
   const runNote = h('span', { class: 'small muted' });
   const resultKey = (res: TestResult[]) => JSON.stringify([code, res.map((r) => [r.ok, r.msg ?? ''])]);
-  let lastKey = '', userRuns = 0;
+  let lastKey = '';
 
   function run() {
     code = ed ? ed.get() : code;
@@ -132,7 +132,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     state = advance(state, code, res);
     paint(res, before);
     const key = resultKey(res);
-    runNote.textContent = key === lastKey ? `${t.runNo(++userRuns)} · ${t.same}` : t.runNo(++userRuns);
+    runNote.textContent = key === lastKey ? t.same : '';
     lastKey = key;
     list.classList.remove('ran');
     void list.offsetWidth; // restart the animation

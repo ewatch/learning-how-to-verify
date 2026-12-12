@@ -195,7 +195,7 @@ export function mount(root: HTMLElement, lang: Lang) {
   const lines = PATCH_AFTER.split('\n');
   const before = PATCH_BEFORE.split('\n');
   const diffRows: CodeRow[] = lines.flatMap<CodeRow>((l, i) => l === before[i] ? [{ no: i + 1, html: esc(l) || ' ' }] : [{ no: '−', html: esc(before[i]), cls: 'minus' }, { no: '+', html: esc(l), cls: 'plus' }]);
-  ciView.append(h('p', { class: 'sim-intro' }, t.ciIntro), h('div', { class: 'sim-card-title' }, t.diff), codeRows(diffRows, t.diff), h('div', {}, runBtn, ' ', wait),
+  ciView.append(h('div', { class: 'sim-card-title' }, t.diff), codeRows(diffRows, t.diff), h('div', {}, runBtn, ' ', wait),
     h('div', { class: 'lint-two' },
       h('div', {}, h('div', { class: 'sim-card-title' }, h('span', {}, t.prose, ' ', roleTag('nogate', lang))), h('div', { class: 'small', style: 'margin-bottom:6px' }, t.proseRule), proseOut),
       h('div', {}, h('div', { class: 'sim-card-title' }, h('span', {}, t.lintSide, ' ', roleTag('gate', lang))), h('div', { class: 'small', style: 'margin-bottom:6px' }, t.lintRule), lintOut)),

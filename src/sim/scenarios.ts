@@ -40,16 +40,12 @@ export const SIM_SCENARIOS: Record<SimKey, SimScenarios> = {
   canary: {
     sampling: { first: 1001, count: 1000 },
     scenarios: [
-      { id: 'no-bug', pick: { bug: 'none', biz: false }, expect: ['promoted'],
-        known: 'About 7% of samples roll back without a bug (2 of the first 15 "New traffic" samples). At 5% traffic, v2 gets about 100 requests, so 2 chance errors cross the limit.' },
-      { id: 'no-bug-biz', pick: { bug: 'none', biz: true }, expect: ['promoted'],
-        known: 'Same false alarms as without the business metric.' },
+      { id: 'no-bug', pick: { bug: 'none', biz: false }, expect: ['promoted'] },
+      { id: 'no-bug-biz', pick: { bug: 'none', biz: true }, expect: ['promoted'] },
       { id: 'crash', pick: { bug: 'errors', biz: false }, expect: ['rollback-errors'] },
       { id: 'crash-biz', pick: { bug: 'errors', biz: true }, expect: ['rollback-errors'] },
-      { id: 'silent', pick: { bug: 'silent', biz: false }, expect: ['silent-missed'],
-        known: 'About 7% of samples roll back on chance errors, so the silent bug looks caught.' },
-      { id: 'silent-biz', pick: { bug: 'silent', biz: true }, expect: ['rollback-business'],
-        known: 'About 7% of samples roll back on chance errors before the wrong-price metric decides.' },
+      { id: 'silent', pick: { bug: 'silent', biz: false }, expect: ['silent-missed'] },
+      { id: 'silent-biz', pick: { bug: 'silent', biz: true }, expect: ['rollback-business'] },
     ],
   },
   differential: {
@@ -77,8 +73,7 @@ export const SIM_SCENARIOS: Record<SimKey, SimScenarios> = {
     // the page picks a random sample between 1 and 1000 on load
     sampling: { first: null, count: 150 },
     scenarios: [
-      { id: 'plain', pick: { dict: false }, expect: ['guided-only'],
-        known: 'In about 3% of samples the coverage-guided fuzzer finds no crash in 60,000 inputs. The page picks a random sample on load, so about 1 visitor in 35 sees "no crash" first.' },
+      { id: 'plain', pick: { dict: false }, expect: ['guided-only'] },
       { id: 'dictionary', pick: { dict: true }, expect: ['guided-only'] },
     ],
   },

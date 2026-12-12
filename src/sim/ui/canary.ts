@@ -1,7 +1,7 @@
 import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, segmented, sleep, reducedMotion, rng, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
-import { thresholds, STAGES, runStage, canaryOutcome, canaryReport, type Bug, type StageResult, type CanaryOutcome } from '../engine/canary';
+import { thresholds, STAGES, MIN_HITS, runStage, canaryOutcome, canaryReport, type Bug, type StageResult, type CanaryOutcome } from '../engine/canary';
 
 type CV = CanaryOutcome['values'];
 const BUG_TAG: Record<Bug, TagKind> = { none: 'correct', errors: 'bug', silent: 'bug' };
@@ -18,12 +18,12 @@ const R = {
       missed: () => 'Promoted to 100%, but v2 has a bug',
     } as Record<CanaryOutcome['causeId'], (v: CV) => string>,
     why: {
-      'rollback-errors': (v: CV, l: Lang) => [`At ${v.weight}%, ${v.v2Hits} of ${v.v2Req} requests to v2 failed. That is an error rate of ${p1(v.v2Rate, l)}. The limit is ${p1(v.limit, l)}: v1 had ${p1(v.v1Rate, l)}, plus 1 point.`, `The rollout stopped at step ${v.stage} of ${STAGES.length}. ${n(v.affected, l)} requests hit the bug, not all users.`],
-      'rollback-business': (v: CV, l: Lang) => [`At ${v.weight}%, ${v.v2Hits} of ${v.v2Req} reservations on v2 had a wrong price. That is ${p1(v.v2Rate, l)}. The limit is ${p1(v.limit, l)}: v1 had ${p1(v.v1Rate, l)}, plus 1 point.`, `All of these requests returned status 200. Only the business metric shows the bug. ${n(v.affected, l)} requests hit it before the rollback.`],
-      'false-alarm': (v: CV, l: Lang) => [`At ${v.weight}%, only ${v.v2Req} requests reached v2. ${v.v2Hits} of them failed by chance: ${p1(v.v2Rate, l)}, above the limit of ${p1(v.limit, l)}.`, 'With few requests, one or two errors change the rate a lot. Real analyses set a minimum number of requests or measure more than once.'],
-      promoted: (v: CV, l: Lang) => [`v2 has no bug. Its error rate stayed below the limit at each step: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight}%: ${p1(s.v2Err, l)}`).join(', ')}.`, 'At 100%, all requests reach v2. The last comparison with v1 was at 50%.'],
+      'rollback-errors': (v: CV, l: Lang) => [`At ${v.weight}%, ${v.v2Hits} of ${v.v2Req} requests to v2 failed. That is an error rate of ${p1(v.v2Rate, l)}. The limit is ${p1(v.limit, l)}: v1 had ${p1(v.v1Rate, l)}, plus 1 point. The rule also needs at least ${MIN_HITS} failed requests.`, `The rollout stopped at step ${v.stage} of ${STAGES.length}. ${n(v.affected, l)} requests hit the bug, not all users.`],
+      'rollback-business': (v: CV, l: Lang) => [`At ${v.weight}%, ${v.v2Hits} of ${v.v2Req} reservations on v2 had a wrong price. That is ${p1(v.v2Rate, l)}. The limit is ${p1(v.limit, l)}: v1 had ${p1(v.v1Rate, l)}, plus 1 point. The rule also needs at least ${MIN_HITS} wrong prices.`, `All of these requests returned status 200. Only the business metric shows the bug. ${n(v.affected, l)} requests hit it before the rollback.`],
+      'false-alarm': (v: CV, l: Lang) => [`At ${v.weight}%, only ${v.v2Req} requests reached v2. ${v.v2Hits} of them failed by chance: ${p1(v.v2Rate, l)}, above the limit of ${p1(v.limit, l)} and at the minimum of ${MIN_HITS} errors.`, 'This is rare, but chance can still meet the rule. Real analyses also measure more than once before they roll back.'],
+      promoted: (v: CV, l: Lang) => [`v2 has no bug. No step met the rollback rule. Error rate of v2: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight}%: ${p1(s.v2Err, l)}`).join(', ')}.`, `At 5%, v2 gets only about ${n(v.stages[0]!.v2Req, l)} requests, so two or three chance errors can cross the 1-point limit. That is why the rule also needs at least ${MIN_HITS} failed requests.`, 'At 100%, all requests reach v2. The last comparison with v1 was at 50%.'],
       'silent-missed': (v: CV, l: Lang) => [`v2 returned a wrong price on ${n(v.wrong, l)} of ${n(v.v2Total, l)} requests. Each of them had status 200, so the error rate of v2 stayed near the rate of v1.`, 'The analysis did not measure prices. A canary only finds what it measures.'],
-      missed: () => ['v2 has a bug, but no step crossed the limit. This is chance: with few requests per step, the rates vary.'],
+      missed: () => ['v2 has a bug, but no step met the rollback rule. This is chance: with few requests per step, the rates vary.'],
     } as Record<CanaryOutcome['causeId'], (v: CV, l: Lang) => string[]>,
     use: {
       'rollback-errors': 'The agent gets the step, the metric, the measured rate and the limit. It can reproduce the failing requests against v2 and fix the crash before the next rollout.',
@@ -52,12 +52,12 @@ const R = {
       missed: () => 'Auf 100 % ausgerollt, aber v2 hat einen Fehler',
     } as Record<CanaryOutcome['causeId'], (v: CV) => string>,
     why: {
-      'rollback-errors': (v: CV, l: Lang) => [`Bei ${v.weight} % sind ${v.v2Hits} von ${v.v2Req} Anfragen an v2 gescheitert. Das ist eine Fehlerrate von ${p1(v.v2Rate, l)}. Die Grenze ist ${p1(v.limit, l)}: v1 hatte ${p1(v.v1Rate, l)}, plus 1 Punkt.`, `Der Rollout stoppte bei Schritt ${v.stage} von ${STAGES.length}. ${n(v.affected, l)} Anfragen trafen den Fehler, nicht alle Nutzer.`],
-      'rollback-business': (v: CV, l: Lang) => [`Bei ${v.weight} % hatten ${v.v2Hits} von ${v.v2Req} Reservierungen auf v2 einen falschen Preis. Das sind ${p1(v.v2Rate, l)}. Die Grenze ist ${p1(v.limit, l)}: v1 hatte ${p1(v.v1Rate, l)}, plus 1 Punkt.`, `Alle diese Anfragen lieferten Status 200. Nur die Geschäftsmetrik zeigt den Fehler. ${n(v.affected, l)} Anfragen trafen ihn vor dem Rollback.`],
-      'false-alarm': (v: CV, l: Lang) => [`Bei ${v.weight} % erreichten nur ${v.v2Req} Anfragen v2. ${v.v2Hits} davon scheiterten zufällig: ${p1(v.v2Rate, l)}, über der Grenze von ${p1(v.limit, l)}.`, 'Bei wenigen Anfragen ändern ein oder zwei Fehler die Rate stark. Echte Analysen setzen eine Mindestzahl an Anfragen oder messen mehrmals.'],
-      promoted: (v: CV, l: Lang) => [`v2 hat keinen Fehler. Die Fehlerrate blieb in jedem Schritt unter der Grenze: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight} %: ${p1(s.v2Err, l)}`).join(', ')}.`, 'Bei 100 % gehen alle Requests an v2. Der letzte Vergleich mit v1 fand bei 50 % statt.'],
+      'rollback-errors': (v: CV, l: Lang) => [`Bei ${v.weight} % sind ${v.v2Hits} von ${v.v2Req} Anfragen an v2 gescheitert. Das ist eine Fehlerrate von ${p1(v.v2Rate, l)}. Die Grenze ist ${p1(v.limit, l)}: v1 hatte ${p1(v.v1Rate, l)}, plus 1 Punkt. Die Regel verlangt außerdem mindestens ${MIN_HITS} gescheiterte Anfragen.`, `Der Rollout stoppte bei Schritt ${v.stage} von ${STAGES.length}. ${n(v.affected, l)} Anfragen trafen den Fehler, nicht alle Nutzer.`],
+      'rollback-business': (v: CV, l: Lang) => [`Bei ${v.weight} % hatten ${v.v2Hits} von ${v.v2Req} Reservierungen auf v2 einen falschen Preis. Das sind ${p1(v.v2Rate, l)}. Die Grenze ist ${p1(v.limit, l)}: v1 hatte ${p1(v.v1Rate, l)}, plus 1 Punkt. Die Regel verlangt außerdem mindestens ${MIN_HITS} falsche Preise.`, `Alle diese Anfragen lieferten Status 200. Nur die Geschäftsmetrik zeigt den Fehler. ${n(v.affected, l)} Anfragen trafen ihn vor dem Rollback.`],
+      'false-alarm': (v: CV, l: Lang) => [`Bei ${v.weight} % erreichten nur ${v.v2Req} Anfragen v2. ${v.v2Hits} davon scheiterten zufällig: ${p1(v.v2Rate, l)}, über der Grenze von ${p1(v.limit, l)} und mit der Mindestzahl von ${MIN_HITS} Fehlern.`, 'Das ist selten, aber der Zufall kann die Regel trotzdem erfüllen. Echte Analysen messen außerdem mehrmals, bevor sie zurückrollen.'],
+      promoted: (v: CV, l: Lang) => [`v2 hat keinen Fehler. Kein Schritt erfüllte die Rollback-Regel. Fehlerrate von v2: ${v.stages.filter((s) => s.weight < 100).map((s) => `${s.weight} %: ${p1(s.v2Err, l)}`).join(', ')}.`, `Bei 5 % bekommt v2 nur etwa ${n(v.stages[0]!.v2Req, l)} Anfragen, also können zwei oder drei zufällige Fehler die Grenze von 1 Punkt überschreiten. Darum verlangt die Regel außerdem mindestens ${MIN_HITS} gescheiterte Anfragen.`, 'Bei 100 % gehen alle Requests an v2. Der letzte Vergleich mit v1 fand bei 50 % statt.'],
       'silent-missed': (v: CV, l: Lang) => [`v2 lieferte bei ${n(v.wrong, l)} von ${n(v.v2Total, l)} Anfragen einen falschen Preis. Jede davon hatte Status 200, darum blieb die Fehlerrate von v2 nahe bei der von v1.`, 'Die Analyse hat keine Preise gemessen. Ein Canary findet nur, was er misst.'],
-      missed: () => ['v2 hat einen Fehler, aber kein Schritt hat die Grenze überschritten. Das ist Zufall: Bei wenigen Anfragen pro Schritt schwanken die Raten.'],
+      missed: () => ['v2 hat einen Fehler, aber kein Schritt hat die Rollback-Regel erfüllt. Das ist Zufall: Bei wenigen Anfragen pro Schritt schwanken die Raten.'],
     } as Record<CanaryOutcome['causeId'], (v: CV, l: Lang) => string[]>,
     use: {
       'rollback-errors': 'Der Agent bekommt den Schritt, die Metrik, die gemessene Rate und die Grenze. Er kann die scheiternden Anfragen gegen v2 reproduzieren und den Absturz vor dem nächsten Rollout beheben.',
@@ -90,7 +90,7 @@ const T = {
     bug: 'Version 2 has…', bugs: { none: 'no bug', errors: 'a crash bug (8% errors)', silent: 'a silent bug (wrong price, status 200)' },
     biz: 'Analysis also watches a business metric: share of reservations with the wrong price',
     start: 'Start rollout', users: 'users', stage: 'Stage', err: 'errors', wrong: 'wrong price', decision: 'Decision',
-    promote: 'continue', rollback: 'roll back', reasons: { errors: 'v2 error rate above v1 + 1%', business: 'v2 wrong-price rate above v1 + 1%' },
+    promote: 'continue', rollback: 'roll back', reasons: { errors: `v2 error rate above v1 + 1%, at least ${MIN_HITS} errors`, business: `v2 wrong-price rate above v1 + 1%, at least ${MIN_HITS} wrong prices` },
     notMeasured: 'not measured', requests: 'requests', complete: 'full rollout',
     chart: 'Traffic diagram: requests go from users to v1 or v2; the share for v2 grows with each stage. Requests that hit the bug are coloured. The table below lists each stage.',
   },
@@ -99,7 +99,7 @@ const T = {
     bug: 'Version 2 hat …', bugs: { none: 'keinen Fehler', errors: 'einen Absturzfehler (8 % Fehler)', silent: 'einen stillen Fehler (falscher Preis, Status 200)' },
     biz: 'Analyse beobachtet auch eine Geschäftsmetrik: Anteil der Reservierungen mit falschem Preis',
     start: 'Rollout starten', users: 'Nutzer', stage: 'Stufe', err: 'Fehler', wrong: 'falscher Preis', decision: 'Entscheidung',
-    promote: 'weiter', rollback: 'zurückrollen', reasons: { errors: 'Fehlerrate v2 über v1 + 1 %', business: 'Falschpreis-Rate v2 über v1 + 1 %' },
+    promote: 'weiter', rollback: 'zurückrollen', reasons: { errors: `Fehlerrate v2 über v1 + 1 %, mindestens ${MIN_HITS} Fehler`, business: `Falschpreis-Rate v2 über v1 + 1 %, mindestens ${MIN_HITS} falsche Preise` },
     notMeasured: 'nicht gemessen', requests: 'Requests', complete: 'Rollout abgeschlossen',
     chart: 'Verkehrsdiagramm: Anfragen gehen von den Nutzern an v1 oder v2; der Anteil für v2 wächst mit jeder Stufe. Anfragen, die den Fehler treffen, sind farbig. Die Tabelle darunter listet jede Stufe.',
   },
@@ -205,9 +205,9 @@ export function mount(root: HTMLElement, lang: Lang) {
       if (rates.length) {
         const scale = Math.max(.02, ...rates.flatMap(x => [x.limit, x.observed])) * 1.1;
         chart.replaceChildren(h('div', { class:'sim-card sim-trace' },
-          h('strong', {}, `${t.stage} ${w}% · ${label.threshold}`),
+          h('strong', {}, `${t.stage} ${w}%`), h('div', { class: 'small muted' }, label.threshold),
           ...rates.map(x => h('div', {},
-            h('div', { class:'small' }, `${x.metric === 'err' ? t.err : t.wrong} · v1 ${p1(x.baseline*100,lang)} · ${label.limit} ${p1(x.limit*100,lang)} · v2 ${p1(x.observed*100,lang)} ${x.crossed ? '✗' : '✓'}`),
+            h('div', { class:'small' }, `${x.metric === 'err' ? t.err : t.wrong} · v1 ${p1(x.baseline*100,lang)} · ${label.limit} ${p1(x.limit*100,lang)} · v2 ${p1(x.observed*100,lang)}${x.observed > x.limit && !x.crossed ? ` (${x.hits} < ${MIN_HITS})` : ''} ${x.crossed ? '✗' : '✓'}`),
             h('div', { class:'sim-meter', style:'position:relative' },
               h('i', { style:`width:${100*x.observed/scale}%;background:var(--${x.crossed ? 'bad':'ok'})` }),
               h('span', { style:`position:absolute;inset-block:0;left:${100*x.limit/scale}%;border-left:2px solid var(--ink)` }))))));

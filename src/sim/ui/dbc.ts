@@ -10,7 +10,7 @@ const T = {
     input: 'Input', contracts: 'Contracts on',
     inputs: { normal: 'Normal cart', negDiscount: 'Negative discount', tooBig: 'Discount above total', empty: 'Empty cart', negWeight: 'Negative price' } as Record<InputId, string>,
     steps: ['checkout(cart)', 'allocate(discount, weights)', 'renderInvoice(shares)'],
-    okOut: ['total $%', 'shares computed', 'invoice printed'],
+    okOut: ['total %', 'shares computed', 'invoice printed'],
     skipped: 'not reached', silently: 'looks fine, but is already wrong', checks: 'precondition fails',
     anomaly: (a: Anomaly, r: RunResult) => ({
       negativeTotal: `Invoice total is ${fmt(r.invoice?.total)}: we pay the customer.`,
@@ -37,7 +37,7 @@ const T = {
     input: 'Eingabe', contracts: 'Contracts an',
     inputs: { normal: 'Normaler Warenkorb', negDiscount: 'Negativer Rabatt', tooBig: 'Rabatt über Summe', empty: 'Leerer Warenkorb', negWeight: 'Negativer Preis' } as Record<InputId, string>,
     steps: ['checkout(cart)', 'allocate(discount, weights)', 'renderInvoice(shares)'],
-    okOut: ['Summe $%', 'Anteile berechnet', 'Rechnung gedruckt'],
+    okOut: ['Summe %', 'Anteile berechnet', 'Rechnung gedruckt'],
     skipped: 'nicht erreicht', silently: 'sieht gut aus, ist aber schon falsch', checks: 'Precondition verletzt',
     anomaly: (a: Anomaly, r: RunResult) => ({
       negativeTotal: `Rechnungssumme ist ${fmt(r.invoice?.total)}: Wir zahlen dem Kunden Geld.`,
@@ -96,7 +96,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     markOutcome(root, r.failingStep === null ? 'ok' : r.failingStep === 1 ? 'stopped-at-cause' : 'fails-later');
     if (bad) seen.add(contracts ? 'on' : 'off');
     const outs = [
-      r.steps[0] === 'ok' ? `${t.okOut[0].replace('%', fmt(sc.prices.reduce((a, b) => a + b, 0)).slice(1))}` : '',
+      r.steps[0] === 'ok' ? `${t.okOut[0].replace('%', fmt(sc.prices.reduce((a, b) => a + b, 0)))}` : '',
       r.steps[1] === 'bad' ? `✗ ${t.checks}` : r.steps[1] === 'skipped' ? t.skipped : r.steps[1] === 'tainted' ? `⚠ ${t.silently}` : t.okOut[1],
       r.steps[2] === 'bad' ? `✗ ${r.invoice ? `${fmt(r.invoice.total)}${r.anomaly === 'nan' ? ' / NaN' : ''}` : ''}` : r.steps[2] === 'skipped' ? t.skipped : t.okOut[2],
     ];

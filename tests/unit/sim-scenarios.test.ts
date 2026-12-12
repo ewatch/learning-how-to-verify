@@ -8,7 +8,7 @@ import { SIM_SCENARIOS, type Pick, type SimKey } from '../../src/sim/scenarios';
 import { simulate, canaryOutcome, type Bug } from '../../src/sim/engine/canary';
 import { differentialOutcome } from '../../src/sim/engine/differential';
 import { IMPLS, PROPERTIES, check, pbtOutcome } from '../../src/sim/engine/pbt';
-import { createFuzzer, step, fuzzOutcome } from '../../src/sim/engine/fuzz';
+import { createFuzzer, step, fuzzOutcome, BUDGET } from '../../src/sim/engine/fuzz';
 import { flagsOutcome, type Target } from '../../src/sim/engine/flags';
 import { modelCheck } from '../../src/sim/engine/modelcheck';
 import { run as dbcRun, type InputId } from '../../src/sim/engine/dbc';
@@ -26,8 +26,8 @@ import { checkRegression, regressionOutcome, START_TEST, SAMPLE_TEST } from '../
 import { generateMutants, runMutant, mutationOutcome } from '../../src/sim/engine/mutate';
 import { EXAMPLES } from '../../src/sim/ui/mutation';
 
-/** Same limits as the fuzz page: the blind fuzzer gets 3× the guided fuzzer's inputs, at most 60,000. */
-const FUZZ_MAX = 60000;
+/** Same limits as the fuzz page: the blind fuzzer gets 3× the guided fuzzer's inputs, at most the budget. */
+const FUZZ_MAX = BUDGET;
 
 const fakeRepo = () => ({ saved: [] as unknown[], save(x: unknown) { this.saved.push(x); } });
 const fakeMailer = () => ({ sent: [] as unknown[], send(to: string, text: string) { this.sent.push({ to, text }); } });

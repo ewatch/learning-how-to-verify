@@ -6,6 +6,9 @@
 .ig-gate span { font-size: var(--fs-xs); color: var(--ink-3); }
 .ig-scroll { overflow-x: auto; }
 .ig-matrix th, .ig-matrix td { white-space: nowrap; }
+/* long gate names and the result note wrap, so the result column fits a desktop page without scrolling */
+.ig-matrix th.c { white-space: normal; min-width: 7em; vertical-align: bottom; }
+.ig-matrix td:last-child { white-space: normal; min-width: 9em; }
 .ig-matrix td.c { text-align: center; }
 .ig-pick { font: inherit; background: none; border: 0; padding: 2px 0; text-align: left; cursor: pointer; color: var(--ink); text-decoration: underline dotted; text-underline-offset: 3px; }
 .ig-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

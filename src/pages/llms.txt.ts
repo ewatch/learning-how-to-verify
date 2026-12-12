@@ -9,7 +9,7 @@ export const GET: APIRoute = () => {
   const out = [
     '# Learning how to verify',
     '',
-    '> How to verify software, especially when AI coding agents write it. 56 practices ordered along a funnel from cheap, automatic checks (codebase design, types, lint, tests) to expensive ones (formal verification, production practices, human review), with open-source tools per programming language, evidence ratings with sources, and ready-to-paste agent tasks. Available in English (/en/) and German (/de/); the German index is at /de/llms.txt.',
+    `> How to verify software, especially when AI coding agents write it. ${PRACTICES.length} practices ordered along a funnel from cheap, automatic checks (codebase design, types, lint, tests) to expensive ones (formal verification, production practices, human review), with open-source tools per programming language, evidence ratings with sources, and ready-to-paste agent tasks. Available in English (/en/) and German (/de/); the German index is at /de/llms.txt.`,
     '',
     'Every page has a Markdown version: append `index.md` to its URL. Practice pages start with a YAML header (id, layer, phases, cost, feedback, evidence, related, language twin). Each practice page contains: a short introduction with a concrete problem, a one-sentence definition, the bug class it catches, funnel layer and lifecycle phase, when it is worth it, limits, what changes when agents write the code, evidence (general / AI-specific), tools per language, example code, setup steps a definition of done and a ready-to-paste agent task.',
     '',

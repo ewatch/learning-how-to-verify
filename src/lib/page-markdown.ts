@@ -2,6 +2,7 @@ import type { Locale } from '../data/types';
 import { LAYERS, LANGS, PHASES } from '../data/taxonomy';
 import { PRACTICES } from '../data/practices';
 import { HOME } from '../data/home';
+import { TECHNIQUES, TECHNIQUES_COPY } from '../data/techniques';
 import { ABOUT_COPY, GLOSSARY_COPY, GUIDES_INDEX_COPY, LIFECYCLE_COPY, STACK_COPY } from '../data/page-copy';
 import { GLOSSARY } from '../data/glossary';
 import { GUIDES } from '../data/guides';
@@ -53,7 +54,8 @@ export function homeMarkdown(loc: Locale): string {
     `- [${HOME.diagnoseTitle[loc]}](${SITE_URL}/${loc}/diagnose/index.md)`,
     `- [${t(loc, 'navLifecycle')}](${SITE_URL}/${loc}/lifecycle/index.md)`,
     `- [${t(loc, 'navStack')}](${SITE_URL}/${loc}/stack/index.md)`,
-    `- [${PETSTORE_COPY.open[loc]}](${SITE_URL}/${loc}/petstore/index.md): ${PETSTORE_COPY.homeWay[loc]}`, '',
+    `- [${PETSTORE_COPY.open[loc]}](${SITE_URL}/${loc}/petstore/index.md): ${PETSTORE_COPY.homeWay[loc]}`,
+    `- [${TECHNIQUES_COPY.title[loc]}](${SITE_URL}/${loc}/techniques/index.md): ${TECHNIQUES_COPY.homeWay[loc]}`, '',
     `## ${HOME.funnelTitle[loc]}`, '',
     HOME.funnelIntro[loc], '',
     HOME.markdownCore[loc], '',
@@ -66,6 +68,17 @@ export function homeMarkdown(loc: Locale): string {
   }
   out.push(`## ${HOME.evidenceTitle[loc]}`, '', HOME.evidence[loc], '',
     HOME.markdownCredit[loc], '', `[${HOME.whyLayers[loc]}](${SITE_URL}/${loc}/why-layers/index.md)`, '');
+  return out.join('\n');
+}
+
+export function techniquesMarkdown(loc: Locale): string {
+  const out = [`# ${TECHNIQUES_COPY.title[loc]}`, '', TECHNIQUES_COPY.intro[loc], ''];
+  TECHNIQUES.forEach((g, i) => {
+    out.push(`## ${i + 1}. ${g.title[loc]}`, '');
+    for (const item of g.items) out.push(`- ${item[loc]}`);
+    out.push('', `${TECHNIQUES_COPY.learnHere[loc]}: ${g.practices.map((id) => link(loc, id)).join(', ')}`, '');
+  });
+  out.push(`${TECHNIQUES_COPY.credit[loc]}: ${SITE_URL}/${loc}/references/index.md`, '');
   return out.join('\n');
 }
 

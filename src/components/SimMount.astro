@@ -10,6 +10,7 @@ const { sim, lang } = Astro.props;
   .sim-mount { min-height: 120px; }
 </style>
 <script>
+  import { prompts, simulationCopy, details } from '../data/simulation-copy';
   const loaders: Record<string, () => Promise<{ mount: (el: HTMLElement, lang: 'en' | 'de') => void }>> = {
     unit: () => import('../sim/ui/unit'),
     typecheck: () => import('../sim/ui/typecheck'),
@@ -30,13 +31,30 @@ const { sim, lang } = Astro.props;
     secrets: () => import('../sim/ui/secrets'),
   };
   for (const el of document.querySelectorAll<HTMLElement>('[data-sim]')) {
-    const load = loaders[el.dataset.sim!];
+    const key = el.dataset.sim!;
+    const load = loaders[key];
     if (!load) continue;
     const io = new IntersectionObserver(async (entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
       const mod = await load();
-      mod.mount(el, el.dataset.lang === 'de' ? 'de' : 'en');
+      const lang = el.dataset.lang === 'de' ? 'de' : 'en';
+      mod.mount(el, lang);
+      const prompt = prompts[key];
+      if (!prompt) return;
+      const prediction = document.createElement('details');
+      prediction.className = 'disclose sim-prediction';
+      const title = document.createElement('summary');
+      title.textContent = simulationCopy[lang].predict;
+      const label = document.createElement('label');
+      label.textContent = prompt[lang === 'de' ? 1 : 0];
+      const note = document.createElement('textarea');
+      note.placeholder = details[lang].note;
+      note.rows = 2;
+      label.append(note);
+      prediction.append(title, label);
+      prediction.ontoggle = () => el.classList.toggle('predicting', prediction.open);
+      el.prepend(prediction);
     }, { rootMargin: '300px' });
     io.observe(el);
   }

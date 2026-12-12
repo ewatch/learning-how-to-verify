@@ -1,3 +1,4 @@
+import { details } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeRows, pill, esc, highlightJs, type Lang, type CodeRow } from './kit';
 import { GATES, PATCHES, evaluate, judge, decide, type GateId, type PatchId } from '../engine/integrity';
@@ -117,6 +118,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     detail.replaceChildren(
       h('div', { class: 'sim-card-title' }, `${t.selected}: ${sel}) ${t.patch[sel]}`),
       codeRows(rows, 'diff'),
+      ...(ev.visible.length > 0 && vOk === ev.visible.length && hOk < ev.holdout.length ? [h('strong', {}, details[lang].holdout)] : []),
       h('div', { class: 'ig-tests' },
         h('span', {}, `${t.visible}: `, pill(ev.visible.every((r) => r.ok) ? 'ok' : 'bad', t.ran(vOk, ev.visible.length))),
         h('span', {}, `${t.hidden}: `, pill(hOk === ev.holdout.length ? 'ok' : 'bad', t.ran(hOk, ev.holdout.length)))),

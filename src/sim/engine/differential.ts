@@ -109,10 +109,10 @@ export function differentialOutcome(versionId: string, seed: number, runs: numbe
 /** A differential property test failure (fast-check in Vitest), as an agent sees it. */
 export function differentialReport(o: DiffOutcome): string {
   const v = o.values;
-  if (!v.minimal) return ` ✓ price.diff.test.ts (1 test)\n   ✓ new price() equals old price() (${v.runs} runs)\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)`;
+  if (!v.minimal) return ` ✓ price.diff.test.ts (1 test)\n   ✓ prices follow the comparison policy (${v.runs} runs)\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)`;
   const m = v.minimal;
   return [
-    ' FAIL  price.diff.test.ts > new price() equals old price()',
+    ' FAIL  price.diff.test.ts > prices follow the comparison policy',
     'Error: Property failed',
     `Counterexample: [${m.cents},${JSON.stringify(m.voucher)}]`,
     `Got AssertionError: expected ${m.neu} to be ${m.old}`,
@@ -120,4 +120,22 @@ export function differentialReport(o: DiffOutcome): string {
     `  old price(${m.cents}, ${JSON.stringify(m.voucher)}) = ${m.old}`,
     `  new price(${m.cents}, ${JSON.stringify(m.voucher)}) = ${m.neu}`,
   ].join('\n');
+}
+
+/** Keep raw equality separate from the policy for accepting differences. */
+export function breakdown(version: Version, seed: number, runs: number) {
+  const { agree, diffs } = compare(version.fn, seed, runs, false);
+  const expected = diffs.filter(d => d.intended);
+  const unexpected = diffs.filter(d => !d.intended);
+  return { identical: agree, expected, unexpected };
+}
+
+export function priceSteps(version: Version, d: Diff) {
+  const c = d.cents;
+  const pct = d.voucher.toUpperCase() === 'TIER10' ? 10 : 0;
+  const original = d.voucher === 'TIER10' ? `${c} − floor(${c / 10})` : String(c);
+  const revised = version.kind === 'nearest' ? `round(${c * (1 - pct / 100)})`
+    : version.kind === 'float' ? `ceil(${(c / 100) * (100 - pct)})`
+    : `${c} − floor(${c * pct / 100})`;
+  return { original, revised, delta: d.neu - d.old };
 }

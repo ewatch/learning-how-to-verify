@@ -1,6 +1,8 @@
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, highlight, rich, sleep, reducedMotion, type Lang } from './kit';
-import { PRESETS, ParseError, analyse, checkAt, exec, ev, makeSearch, envAt, show, type Analysis, type Env, type Expr, type Preset, type Seg, type WpStep } from '../engine/wp';
+import { illustrations } from '../../data/simulation-copy';
+import { stepper } from './trace';
+import { exampleRun, PRESETS, ParseError, analyse, checkAt, exec, ev, makeSearch, envAt, show, type Analysis, type Env, type Expr, type Preset, type Seg, type WpStep } from '../engine/wp';
 
 const KWS = new Set(['if', 'else', 'true', 'false']);
 const T = {
@@ -16,7 +18,6 @@ const T = {
     searchFor: 'Looks for an assignment with P true and wp false (a counterexample) over', values: 'assignments', checking: 'checking',
     constOk: '✓ The condition is constantly true: proven.', constBad: '✗ The condition is constantly false.',
     cex: 'Counterexample:', cexTail: 'P is true there but wp(C, Q) is false, so the program does not meet the specification.', probe: 'Check by real execution:', nothing: '(nothing)', qIs: 'Q is',
-    ok: '✓ No counterexample in the search range. A real SMT solver (e.g. Z3) would show that P ∧ ¬wp is unsatisfiable symbolically, for all integers. This demo only searched a small finite range.',
     note: 'Honest note: the demo only checks a small finite range of integers. Real verifiers such as Dafny use an SMT solver (Z3) that proves the condition symbolically for all inputs.',
     errLabel: 'Error', requires: 'requires', ensures: 'ensures', replaceEvery: 'Replace every', by: 'by', divZero: 'Division by 0',
     program: 'Program',
@@ -33,7 +34,6 @@ const T = {
     searchFor: 'Sucht eine Belegung mit P wahr und wp falsch (Gegenbeispiel) über', values: 'Belegungen', checking: 'prüfe',
     constOk: '✓ Die Bedingung ist konstant wahr: bewiesen.', constBad: '✗ Die Bedingung ist konstant falsch.',
     cex: 'Gegenbeispiel:', cexTail: 'P ist dort wahr, wp(C, Q) aber falsch. Das Programm erfüllt die Spezifikation also nicht.', probe: 'Probe durch echte Ausführung:', nothing: '(nichts)', qIs: 'Q ist',
-    ok: '✓ Kein Gegenbeispiel im Suchbereich. Ein echter SMT-Solver (z. B. Z3) zeigt, dass P ∧ ¬wp symbolisch unerfüllbar ist, für alle ganzen Zahlen. Diese Demo hat nur einen kleinen endlichen Bereich durchsucht.',
     note: EXERCISE_DE.wp.note,
     errLabel: 'Fehler', requires: 'requires', ensures: 'ensures', replaceEvery: 'Ersetze jedes', by: 'durch', divZero: 'Division durch 0',
     program: 'Programm',
@@ -184,7 +184,15 @@ export function mount(root: HTMLElement, lang: Lang) {
       ticker.textContent = `${t.checking} ${envText(cex ? cex.env : envAt(search, Math.min(k, total - 1)), vars)}`;
       if (per < total) await sleep(16);
     }
-    if (!cex) { res.replaceChildren(h('div', { class: 'sim-callout ok' }, t.ok)); return; }
+    if (!cex) {
+      res.replaceChildren(h('div', { class:'sim-callout ok' }, illustrations[lang].equality));
+      const sample = exampleRun(a, search);
+      if (sample) {
+        const frames = [envText(sample.input, vars), ...sample.trace.map(x => `${x.v} = ${x.value}`), `${t.qIs} ${sample.q}`];
+        res.append(stepper(lang, t.probe, frames.length, i => h('code', {}, frames.slice(0, i+1).join(' → '))));
+      }
+      return;
+    }
     const kids: (Node | string)[] = [h('strong', {}, `✗ ${t.cex}`), ` ${envText(cex.env, vars)}`];
     if (cex.error) kids.push(` (${cex.error[lang]})`);
     kids.push(h('br'), t.cexTail);

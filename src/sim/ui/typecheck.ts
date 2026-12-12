@@ -129,6 +129,10 @@ export function mount(root: HTMLElement, lang: Lang) {
       output.append(h('ul', { class: 'sim-log' }, ...result.checks.map((c) =>
         h('li', { class: c.pass ? 'ok' : 'bad' }, `${c.pass ? 'PASS' : 'FAIL'} ${T.checks[c.id][lang]}\n  ${c.got}`))));
     }
+    const missing = result.checks.find(c => c.id === 'missing');
+    if (missing || revision === 'unchecked') output.append(h('div', {class:'sim-card sim-trace'},
+      h('strong', {}, T.checks.missing[lang]),
+      h('code', {}, 'pets[id] → undefined → ' + (blocked ? 'TS18048' : missing?.pass ? 'if (!pet) → "missing"' : 'pet.reservedBy → TypeError'))));
     panel.show(typecheckView(typecheckOutcome(revision, strict, result, current().code), typecheckReport(result), lang));
   }
   function check() {

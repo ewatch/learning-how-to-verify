@@ -86,3 +86,16 @@ export function regressionReport(tests: string, r: RegressionResult): string {
     : ` ✓ reserve.test.js > ${name}   [${label}]`;
   return [side('old code', r.old), side('fixed code', r.fixed)].join('\n');
 }
+
+/** Replay the incident with the same two functions used by the test editor. */
+export function incidentReplay() {
+  return [OLD_CODE, FIXED_CODE].map(code => {
+    const frames: { accepted: boolean; keys: string[] }[] = [];
+    loadSuite(code, `
+      const bookings = {};
+      record(reserve(bookings, 'rex', 'Anna').ok, Object.keys(bookings));
+      record(reserve(bookings, 'rex ', 'Ben').ok, Object.keys(bookings));
+    `, 'en', undefined, { record: (accepted: boolean, keys: string[]) => frames.push({ accepted, keys }) });
+    return frames;
+  });
+}

@@ -1,3 +1,4 @@
+import { details } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeRows, pill, esc, highlightJs, type Lang, type CodeRow } from './kit';
 import { PR, SCANNERS, ISSUES, analyse, type IssueId, type ScannerId } from '../engine/secrets';
@@ -62,9 +63,11 @@ export function mount(root: HTMLElement, lang: Lang) {
       h('input', { type: 'checkbox', onchange: (e: Event) => { if ((e.target as HTMLInputElement).checked) enabled.add(s); else enabled.delete(s); render(); } }),
       h('div', {}, h('b', {}, t.sc[s][0]), h('span', {}, t.sc[s][1]))));
   }
+  const coverage = h('details', {class:'disclose'}, h('summary', {}, details[lang].map),
+    ...analyse(PR, SCANNERS).issues.map(i => h('p', {class:'small'}, t.issue[i.id], ' → ', i.caughtBy.map(id => t.sc[id][0]).join(', '))));
   const files = h('div', { class: 'grid', style: 'gap:10px' });
   const summary = h('div', { 'aria-live': 'polite', class: 'grid', style: 'gap:8px' });
-  root.append(h('div', { class: 'sim' }, h('p', { class: 'sim-intro' }, t.intro), box, files, summary, h('p', { class: 'sc-note' }, t.sample)));
+  root.append(h('div', { class: 'sim' }, h('p', { class: 'sim-intro' }, t.intro), box, files, summary, coverage, h('p', { class: 'sc-note' }, t.sample)));
 
   function render() {
     const a = analyse(PR, enabled);

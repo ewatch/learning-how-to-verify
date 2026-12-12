@@ -208,3 +208,20 @@ export function linesFor(v: Variant, key: ObligationKey): number[] {
   const base: Record<ObligationKey, number[]> = { init: [5, 6, 8, 9, 10], keep: [8, 9, 10, 12, 13, 14, 15], exit: [2, 3, 7, 8, 9, 10], term: [11, 13, 14] };
   return [...new Set(base[key].map(v.lineMap))];
 }
+
+/** One concrete execution, stopping if the index gets stuck. */
+export function loopFrames(v: Variant, a = [-2, 1, -1, 2]) {
+  const frames = [];
+  let previous: number | undefined;
+  let { i, m } = v.init(a);
+  for (;;) {
+    const stalled: boolean = previous === i;
+    const running = v.guard(a, i);
+    frames.push({ a, i, m, stalled, running,
+      upper: v.removedInvariant ? undefined : INV2.f(a, i, m),
+      member: INV3.f(a, i, m), maximum: m === Math.max(...a) });
+    if (!running || stalled) return frames;
+    previous = i;
+    ({ i, m } = v.body(a, i, m));
+  }
+}

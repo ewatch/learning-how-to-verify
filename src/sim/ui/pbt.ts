@@ -1,6 +1,8 @@
+import { simulationCopy } from '../../data/simulation-copy';
+import { stepper } from './trace';
 import { IMPL_LABEL, PBT_COPY } from '../../data/pbt-copy';
 import { h, codeView, segmented, sleep, reducedMotion, roleTag, resultPanel, type Lang, type ResultView } from './kit';
-import { IMPLS, PROPERTIES, check, pbtOutcome, fastCheckReport, type Input, type PbtOutcome } from '../engine/pbt';
+import { proportionalShares, allocationComparison, IMPLS, PROPERTIES, check, pbtOutcome, fastCheckReport, type Input, type PbtOutcome } from '../engine/pbt';
 
 /** Reference example for the shared result panel: see the comment block in kit.ts. */
 
@@ -33,6 +35,8 @@ export function mount(root: HTMLElement, lang: Lang) {
   const codeBox = h('div');
   const log = h('ul', { tabindex: 0, class: 'sim-log', 'aria-label': t.tried });
   const shrinkLog = h('ul', { tabindex: 0, class: 'sim-log', 'aria-label': t.shrink });
+  const illustration = h('div');
+  const label = simulationCopy[lang];
   const panel = resultPanel(lang);
   const seedInput = h('input', { type: 'number', value: S.seed, 'aria-label': t.seed, onchange: (e: Event) => { S.seed = Number((e.target as HTMLInputElement).value) || 1; clear(); } });
   const runBtn = h('button', { class: 'btn', type: 'button', onclick: () => run() }, t.run);
@@ -49,14 +53,14 @@ export function mount(root: HTMLElement, lang: Lang) {
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.tried), log),
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.shrink), shrinkLog)),
     // the verdict concludes the logs: below them, so showing or hiding it never moves what is being watched
-    panel.el,
+    illustration, panel.el,
   ));
 
   function renderCode() { codeBox.replaceChildren(codeView(IMPLS[S.impl].code)); }
   // a rerun empties both logs before refilling them: hold their height until the run ends,
   // so stacked log cards (phones) do not collapse and jump back
   const hold = (on: boolean) => { for (const l of [log, shrinkLog]) l.style.minHeight = on ? `${l.offsetHeight}px` : ''; };
-  function clear(keepHeight = false) { S.run++; runBtn.disabled = false; hold(keepHeight); log.replaceChildren(); shrinkLog.replaceChildren(); panel.clear(); }
+  function clear(keepHeight = false) { S.run++; runBtn.disabled = false; hold(keepHeight); illustration.replaceChildren(); log.replaceChildren(); shrinkLog.replaceChildren(); panel.clear(); }
 
   async function run() {
     clear(true);
@@ -84,6 +88,16 @@ export function mount(root: HTMLElement, lang: Lang) {
         if (delay) await sleep(delay);
       }
       if (id !== S.run) return;
+      illustration.replaceChildren(stepper(lang, label.allocation, steps.length, i => {
+        const input = steps[i]!;
+        const exact = proportionalShares(input);
+        return h('div', {}, h('strong', {}, `${label.target}: ${input.amount} ct · ${label.weights}: ${arr(input.weights)}`),
+          h('div', { class:'sim-cols' }, ...allocationComparison(input).map(row => h('div', { class: 'branch' },
+            h('span', {}, IMPL_LABEL[lang][row.id]),
+            h('div', { class: 'trace-strip' }, ...row.shares.map((x,k) => h('span', { class:'share' },
+              h('small', {}, exact[k]!.toLocaleString(lang, { maximumFractionDigits: 4 })), ' → ', h('b', {}, String(x))))),
+            h('strong', {}, `${label.total}: ${row.total} ct  ${row.delta ? '✗ Δ ' + row.delta : '✓'}`)))));
+      }, steps.length - 1));
       const m = r.failure.minimal;
       shrinkLog.append(h('li', { class: 'bad min' }, `✗ ${t.minimal}: ${fmt(m)} → ${arr(r.failure.out)}`));
       shrinkLog.scrollTop = shrinkLog.scrollHeight;

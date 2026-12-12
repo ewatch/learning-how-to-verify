@@ -1,6 +1,7 @@
+import { illustrations, details } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, pill, codeRows, rich, type Lang } from './kit';
-import { CHANGES, diffFor, diffAfterAutoUpdate, changed, score, type Verdict, type DiffLine } from '../engine/snapshot';
+import { SNAPSHOT, outputFor, CHANGES, diffFor, diffAfterAutoUpdate, changed, score, type Verdict, type DiffLine } from '../engine/snapshot';
 import './snapshot.css';
 
 const T = {
@@ -61,6 +62,9 @@ export function mount(root: HTMLElement, lang: Lang) {
         h('div', { class: 'small muted' }, t.code),
         diffView([...c.before.split('\n').map((x) => ({ op: 'del' as const, text: x })), ...c.after.split('\n').map((x) => ({ op: 'add' as const, text: x }))]),
         h('div', { class: 'small muted' }, auto ? t.updated : `${t.diff} · ${t.snapshotLabel}`),
+        h('details', { class:'disclose' }, h('summary', {}, illustrations[lang].invoice),
+          h('div', {class:'sim-cols'}, ...[SNAPSHOT, outputFor(c)].map((text,i) => h('div', {class:'sim-card'},
+            h('strong', {}, i ? details[lang].after : details[lang].before), h('pre', {style:'white-space:pre-wrap;overflow-wrap:anywhere'}, text))))),
         auto && !changed(diff) ? diffView(diff.slice(0, 3)) : diffView(diff),
         auto ? null : h('div', { class: 'snap-actions' }, btn('approve', t.approve), btn('reject', t.reject)),
         !auto && d ? h('p', { class: 'snap-why' }, c.why[lang]) : null);

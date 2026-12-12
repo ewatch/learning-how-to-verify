@@ -1,6 +1,8 @@
+import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeView, codeEditor, pill, roleTag, resultPanel, type Lang, type ResultView } from './kit';
-import { OLD_CODE, FIXED_CODE, CHANGED_LINE, START_TEST, SAMPLE_TEST, checkRegression, regressionOutcome, regressionReport, type RegressionResult, type RegressionOutcome } from '../engine/regression';
+import { stepper } from './trace';
+import { incidentReplay, OLD_CODE, FIXED_CODE, CHANGED_LINE, START_TEST, SAMPLE_TEST, checkRegression, regressionOutcome, regressionReport, type RegressionResult, type RegressionOutcome } from '../engine/regression';
 
 type RV = RegressionOutcome['values'];
 const R = {
@@ -90,6 +92,8 @@ const withCode = (s: string) => s.split('`').map((p, i) => (i % 2 ? h('code', {}
 
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
+  const frames = incidentReplay();
+  const labels = illustrations[lang];
   let code = START_TEST;
   let ed: Awaited<ReturnType<typeof codeEditor>> | undefined;
   const editHost = h('div', { class: 'tdd-edit', style: 'border:1px solid var(--rule); border-radius:5px; overflow:hidden' });
@@ -109,6 +113,9 @@ export function mount(root: HTMLElement, lang: Lang) {
 
   root.append(h('div', { class: 'sim' },
     h('p', { class: 'sim-intro' }, ...withCode(t.intro)),
+    stepper(lang, labels.replay, 2, i => h('div', {}, h('code', {}, i ? 'Ben → "rex␠"' : 'Anna → "rex"'),
+      ...frames.map((side, j) => h('div', { class: 'branch' }, j ? labels.fixed : labels.old,
+        ' · ' + (side[i]!.accepted ? labels.accepted : labels.rejected) + ' · ', h('code', {}, JSON.stringify(side[i]!.keys).replaceAll(' ', '␠')))))),
     h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.diff), codeView(OLD_CODE, [], { line: CHANGED_LINE, code: FIXED_CODE })),
     h('div', { class: 'sim-card' },
       h('div', { class: 'sim-card-title' }, t.test),

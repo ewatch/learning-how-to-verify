@@ -1,6 +1,7 @@
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeView, roleTag, resultPanel, reducedMotion, type Lang, type ResultView, type TagKind } from './kit';
-import { createFuzzer, step, fuzzOutcome, jazzerReport, PARSER_SOURCE, TOTAL_BRANCHES, type FuzzState, type FuzzOutcome } from '../engine/fuzz';
+import { illustrations, simulationCopy } from '../../data/simulation-copy';
+import { priceProgress, createFuzzer, step, fuzzOutcome, jazzerReport, PARSER_SOURCE, TOTAL_BRANCHES, type FuzzState, type FuzzOutcome } from '../engine/fuzz';
 
 type FV = FuzzOutcome['values'];
 const n = (x: number, lang: Lang) => x.toLocaleString(lang);
@@ -25,7 +26,7 @@ const R = {
       crash: 'The agent gets the exception, the line and a minimal crashing input. It can add the input as a regression test and handle the bad escape.',
       none: 'The agent gets a run without a crash. It cannot tell if the code is safe or if the fuzzer did not get deep enough.',
     },
-    next: { dictOn: 'Tick **Use a dictionary of keywords** and start again. Compare how fast the crash comes.', dictOff: 'Untick the dictionary and start again. Compare how fast the crash comes.', none: 'Click **Start both fuzzers** again, or tick the dictionary.' },
+    next: { dictOn: 'Tick **Use a dictionary of keywords** and start again. Compare how fast the crash comes.', dictOff: 'Untick the dictionary and start again. Compare how fast the crash comes.', none: 'Choose **New inputs** or enable the dictionary, then start both fuzzers.' },
   },
   de: {
     verdict: {
@@ -47,7 +48,7 @@ const R = {
       crash: 'Der Agent bekommt die Exception, die Zeile und eine minimale Eingabe, die abstürzt. Er kann die Eingabe als Regressionstest ergänzen und das fehlerhafte Escape behandeln.',
       none: 'Der Agent bekommt einen Lauf ohne Absturz. Er kann nicht unterscheiden, ob der Code sicher ist oder der Fuzzer nicht tief genug kam.',
     },
-    next: { dictOn: 'Kreuze **Wörterbuch mit Schlüsselwörtern nutzen** an und starte erneut. Vergleiche, wie schnell der Absturz kommt.', dictOff: 'Wähle das Wörterbuch ab und starte erneut. Vergleiche, wie schnell der Absturz kommt.', none: 'Klicke erneut auf **Beide Fuzzer starten**, oder kreuze das Wörterbuch an.' },
+    next: { dictOn: 'Kreuze **Wörterbuch mit Schlüsselwörtern nutzen** an und starte erneut. Vergleiche, wie schnell der Absturz kommt.', dictOff: 'Wähle das Wörterbuch ab und starte erneut. Vergleiche, wie schnell der Absturz kommt.', none: 'Wähle **Neue Eingaben** oder aktiviere das Wörterbuch. Starte dann beide Fuzzer.' },
   },
 };
 
@@ -98,18 +99,19 @@ export function mount(root: HTMLElement, lang: Lang) {
   const panel = resultPanel(lang);
 
   const fuzzerCard = (title: string, tag: TagKind) => {
+    const progress = h('div', { class:'sim-trace' });
     const stats = h('div', { class: 'sim-row small' });
     const crash = h('div', { class: 'small muted' }, t.noCrash);
     const list = h('ul', { tabindex: 0, class: 'sim-log', style: 'max-height:160px' });
-    const el = h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, h('span', {}, title, ' ', roleTag(tag, lang))), stats, crash, h('div', { class: 'small muted', style: 'margin-top:6px' }, t.newInputs), list);
-    return { el, stats, crash, list };
+    const el = h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, h('span', {}, title, ' ', roleTag(tag, lang))), stats, progress, crash, h('div', { class: 'small muted', style: 'margin-top:6px' }, t.newInputs), list);
+    return { el, stats, crash, list, progress };
   };
   const pb = fuzzerCard(t.blind, 'blind'), pg = fuzzerCard(t.guided, 'guided');
 
   root.append(h('div', { class: 'sim' },
     h('p', { class: 'sim-intro' }, t.intro),
     h('details', { class: 'disclose' }, h('summary', {}, t.parser), h('div', { class: 'body' }, codeView(PARSER_SOURCE))),
-    h('div', { class: 'sim-row' }, startBtn, resetBtn, dict),
+    h('div', { class: 'sim-row' }, startBtn, resetBtn, h('button', { type:'button', class:'btn ghost sm', onclick: () => { seed++; reset(); } }, simulationCopy[lang].new), dict),
     h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.chart), chart),
     h('div', { class: 'sim-cols' }, pb.el, pg.el),
     // the verdict concludes the race: below it, so it never pushes the chart away while it is watched
@@ -144,12 +146,16 @@ export function mount(root: HTMLElement, lang: Lang) {
       p.crash.className = 'sim-callout bad';
       p.crash.replaceChildren(h('p', {}, h('strong', {}, `💥 ${t.crash} `), t.after(s.crash.at)), h('p', {}, h('code', {}, JSON.stringify(s.crash.input)), ` → ${t.minimal} `, h('code', {}, JSON.stringify(s.crash.minimal))), h('p', { class: 'small' }, s.crash.error));
     }
+    const branches = priceProgress(s.crash ? [...s.corpus, s.crash.input] : s.corpus);
+    const symbols: Record<string,string> = { p0:'p', p1:'r', p2:'i', p3:'c', p4:'e', lt:'<', gt:'>', pct:'%' };
+    p.progress.replaceChildren(...(branches.length ? [h('strong', {}, illustrations[lang].price),
+      ...branches.map(b => h('div', { class:'branch small' }, h('code', {}, JSON.stringify(b.input)), ' → ', h('strong', {}, b.added.map(id => symbols[id]).join(' '))))] : []));
     p.list.replaceChildren(...s.corpus.slice(-12).map((c) => h('li', { class: 'new' }, JSON.stringify(c))));
   }
 
   function reset() {
     running = false; startBtn.textContent = t.start;
-    seed = 1 + Math.floor(Math.random() * 1000);
+
     A = createFuzzer('blind', seed, useDict); B = createFuzzer('guided', seed, useDict);
     pb.crash.className = 'small muted'; pb.crash.textContent = t.noCrash;
     pg.crash.className = 'small muted'; pg.crash.textContent = t.noCrash;

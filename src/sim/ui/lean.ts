@@ -1,3 +1,4 @@
+import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, highlight, rich, sleep, reducedMotion, type Lang } from './kit';
 import { LEAN_EXAMPLES, type LeanExample } from '../engine/lean';
@@ -98,6 +99,8 @@ export function mount(root: HTMLElement, lang: Lang) {
     pos.textContent = `▼ ${e.file}:${st.line + 1}:${lines[st.line]!.length}`;
     const kids: Node[] = [];
     if (st.msg !== undefined) kids.push(h('div', { class: 'sim-iv-msg' }, st.msg));
+    const previous = e.steps[i - 1]?.goals;
+    if (previous?.length && st.goals) kids.push(h('div', { class:'sim-hint' }, illustrations[lang].earlier, ' · ', previous.map(g => '⊢ '+g.goal).join(' · ')));
     if (st.goals) {
       if (!st.goals.length) kids.push(h('div', { class: 'sim-iv-msg done' }, t.noGoals));
       else {
@@ -105,7 +108,7 @@ export function mount(root: HTMLElement, lang: Lang) {
         for (const g of st.goals) {
           kids.push(h('div', { class: 'sim-iv-goal' },
             g.c ? h('div', { class: 'sim-hint' }, `${t.caseWord} ${g.c}`) : null,
-            ...g.hyps.map((x) => { const [n, ...r] = x.split(' : '); return h('div', {}, h('strong', {}, n), ` : ${r.join(' : ')}`); }),
+            ...g.hyps.map((x) => { const [n, ...r] = x.split(' : '); return h('div', {}, h('strong', {}, previous && !previous.some(old => old.hyps.includes(x)) ? '+ '+n : n), ` : ${r.join(' : ')}`); }),
             h('div', { class: 'sim-iv-tgt' }, `⊢ ${g.goal}`)));
         }
       }

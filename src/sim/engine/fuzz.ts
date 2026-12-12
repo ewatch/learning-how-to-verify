@@ -193,3 +193,15 @@ function hash(s: string): string {
   for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; }
   return x.toString(16).padStart(8, '0');
 }
+
+/** Which price-parser branches did each retained input add? */
+export function priceProgress(inputs: string[]) {
+  const seen = new Set<string>();
+  const stages = ['p0', 'p1', 'p2', 'p3', 'p4', 'lt', 'gt', 'pct'];
+  return inputs.flatMap(input => {
+    const { cov } = execute(input);
+    const added = stages.filter(id => cov.has(id) && !seen.has(id));
+    added.forEach(id => seen.add(id));
+    return added.length ? [{ input, added }] : [];
+  });
+}

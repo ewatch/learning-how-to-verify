@@ -1,3 +1,4 @@
+import { details } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeEditor, codeRows, pill, segmented, reducedMotion, sleep, esc, roleTag, resultPanel, type Lang, type CodeRow, type ResultView } from './kit';
 import { lint, SNIPPET, RULE_IDS, PATCH_BEFORE, PATCH_AFTER, lintOutcome, ciOutcome, eslintReport, type RuleId, type Finding, type LintOutcome } from '../engine/lint';
@@ -167,6 +168,11 @@ export function mount(root: HTMLElement, lang: Lang) {
     count.textContent = String(fs.length);
     list.replaceChildren(...(fs.length ? fs.map((f) => h('div', { class: 'lint-row' }, pill('bad', f.rule), h('span', { class: 'small muted' }, t.loc(f)), h('code', {}, markedLine(src, f)), h('span', { class: 'small', style: 'flex-basis:100%' }, t.msg[f.rule])))
       : [h('div', { class: 'small muted' }, enabled.size < RULE_IDS.length ? `${t.none} ${t.hidden}` : t.none)]));
+    if (fs.some(f => f.rule === 'no-floating-promise')) {
+      const copy = details[lang];
+      list.append(h('div', { class:'sim-card sim-trace' }, h('strong', {}, copy.async),
+        h('div', {class:'branch'}, copy.late), h('div', {class:'branch'}, copy.wait)));
+    }
     panel.show(lintView(lintOutcome(src, enabled), src, enabled, lang));
   }
   void codeEditor(editorHost, src, (s) => { src = s; clearTimeout(timer); timer = setTimeout(update, reducedMotion() ? 0 : 200); }, t.editor);

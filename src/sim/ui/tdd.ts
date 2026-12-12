@@ -1,3 +1,4 @@
+import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
 import { h, codeView, codeEditor, pill, roleTag, resultPanel, type Lang, type ResultView } from './kit';
 import { STUB, SOLUTION, REFACTORED, TESTS, TITLES, runTdd, allGreen, advance, tddOutcome, tddReport, type TddState, type TddOutcome } from '../engine/tdd';
@@ -94,6 +95,8 @@ export function mount(root: HTMLElement, lang: Lang) {
   let state: TddState = { phase: 'red' };
   let code = STUB;
 
+  let runNumber = 0;
+  const history = h('details', {class:'disclose'}, h('summary', {}, illustrations[lang].history));
   const steps = h('ol', { class: 'tdd-steps', 'aria-label': 'Red, Green, Refactor' });
   const list = h('ul', { class: 'tdd-results', 'aria-live': 'polite' });
   const panel = resultPanel(lang);
@@ -103,6 +106,8 @@ export function mount(root: HTMLElement, lang: Lang) {
   let ed: Awaited<ReturnType<typeof codeEditor>> | undefined;
 
   function paint(res: TestResult[], before: TddState) {
+    history.append(h('details', {class:'body'}, h('summary', {}, `#${++runNumber} · ${before.phase} → ${state.phase} · ✓ ${res.filter(r => r.ok).length}/${res.length}`), codeView(code)));
+    if (history.childElementCount > 7) history.children[1]!.remove();
     const stepCls = ['', '', ''];
     stepCls[0] = 'red';
     if (state.phase !== 'red') stepCls[1] = 'green';
@@ -152,7 +157,7 @@ export function mount(root: HTMLElement, lang: Lang) {
           cleanBtn,
           h('button', { class: 'btn ghost', type: 'button', onclick: () => { ed?.set(SOLUTION); code = SOLUTION; run(); } }, t.solution, ' ', roleTag('correct', lang)),
           runNote))),
-    panel.el));
+    history, panel.el));
   const first = runTdd(STUB, lang);
   paint(first, state);
   lastKey = resultKey(first);

@@ -13,9 +13,9 @@ const { lang, g } = Astro.props as { lang: Locale; g: Guide };
 const practice = PRACTICE_BY_ID.get(g.practice)!;
 const agentText = g.agent.map((a, i) => `${i + 1}. ${a[lang]}`).join('\n');
 ---
-<Base lang={lang} path={`guides/${g.id}/`} md={`/${lang}/guides/${g.id}/index.md`} nav="guides" title={g.title[lang]} description={g.outcome[lang]}>
+<Base lang={lang} path={`guides/${g.id}/`} md={`/${lang}/guides/${g.id}/index.md`} nav="start" title={g.title[lang]} description={g.outcome[lang]}>
   <article class="wrap narrow guide" style={`--c: var(--l-${practice.layer})`}>
-    <nav class="small muted"><a href={href(lang, 'guides/')}>{t(lang, 'navGuides')}</a> / <a href={href(lang, `practices/${practice.id}/`)}>{practice.name[lang]}</a></nav>
+    <nav class="small muted"><a href={href(lang, 'start/')}>{t(lang, 'navStart')}</a> / <a href={href(lang, 'guides/')}>{t(lang, 'navGuides')}</a> / <a href={href(lang, `practices/${practice.id}/`)}>{practice.name[lang]}</a></nav>
     <header>
       <h1>{g.title[lang]}</h1>
       <div class="card outcome"><p class="eyebrow">{t(lang, 'outcome')}</p><p set:html={inline(g.outcome[lang])} /></div>

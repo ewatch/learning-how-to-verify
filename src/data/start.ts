@@ -148,6 +148,16 @@ export const START_COPY = {
   guidesHint: l('Follow a guide for TLA+ or Dafny. You can also find tools for your programming language.', 'Folge einer Anleitung für TLA+ oder Dafny. Du kannst auch Tools für deine Programmiersprache finden.'),
 };
 
+/** Copy for the "Getting Started" entry page: the three ways in. */
+export const START_HUB = {
+  waysTitle: l('Choose a way in', 'Wähle einen Einstieg'),
+  tourText: l('Eight steps on the petstore example. Each step has an exercise in your browser.', 'Acht Schritte am Petstore-Beispiel. Jeder Schritt hat eine Übung im Browser.'),
+  tourLink: l('See the eight steps', 'Die acht Schritte ansehen'),
+  guidesLink: l('Open the tool guides', 'Zu den Tool-Anleitungen'),
+  techniquesLink: l('See the techniques', 'Zu den Techniken'),
+  tourCrumb: l('Tour', 'Tour'),
+};
+
 export const START_LOOP: { title: L; text: L }[] = [
   { title: l('1. Agree on the rule', '1. Regel festlegen'), text: l('Approve one example of success and one example of failure before the coding agent writes code.', 'Gib ein Beispiel für Erfolg und eines für einen Fehler frei. Gib danach die Aufgabe an den Coding-Agenten.') },
   { title: l('2. Run the first checks', '2. Erste Checks ausführen'), text: l('Run the compiler and linter. Then run the focused test. Record each command, exit code and output.', 'Führe Compiler und Linter aus. Führe dann den gezielten Test aus. Erfasse jeden Befehl, seinen Exit-Code und seine Ausgabe.') },

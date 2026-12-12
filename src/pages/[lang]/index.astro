@@ -25,7 +25,7 @@ const sims = new Set(PRACTICES.map((p) => p.sim).filter(Boolean)).size;
       <h1>{HOME.headline[lang]}</h1>
       <p class="lede">{HOME.lead[lang]}</p>
       <div class="cta">
-        <a class="btn primary" href={href(lang, 'start/')}>{HOME.start[lang](steps)} <span aria-hidden="true">→</span></a>
+        <a class="btn primary" href={href(lang, 'start/tour/')}>{HOME.start[lang](steps)} <span aria-hidden="true">→</span></a>
         <a class="secondary" href="#funnel">{HOME.overview[lang]} <span aria-hidden="true">↓</span></a>
       </div>
       <p class="facts">{HOME.facts[lang](n, sims)}</p>

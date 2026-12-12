@@ -1,14 +1,15 @@
 ---
-import { GUIDES_INDEX_COPY as G } from '../../data/page-copy';
-import Base from '../../layouts/Base.astro';
-import type { Locale } from '../../data/types';
-import { PRACTICE_BY_ID } from '../../data/practices';
-import { START_COPY as C, START_TOUR } from '../../data/start';
-import { GUIDE_BY_ID } from '../../data/guides';
-import { href, t } from '../../i18n/ui';
-import { langPaths } from '../../lib/paths';
+import { GUIDES_INDEX_COPY as G } from '../../../../data/page-copy';
+import Base from '../../../../layouts/Base.astro';
+import type { Locale } from '../../../../data/types';
+import { PRACTICE_BY_ID } from '../../../../data/practices';
+import { START_COPY as C, START_HUB as H, START_TOUR } from '../../../../data/start';
+import { GUIDE_BY_ID } from '../../../../data/guides';
+import { href, t } from '../../../../i18n/ui';
+import { langPaths } from '../../../../lib/paths';
 export const getStaticPaths = langPaths;
 const { lang } = Astro.props as { lang: Locale };
+const en = lang === 'en';
 const steps = START_TOUR.map((step) => {
   const p = step.practice ? PRACTICE_BY_ID.get(step.practice)! : undefined;
   return {
@@ -20,26 +21,17 @@ const steps = START_TOUR.map((step) => {
   };
 });
 ---
-<Base lang={lang} path="start/" nav="start" title={C.title[lang]} description={C.description[lang]} md={`/${lang}/start/index.md`}>
-  <article class="wrap start" data-tour data-resume={C.resume[lang]} data-review={C.allOpened[lang]} data-progress={C.progress[lang]}
+<Base lang={lang} path="start/tour/" nav="start" title={C.learn[lang]} description={C.time[lang]} md={`/${lang}/start/tour/index.md`}>
+  <article class="wrap start" data-tour data-ids={steps.map((s) => s.id).join(' ')} data-urls={steps.map((s) => s.url).join(' ')}
+    data-resume={C.resume[lang]} data-review={C.allOpened[lang]} data-progress={C.progress[lang]}
     data-states={JSON.stringify({ done: C.stateDone[lang], opened: C.stateOpened[lang], current: C.stateCurrent[lang] })}>
     <header class="intro">
-      <h1>{C.title[lang]}</h1>
-      <p class="lede">{C.intro[lang]}</p>
-      <p>{C.projectHint[lang]}</p>
-      <a class="btn primary" href={href(lang, 'diagnose/')}>{C.project[lang]} →</a>
-      <div class="facts">
-        <div>
-          <h2 class="eyebrow">{C.after[lang]}</h2>
-          <ul class="outcomes">{C.outcomes.map((o) => <li>{o[lang]}</li>)}</ul>
-        </div>
-        <div>
-          <h2 class="eyebrow">{C.timeLabel[lang]}</h2>
-          <p class="time">{C.time[lang]}</p>
-        </div>
-      </div>
+      <nav class="breadcrumb small" aria-label={en ? 'Breadcrumbs' : 'Brotkrumen'}><ol><li><a href={href(lang, 'start/')}>{t(lang, 'navStart')}</a></li><li><a href={href(lang, 'start/tour/')} aria-current="page">{H.tourCrumb[lang]}</a></li></ol></nav>
+      <h1>{C.learn[lang]}</h1>
+      <p class="lede">{C.learnHint[lang]}</p>
+      <p class="muted">{C.time[lang]}</p>
       <div class="begin">
-        <a class="btn ghost" href={steps[0].url} data-tour-begin data-step={steps[0].id}>{C.begin[lang]} →</a>
+        <a class="btn primary" href={steps[0].url} data-tour-begin data-step={steps[0].id}>{C.begin[lang]} →</a>
         <p class="finished" role="status" data-tour-finished hidden>{C.finished[lang].replaceAll('{total}', String(steps.length))}</p>
         <p class="small muted progress" data-tour-status hidden>
           <span data-tour-count></span>
@@ -60,7 +52,7 @@ const steps = START_TOUR.map((step) => {
     </aside>
 
     <section class="tour" aria-labelledby="tour">
-      <h2 id="tour">{C.learn[lang]}</h2>
+      <h2 id="tour" class="visually-hidden">{C.learn[lang]}</h2>
       <ol class="path">
         {steps.map((s, i) => <li data-step={s.id}>
           <a href={s.url} data-step={s.id}>
@@ -97,66 +89,14 @@ const steps = START_TOUR.map((step) => {
   </article>
 </Base>
 <script>
-  import { PROGRESS_KEY, parseTour, serializeTour, emptyTour, enterStep, firstNotDone, stepStatuses, fill, type TourState } from '../../lib/start-progress';
+  import { initTourProgress } from '../../../../lib/start-page';
   const root = document.querySelector<HTMLElement>('[data-tour]');
-  if (root) {
-    const items = [...root.querySelectorAll<HTMLLIElement>('.path > li')];
-    const ids = items.map((li) => li.dataset.step!);
-    const states = JSON.parse(root.dataset.states!) as Record<string, string>;
-    const begin = root.querySelector<HTMLAnchorElement>('[data-tour-begin]')!;
-    const beginText = begin.textContent;
-    const status = root.querySelector<HTMLElement>('[data-tour-status]')!;
-    const finished = root.querySelector<HTMLElement>('[data-tour-finished]')!;
-    const read = (): TourState => { try { return parseTour(localStorage.getItem(PROGRESS_KEY), ids); } catch { return emptyTour(); } };
-    const write = (s: TourState) => { try { localStorage.setItem(PROGRESS_KEY, serializeTour(s, ids)); } catch { /* storage unavailable */ } };
-    const render = () => {
-      const state = read();
-      const statuses = stepStatuses(state, ids);
-      const next = firstNotDone(state, ids);
-      const started = state.opened.size > 0;
-      items.forEach((li, i) => {
-        li.dataset.state = started ? statuses[i] : 'open';
-        const label = li.querySelector<HTMLElement>('[data-step-state]')!;
-        const text = started ? states[statuses[i]] : undefined;
-        label.hidden = !text;
-        label.textContent = text ? ` (${text})` : '';
-      });
-      const target = next === -1 ? 0 : next;
-      const link = items[target].querySelector('a')!;
-      begin.href = link.href;
-      begin.dataset.step = ids[target];
-      begin.textContent = !started ? beginText : `${next === -1 ? root.dataset.review : fill(root.dataset.resume!, { n: target + 1 })} →`;
-      status.hidden = !started;
-      finished.hidden = next !== -1;
-      root.querySelector('[data-tour-count]')!.textContent = fill(root.dataset.progress!, { n: state.done.size, opened: state.opened.size, total: ids.length });
-    };
-    // Entering a step from this page turns the tour on: the bar at the bottom then guides through each step page.
-    const enter = (event: Event) => {
-      const id = (event.target as Element).closest<HTMLElement>('a[data-step]')?.dataset.step;
-      if (id) write(enterStep(read(), id));
-    };
-    root.addEventListener('click', enter);
-    root.addEventListener('auxclick', enter);
-    root.querySelector('[data-tour-reset]')!.addEventListener('click', () => {
-      try { localStorage.removeItem(PROGRESS_KEY); } catch { /* storage unavailable */ }
-      render();
-      begin.focus();
-    });
-    // Back/forward cache and other tabs: show the current state when the page is shown again.
-    addEventListener('pageshow', render);
-    addEventListener('storage', (e) => { if (e.key === PROGRESS_KEY || e.key === null) render(); });
-    render();
-  }
+  if (root) initTourProgress(root);
 </script>
 <style>
   .start { max-width: 65rem; }
   .intro { margin-bottom: 28px; }
   .intro .lede { margin-bottom: 24px; }
-  .facts { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px 40px; max-width: 56rem; }
-  .facts h2 { margin: 0 0 8px; }
-  .outcomes { margin: 0; padding-left: 1.2em; color: var(--ink-2); }
-  .outcomes li { margin: 0 0 4px; }
-  .time { margin: 0; color: var(--ink-2); }
   .begin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 24px; }
   .btn.primary { font-size: var(--fs-body); padding: 11px 18px; font-weight: 600; }
   .progress { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
@@ -175,7 +115,7 @@ const steps = START_TOUR.map((step) => {
   .fee { margin: 0; }
 
   .tour { padding: 28px 0; border-top: 1px solid var(--rule); }
-  .path { list-style: none; padding: 0; margin: 20px 0 0; display: grid; position: relative; max-width: var(--measure); }
+  .path { list-style: none; padding: 0; margin: 0; display: grid; position: relative; max-width: var(--measure); }
   .path::before { content: ''; position: absolute; left: 17px; top: 18px; bottom: 18px; width: 2px; background: var(--rule-strong); }
   .path li { margin: 0; }
   .path a { display: flex; gap: 16px; padding: 12px 8px 12px 0; text-decoration: none; color: var(--ink); align-items: flex-start; position: relative; border-radius: var(--radius); }
@@ -204,6 +144,6 @@ const steps = START_TOUR.map((step) => {
   .setup-links { display: flex; flex-wrap: wrap; gap: 8px 24px; list-style: none; padding: 0; margin: 0; }
   .setup-links li { margin: 0; }
   @media (max-width: 650px) {
-    .facts, .next-grid { grid-template-columns: 1fr; }
+    .next-grid { grid-template-columns: 1fr; }
   }
 </style>

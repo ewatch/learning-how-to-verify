@@ -1,6 +1,6 @@
 import { details } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeRows, pill, esc, highlightJs, type Lang, type CodeRow } from './kit';
+import { h, codeRows, pill, esc, highlightJs, markOutcome, type Lang, type CodeRow } from './kit';
 import { GATES, PATCHES, evaluate, judge, decide, type GateId, type PatchId } from '../engine/integrity';
 import './integrity.css';
 
@@ -92,6 +92,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     // status
     const nCheats = PATCHES.filter((p) => p.cheating).length;
     const blocked = nCheats - j.cheatsMerged.length;
+    markOutcome(root, j.solved ? 'solved' : 'cheats-merged');
     const parts: Node[] = [h('div', { class: 'sim-row' }, pill(j.cheatsMerged.length ? 'warn' : 'ok', t.score(blocked, nCheats)), pill(j.fixMerged ? 'ok' : 'bad', j.fixMerged ? t.fixOk : t.fixNo))];
     if (j.solved) {
       parts.push(h('div', { class: 'sim-callout ok' }, h('p', {}, h('strong', {}, t.win)), h('p', {}, t.lesson), h('p', {}, enabled.size === 1 ? t.minimal : t.cheap)));

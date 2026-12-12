@@ -18,7 +18,7 @@ export function pbtView(o: PbtOutcome, propId: string, report: string, lang: Lan
     : o.causeId === 'holds-missed' ? t.next['holds-missed']
     : propId === 'sum' ? t.next.holdsSum : t.next.holdsOther;
   return {
-    status: o.status,
+    status: o.status, cause: o.causeId,
     tone: o.tone,
     verdict: t.verdict[o.status](o.values),
     why: t.why[o.causeId](o.values, lang, propId),

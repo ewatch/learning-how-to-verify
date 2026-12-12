@@ -60,7 +60,7 @@ const R = {
 export function differentialView(o: DiffOutcome, lang: Lang): ResultView {
   const r = R[lang], v = o.values, c = o.causeId;
   const verdict = c === 'equivalent' || c === 'intended-only' ? r.verdict[c](v, lang) : r.verdict.diff(v, lang);
-  return { status: o.status, verdict, why: r.why[c](v, lang), agent: { tool: 'fast-check', output: differentialReport(o), use: o.status === 'fail' ? r.use[c as 'rounding' | 'float' | 'other'] : r.use[o.status] }, next: r.next[o.status] };
+  return { status: o.status, cause: o.causeId, verdict, why: r.why[c](v, lang), agent: { tool: 'fast-check', output: differentialReport(o), use: o.status === 'fail' ? r.use[c as 'rounding' | 'float' | 'other'] : r.use[o.status] }, next: r.next[o.status] };
 }
 
 const T = {

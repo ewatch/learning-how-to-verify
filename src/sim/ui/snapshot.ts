@@ -1,7 +1,7 @@
 import { illustrations, details } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, pill, codeRows, rich, type Lang } from './kit';
-import { SNAPSHOT, outputFor, CHANGES, diffFor, diffAfterAutoUpdate, changed, score, type Verdict, type DiffLine } from '../engine/snapshot';
+import { h, pill, codeRows, rich, markOutcome, type Lang } from './kit';
+import { SNAPSHOT, outputFor, CHANGES, diffFor, diffAfterAutoUpdate, changed, score, snapshotOutcome, type Verdict, type DiffLine } from '../engine/snapshot';
 import './snapshot.css';
 
 const T = {
@@ -70,6 +70,7 @@ export function mount(root: HTMLElement, lang: Lang) {
         !auto && d ? h('p', { class: 'snap-why' }, c.why[lang]) : null);
     }));
     progress.textContent = auto ? '' : t.progress(s.decided, s.total);
+    markOutcome(root, snapshotOutcome(decisions, auto)?.causeId ?? null);
     outcome.hidden = !(auto || s.decided === s.total);
     outcome.className = `sim-callout ${auto ? 'bad' : s.correct === s.total ? 'ok' : ''}`;
     outcome.replaceChildren(

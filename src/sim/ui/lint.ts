@@ -87,13 +87,13 @@ const R = {
 export function lintView(o: LintOutcome, src: string, enabled: Set<RuleId>, lang: Lang): ResultView {
   const r = R[lang], v = o.values, c = o.causeId;
   const why = c === 'findings' ? [r.rule[v.first!.rule](v.first!), ...(v.count > 1 ? [r.more(v.count - 1)] : [])] : r.why[c](v);
-  return { status: o.status, verdict: r.verdict[c](v), why, agent: { tool: 'ESLint', output: eslintReport(lint(src, enabled)), use: r.use[c] }, next: r.next[c](v) };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict[c](v), why, agent: { tool: 'ESLint', output: eslintReport(lint(src, enabled)), use: r.use[c] }, next: r.next[c](v) };
 }
 
 export function ciResultView(lang: Lang): ResultView {
   const r = R[lang].ci, o = ciOutcome(), f = o.values.finding;
   const output = `${eslintReport(lint(PATCH_AFTER, ['no-floating-promise']), 'src/reservations.ts')}\nError: Process completed with exit code 1.`;
-  return { status: o.status, verdict: r.verdict, why: r.why(f), agent: { tool: 'ESLint in CI', output, use: r.use }, next: r.next };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict, why: r.why(f), agent: { tool: 'ESLint in CI', output, use: r.use }, next: r.next };
 }
 import './lint.css';
 

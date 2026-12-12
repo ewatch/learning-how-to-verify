@@ -55,7 +55,7 @@ const R = {
 export function fuzzView(o: FuzzOutcome, lang: Lang): ResultView {
   const r = R[lang], v = o.values, c = o.causeId;
   return {
-    status: o.status,
+    status: o.status, cause: o.causeId,
     verdict: r.verdict[c](v, lang),
     why: c === 'none' ? [r.how.none(v)] : [r.cause(v), r.how[c](v)],
     agent: { tool: 'Jazzer.js', output: jazzerReport(o), use: c === 'none' ? r.use.none : r.use.crash },

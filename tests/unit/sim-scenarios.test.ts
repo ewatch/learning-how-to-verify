@@ -50,7 +50,7 @@ const RUN: Record<SimKey, (p: Pick, seed: number) => string> = {
     return fuzzOutcome(blind, guided).causeId;
   },
   flags: (p) => {
-    const target = p.target as Target, pct = (p.pct as number | undefined) ?? 0;
+    const target = p.target as Target, pct = 10; // the page's default percentage
     const o = p.kill ? flagsOutcome({ target: 'off', pct, incident: false, killedFrom: { target, pct } }) : flagsOutcome({ target, pct, incident: Boolean(p.incident), killedFrom: null });
     return o?.causeId ?? 'nothing';
   },

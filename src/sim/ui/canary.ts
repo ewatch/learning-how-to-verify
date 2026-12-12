@@ -81,7 +81,7 @@ const R = {
 /** Map the engine outcome to panel text. */
 export function canaryView(o: CanaryOutcome, report: string, lang: Lang): ResultView {
   const r = R[lang], c = o.causeId;
-  return { status: o.status, verdict: r.verdict[c](o.values), why: r.why[c](o.values, lang), agent: { tool: lang === 'en' ? 'canary analysis (neutral format)' : 'Canary-Analyse (neutrales Format)', output: report, use: r.use[c] }, next: r.next[c] };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict[c](o.values), why: r.why[c](o.values, lang), agent: { tool: lang === 'en' ? 'canary analysis (neutral format)' : 'Canary-Analyse (neutrales Format)', output: report, use: r.use[c] }, next: r.next[c] };
 }
 
 const T = {

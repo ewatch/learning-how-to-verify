@@ -83,7 +83,7 @@ export function typecheckView(o: TypecheckOutcome, report: string, lang: Lang): 
   const r = R[lang], v = o.values, c = o.causeId;
   const gate = c === 'possibly-undefined' || c === 'compile-error';
   return {
-    status: o.status,
+    status: o.status, cause: o.causeId,
     verdict: gate ? r.verdict.gate(v) : c === 'pass' ? r.verdict.pass(v) : r.verdict.behaviour(v),
     why: r.why[c](v),
     agent: { tool: gate ? 'tsc' : 'tsc + Vitest', output: report, use: gate ? r.use.gate : r.use[c as Exclude<typeof c, 'possibly-undefined' | 'compile-error'>] },

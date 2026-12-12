@@ -1,6 +1,6 @@
 import { illustrations } from '../../data/simulation-copy';
 import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeView, rich, segmented, type Lang, type LineMark } from './kit';
+import { h, codeView, rich, segmented, markOutcome, type Lang, type LineMark } from './kit';
 import { run, INPUT_IDS, ALLOCATE_SRC, CLAUSE_LINE, SCENARIOS, type InputId, type Clause, type RunResult, type Anomaly } from '../engine/dbc';
 import './dbc.css';
 
@@ -93,6 +93,7 @@ export function mount(root: HTMLElement, lang: Lang) {
       run(input, active).steps.map((s,i) => t.steps[i] + ' ' + ({ok:'✓',bad:'✗',tainted:'⚠',skipped:'—'})[s]).join(' → '))));
     const sc = SCENARIOS.find((s) => s.id === input)!;
     const bad = r.cause !== null;
+    markOutcome(root, r.failingStep === null ? 'ok' : r.failingStep === 1 ? 'stopped-at-cause' : 'fails-later');
     if (bad) seen.add(contracts ? 'on' : 'off');
     const outs = [
       r.steps[0] === 'ok' ? `${t.okOut[0].replace('%', fmt(sc.prices.reduce((a, b) => a + b, 0)).slice(1))}` : '',

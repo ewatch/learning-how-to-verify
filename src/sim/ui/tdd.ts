@@ -87,7 +87,7 @@ const R = {
 export function tddView(o: TddOutcome, report: string, lang: Lang): ResultView {
   const r = R[lang], v = o.values, c = o.causeId;
   const group = c === 'broken' ? 'broken' : o.status === 'fail' ? 'red' : 'green';
-  return { status: o.status, verdict: r.verdict[c](v), why: r.why[c](v, lang), agent: { tool: 'Vitest', output: report, use: r.use[group] }, next: c === 'done' ? r.next.done : r.next[group] };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict[c](v), why: r.why[c](v, lang), agent: { tool: 'Vitest', output: report, use: r.use[group] }, next: c === 'done' ? r.next.done : r.next[group] };
 }
 
 export function mount(root: HTMLElement, lang: Lang) {

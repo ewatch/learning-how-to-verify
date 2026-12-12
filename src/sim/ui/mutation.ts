@@ -278,7 +278,7 @@ export function mount(root: HTMLElement, lang: Lang) {
       : c === 'survivors' ? (hasBetter ? r.next.better : r.next.kill(v))
       : c === 'equivalent-left' ? r.next.mark
       : S.ex < EXAMPLES.length - 1 ? r.next.nextEx(EXAMPLES[S.ex + 1].name[lang]) : r.next.edit;
-    const view: ResultView = { status: o.status, verdict: r.verdict[c](v), why: r.why[c](v, lang), agent: { tool: c === 'tests-fail' ? 'Vitest' : 'Stryker', output, use: r.use[c] }, next };
+    const view: ResultView = { status: o.status, cause: o.causeId, verdict: r.verdict[c](v), why: r.why[c](v, lang), agent: { tool: c === 'tests-fail' ? 'Vitest' : 'Stryker', output, use: r.use[c] }, next };
     panel.show(view);
   }
 

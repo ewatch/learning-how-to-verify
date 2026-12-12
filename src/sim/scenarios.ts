@@ -87,7 +87,7 @@ export const SIM_SCENARIOS: Record<SimKey, SimScenarios> = {
       { id: 'incident-off', pick: { target: 'off', incident: true }, expect: ['incident-dark'] },
       { id: 'incident-staff', pick: { target: 'staff', incident: true }, expect: ['incident-exposed'] },
       { id: 'incident-beta', pick: { target: 'beta', incident: true }, expect: ['incident-exposed'] },
-      { id: 'incident-percent', pick: { target: 'percent', pct: 20, incident: true }, expect: ['incident-exposed'] },
+      { id: 'incident-percent', pick: { target: 'percent', incident: true }, expect: ['incident-exposed'] },
       { id: 'kill-staff', pick: { target: 'staff', incident: true, kill: true }, expect: ['killed'] },
       { id: 'kill-off', pick: { target: 'off', incident: true, kill: true }, expect: ['killed-none'] },
     ],

@@ -80,7 +80,7 @@ const R = {
 export function flagsView(o: FlagsOutcome, lang: Lang): ResultView {
   const r = R[lang], c = o.causeId;
   const v = { ...o.values, target: (T[lang][o.values.target] as string) } as FV;
-  return { status: o.status, verdict: r.verdict[c](v), why: r.why[c](v), agent: { tool: lang === 'en' ? 'flag service log (neutral format)' : 'Log des Flag-Dienstes (neutrales Format)', output: flagsReport(o), use: r.use[c] }, next: r.next[c] };
+  return { status: o.status, cause: o.causeId, verdict: r.verdict[c](v), why: r.why[c](v), agent: { tool: lang === 'en' ? 'flag service log (neutral format)' : 'Log des Flag-Dienstes (neutrales Format)', output: flagsReport(o), use: r.use[c] }, next: r.next[c] };
 }
 
 export function mount(root: HTMLElement, lang: Lang) {

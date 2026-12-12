@@ -71,7 +71,7 @@ export function unitView(o: UnitOutcome, lang: Lang): ResultView {
     : c === 'bugs-missed' ? `${lang === 'en' ? 'Implementation' : 'Implementierung'} ${o.values.missed!.no}`
     : c === 'all-caught' ? BUG_LABEL[firstBug.id][lang] : undefined;
   return {
-    status: o.status,
+    status: o.status, cause: o.causeId,
     tone: o.tone,
     verdict: r.verdict[c](o.values),
     why: r.why[c](o.values),

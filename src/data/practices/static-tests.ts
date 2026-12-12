@@ -1,7 +1,7 @@
 import type { Practice } from '../types';
 import { ev, f, l, none, q } from './_h';
 
-const RUNNERS = { php: ['phpunit', 'pest'], js: ['vitest', 'jest', 'node-test'], python: ['pytest'], java: ['junit', 'kotest'], dotnet: ['xunit', 'nunit'], go: ['go-test'], rust: ['cargo-test'], cpp: ['googletest', 'catch2'] };
+const RUNNERS = { php: ['phpunit', 'pest'], js: ['vitest', 'jest', 'node-test', 'mocha'], python: ['pytest'], java: ['junit', 'kotest'], dotnet: ['xunit', 'nunit'], go: ['go-test'], rust: ['cargo-test'], cpp: ['googletest', 'catch2'] };
 
 export const staticTests: Practice[] = [
   {
@@ -145,7 +145,7 @@ final class FeeTest extends TestCase
     ],
     ai: l('A coding agent can change the internal code without changes to a functional test. The test checks the result at the public interface.', 'Ein Coding-Agent kann den internen Code ändern, ohne den Functional Test zu ändern. Der Test prüft das Ergebnis an der öffentlichen Schnittstelle.'),
     evidence: { general: ev('weak', f('yuan2014', 'Testing in general: simple tests of error-handling paths would have prevented most catastrophic failures in the systems studied.', 'Testen allgemein: Einfache Tests der Fehlerbehandlung hätten die meisten katastrophalen Ausfälle in den untersuchten Systemen verhindert.')), ai: none() },
-    tools: { ...RUNNERS, any: ['schemathesis'] },
+    tools: { ...RUNNERS, any: ['schemathesis', 'robot'] },
     snippets: [{ lang: "js", file: "reservation-functional.test.ts",
       description: l("Run this example with Vitest. It checks a user-visible rule through an in-memory API. Replace the example API with your application entry point. Remove the check for `taken` to make the last two assertions fail.",
         "Führe das Beispiel mit Vitest aus. Es prüft eine Regel über eine In-Memory-API. Ersetze die Beispiel-API durch deinen Anwendungseinstieg. Entferne zum Test die Prüfung auf `taken`. Die letzten beiden Assertions müssen fehlschlagen."),
@@ -217,7 +217,7 @@ test('a second person cannot take a reserved pet', () => {
     ],
     ai: l('A coding agent can omit a provider or change a property name. A component test can find that error without running the full system.', 'Ein Coding-Agent kann einen Provider vergessen oder eine Prop umbenennen. Ein Component Test kann diesen Fehler ohne das vollständige System erkennen.'),
     evidence: { general: none(), ai: none() },
-    tools: { php: ['phpunit', 'codeception'], js: ['testing-library', 'storybook', 'vitest'], python: ['pytest'], java: ['junit', 'testcontainers'], dotnet: ['xunit', 'testcontainers'], go: ['go-test', 'testcontainers'] },
+    tools: { php: ['phpunit', 'codeception'], js: ['testing-library', 'storybook', 'vitest'], python: ['pytest'], java: ['junit', 'testcontainers'], dotnet: ['xunit', 'testcontainers'], go: ['go-test', 'testcontainers'], any: ['wiremock'] },
     snippets: [{ lang: "js", file: "reserve-button.test.ts",
       description: l("Run the example with Vitest and jsdom. The component must emit the selected pet ID. Change the emitted ID to make the test fail. Add a separate test for the server reservation.",
         "Führe das Beispiel mit Vitest und jsdom aus. Die Komponente muss die gewählte Tier-ID senden. Ändere die gesendete ID, um den Test fehlschlagen zu lassen. Prüfe die Reservierung auf dem Server separat."),
@@ -282,7 +282,10 @@ test('sends the chosen pet, not a hard-coded one', () => {
     ],
     ai: l('A mock can repeat an assumption in the coding agent\'s implementation. Run an integration test with the real database to check that assumption.', 'Ein Mock kann eine Annahme aus dem Code wiederholen. Prüfe die Annahme mit einem Integration Test gegen die echte Datenbank.'),
     evidence: { general: none(), ai: none() },
-    tools: { php: ['phpunit', 'codeception'], js: ['testcontainers', 'vitest'], python: ['testcontainers', 'pytest'], java: ['testcontainers', 'junit'], dotnet: ['testcontainers', 'xunit'], go: ['testcontainers', 'go-test'], rust: ['testcontainers', 'cargo-test'] },
+    variants: [
+      { name: l('Rollback rehearsal', 'Rollback-Test'), text: l('In staging, create a reservation with v1. Read it with v2, write another with v2, then switch back to v1. Check that both reservations still have the same owner and price.', 'Lege in Staging mit v1 eine Reservierung an. Lies sie mit v2 und lege mit v2 eine weitere an. Wechsle zurück zu v1 und prüfe bei beiden Reservierungen den Besitzer und den Preis.') },
+    ],
+    tools: { php: ['phpunit', 'codeception'], js: ['testcontainers', 'vitest'], python: ['testcontainers', 'pytest'], java: ['testcontainers', 'junit'], dotnet: ['testcontainers', 'xunit'], go: ['testcontainers', 'go-test'], rust: ['testcontainers', 'cargo-test'], any: ['wiremock'] },
     snippets: [{ lang: "js", file: "reservation-db.test.ts",
       description: l("Install Vitest, `pg`, `@types/pg` and `@testcontainers/postgresql`. Start Docker. The test uses a disposable PostgreSQL database. Remove the `IS NULL` condition. Both updates then succeed, and the test fails.",
         "Installiere Vitest, `pg`, `@types/pg` und `@testcontainers/postgresql`. Starte Docker. Der Test verwendet eine temporäre PostgreSQL-Datenbank. Entferne zum Test die `IS NULL`-Bedingung. Beide Updates gelingen dann und der Test schlägt fehl."),
@@ -361,7 +364,7 @@ test('competing reservations leave exactly one owner', async () => {
       'Gib dem Coding-Agenten einen Browser- oder API-Driver. Lass ihn den vollständigen Ablauf ausführen. Bei einem Fehler kann er den Trace prüfen.',
     ),
     evidence: { general: none(), ai: ev('weak', f('metr2026', 'METR asked maintainers to review 296 agent pull requests. After an adjustment for variation in reviewers\' decisions, maintainers would merge approximately half of the requests that passed the benchmark tests. The study measured the limits of benchmark tests.', 'Indirekte Evidenz: Bei METR reviewten Maintainer 296 Agenten-PRs; nach Bereinigung um Schwankungen der Maintainer-Entscheidungen würde etwa die Hälfte der testbestehenden SWE-bench-Verified-PRs nicht gemergt. Das zeigt Grenzen der Benchmark-Tests, nicht die Wirkung zusätzlicher E2E-Tests.')) },
-    tools: { php: ['codeception'], js: ['playwright', 'cypress'], python: ['playwright'], java: ['playwright'], dotnet: ['playwright'] },
+    tools: { php: ['codeception'], js: ['playwright', 'cypress', 'selenium'], python: ['playwright', 'selenium'], java: ['playwright', 'selenium'], dotnet: ['playwright', 'selenium'] },
     snippets: [{ lang: 'js', file: 'reserve.spec.ts', code: `import { test, expect } from '@playwright/test';
 
 test('a visitor can reserve a pet, and it disappears from the list', async ({ page }) => {
@@ -417,7 +420,10 @@ test('a visitor can reserve a pet, and it disappears from the list', async ({ pa
     ],
     ai: l('Give the coding agent the approved acceptance tests as requirements. Protect the tests so the same change cannot change its target.', 'Gib dem Coding-Agenten die freigegebenen Acceptance Tests als Anforderungen. Schütze die Tests vor Änderungen durch denselben Pull Request.'),
     evidence: { general: none(), ai: ev('weak', f('patchdiff2026', 'Indirect evidence: PatchDiff found behavioral differences from reference fixes in 29.6% of test-passing agent patches. This exposes gaps in benchmark tests; it does not measure whether adding acceptance tests improves agent code.', 'Indirekte Evidenz: PatchDiff fand bei 29,6 % der testbestehenden Agenten-Patches Verhaltensunterschiede zur Referenzlösung. Das zeigt Lücken in Benchmark-Tests; die Wirkung zusätzlicher Akzeptanztests auf Agenten-Code wurde nicht gemessen.')) },
-    tools: { php: ['behat', 'codeception'], js: ['cucumber', 'playwright'], python: ['behave', 'pytest'], java: ['cucumber'], dotnet: ['reqnroll'], go: ['cucumber'] },
+    variants: [
+      { name: l('Requirements traceability', 'Requirements Traceability'), text: l('Give the senior discount rule an ID. Link it to the fee calculation and to the acceptance test for a pet aged exactly eight. When the rule changes, follow both links and check that the expected price still matches the requirement.', 'Gib der Regel für den Seniorenrabatt eine ID. Verknüpfe sie mit der Gebührenberechnung und dem Acceptance Test für ein genau acht Jahre altes Tier. Folge bei einer Regeländerung beiden Links und prüfe den erwarteten Preis.') },
+    ],
+    tools: { php: ['behat', 'codeception'], js: ['cucumber', 'playwright'], python: ['behave', 'pytest'], java: ['cucumber'], dotnet: ['reqnroll'], go: ['cucumber'], any: ['robot'] },
     snippets: [{ lang: 'any', file: 'reserve.feature',
       enforcedBy: l('A BDD runner such as Cucumber, Behat, behave or Reqnroll parses this Gherkin file and runs its step definitions. Without step definitions and a runner, a `.feature` file is plain text.', 'Ein BDD-Runner wie Cucumber, Behat, behave oder Reqnroll liest diese Gherkin-Datei und führt passende Step Definitions aus. Ohne Step Definitions und Runner ist eine `.feature`-Datei nur Text.'),
       code: `Feature: Reserving a pet for adoption
@@ -535,7 +541,7 @@ test('regression: a rejected reservation preserves the first owner', () => {
       'Gib dem Coding-Agenten einen Befehl, der den Service startet und die Smoke Tests ausführt. Halte die Checks kurz, damit der Coding-Agent sie vor jedem Commit ausführen kann.',
     ),
     evidence: { general: none(), ai: none() },
-    tools: { php: ['codeception'], js: ['playwright', 'vitest'], any: ['k6', 'hyperfine'] },
+    tools: { php: ['codeception'], js: ['playwright', 'vitest'], any: ['k6', 'hyperfine', 'robot'] },
     snippets: [{ lang: 'any', file: 'smoke.sh',
       enforcedBy: l('Your CI/CD deployment pipeline runs this shell script (using `curl`) immediately after deploy; a non-zero exit code blocks the rollout.', 'Deine CI/CD-Deploy-Pipeline führt dieses Shell-Skript (mit `curl`) direkt nach dem Deploy aus; ein Exit-Code ungleich 0 stoppt den Rollout.'),
       code: `#!/usr/bin/env sh
@@ -587,7 +593,7 @@ curl -fsS "$BASE_URL/api/pets?limit=1" | grep -q '"id"'   # can read data`,
     ai: l('A snapshot can detect a change in output after a refactoring. Review intended snapshot changes separately from the refactoring.', 'Ein Snapshot kann eine Änderung an der Ausgabe nach einem Refactoring zeigen. Prüfe beabsichtigte Änderungen an Snapshots getrennt vom Refactoring.'),
     evidence: { general: none(), ai: none() },
     variants: [{ name: l('Golden master / approval tests', 'Golden Master / Approval Tests'), text: l('Keep an approved copy of the output with the test. Write a characterization test before changing legacy code.', 'Speichere die freigegebene Ausgabe zusammen mit dem Test. Schreibe vor einem Refactoring einen Characterization Test.') }],
-    tools: { php: ['phpunit-snapshots'], js: ['vitest', 'jest'], python: ['syrupy', 'approvaltests'], java: ['approvaltests'], dotnet: ['verify', 'approvaltests'], rust: ['insta'], cpp: ['approvaltests'] },
+    tools: { php: ['phpunit-snapshots'], js: ['vitest', 'jest'], python: ['syrupy', 'approvaltests', 'snapshottest'], java: ['approvaltests'], dotnet: ['verify', 'approvaltests'], rust: ['insta'], cpp: ['approvaltests'] },
     snippets: [{ lang: 'js', file: 'invoice.test.ts', code: `it('renders the adoption invoice exactly as before', () => {
   expect(renderInvoice(sampleAdoption)).toMatchSnapshot();
 });
@@ -658,7 +664,7 @@ final class InvoiceTest extends TestCase
     ],
     ai: l('A coding agent can rename a field and update the consumers that it knows about. Contract tests can detect other consumers that still use the field.', 'Ein Coding-Agent kann ein Feld umbenennen und nur die ihm bekannten Consumer anpassen. Contract Tests können weitere Consumer finden, die das Feld verwenden.'),
     evidence: { general: none(), ai: none() },
-    tools: { php: ['pact-php'], js: ['pact', 'zod'], python: ['pact'], java: ['pact'], dotnet: ['pact'], go: ['pact'], rust: ['pact'], any: ['specmatic', 'schemathesis'] },
+    tools: { php: ['pact-php'], js: ['pact', 'zod'], python: ['pact'], java: ['pact'], dotnet: ['pact'], go: ['pact'], rust: ['pact'], any: ['specmatic', 'schemathesis', 'buf'] },
     snippets: [{ lang: "js", file: "reservation-contract.test.ts",
       description: l("Install Vitest and Zod. Run this consumer schema test. Remove `owner` from the valid payload to make the test fail. Use the same schema for real provider responses. Use an additional test to check the owner value.",
         "Installiere Vitest und Zod. Führe den Test mit dem Consumer-Schema aus. Entferne zum Test `owner` aus dem gültigen Payload. Verwende dasselbe Schema für echte Provider-Antworten. Prüfe die reservierende Person mit einem eigenen Test."),

@@ -109,6 +109,9 @@ export const IN_USE: Record<string, UseFinding[]> = {
       'Das SRE-Buch von Google nennt vier Golden Signals fürs Monitoring: Latency, Traffic, Errors und Saturation. Wer alle vier misst und einen Menschen alarmiert, wenn eines problematisch ist, deckt einen Dienst mindestens ordentlich ab. Jede Alarmierung solle handlungsrelevant sein.'),
   ],
   'oncall-experience': [
+    u('guidance', 'nist2010recovery',
+      'Section 3.5.1 recommends exercising recovery procedures, including restoring a system from backup media.',
+      'Abschnitt 3.5.1 empfiehlt, Recovery-Verfahren zu testen. Dazu gehört der Restore eines Systems aus einem Backup.'),
     u('case', 'sre2017oncall',
       'Google\'s SRE book says SREs are on call for the services they support. Assuming week-long shifts, each engineer is on call for one week every month, and many teams have a primary and a secondary rotation.',
       'Das SRE-Buch von Google sagt, dass SREs für die Dienste in Bereitschaft sind, die sie betreuen. Bei wöchentlichen Schichten ist jeder Engineer eine Woche pro Monat in Bereitschaft, und viele Teams haben eine primäre und eine sekundäre Rotation.'),

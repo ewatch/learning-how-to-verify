@@ -116,8 +116,13 @@ export function canaryReport(o: Pick<CanaryOptions, 'bug' | 'businessMetric'>, s
   const out = ['rollout reservation-service v1 → v2'];
   stages.forEach((s, i) => {
     const r = rates(s);
-    const state = (v1: number, v2: number, reason: 'errors' | 'business') => (s.weight >= 100 ? 'not checked' : v2 > v1 + 100 * MARGIN ? (s.reason === reason ? 'FAILED' : 'above limit') : 'ok');
-    out.push(`step ${i + 1}  weight ${s.weight}%  (${s.v2.req} requests to v2)`);
+    out.push(`step ${i + 1}  weight ${s.weight}%  (${s.v1.req} requests to v1, ${s.v2.req} to v2)`);
+    if (s.weight === 100) {
+      out.push(`  full rollout: no v1 control traffic; v2 error-rate ${f1(r.v2Err)}`);
+      if (o.businessMetric) out.push(`  v2 wrong-price ${f1(r.v2Wrong)}`);
+      return;
+    }
+    const state = (v1: number, v2: number, reason: 'errors' | 'business') => (v2 > v1 + 100 * MARGIN ? (s.reason === reason ? 'FAILED' : 'above limit') : 'ok');
     out.push(`  error-rate   v1 ${f1(r.v1Err)}  v2 ${f1(r.v2Err)}  limit ${f1(r.v1Err + 100 * MARGIN)}  ${state(r.v1Err, r.v2Err, 'errors')}`);
     if (o.businessMetric) out.push(`  wrong-price  v1 ${f1(r.v1Wrong)}  v2 ${f1(r.v2Wrong)}  limit ${f1(r.v1Wrong + 100 * MARGIN)}  ${state(r.v1Wrong, r.v2Wrong, 'business')}`);
   });

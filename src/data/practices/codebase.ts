@@ -38,6 +38,9 @@ export const codebase: Practice[] = [
       general: ev('moderate', f('tornhill2022', 'The study examined 39 proprietary codebases. Files with low scores on the vendor\'s code health measure had approximately 15 times as many defects. Their issues took approximately 124% longer to resolve. These results are correlations.', 'In 39 proprietären Codebasen hatten Dateien mit niedriger „Code Health“ etwa 15× mehr Fehler, und Tickets dazu brauchten etwa 124 % länger (Herstellermetrik, korrelativ).')),
       ai: ev('weak', f('mundler2025', 'Indirect: giving a model machine-checkable interface information (types) during generation cut compile errors by more than half.', 'Indirekt: Bekommt ein Modell bei der Generierung maschinell prüfbare Schnittstelleninformation (Typen), sinken die Compilerfehler um mehr als die Hälfte.')),
     },
+    variants: [
+      { name: l('Architecture decision records', 'Architecture Decision Records'), text: l('Record why only the reservation service can write reservations. Link the decision to the dependency check. When the team changes that boundary, review the decision and the check together.', 'Halte fest, warum nur der Reservation Service Reservierungen schreiben darf. Verknüpfe die Entscheidung mit dem Dependency Check. Prüfe bei einer Änderung der Modulgrenze die Entscheidung und den Check gemeinsam.') },
+    ],
     tools: {
       php: ['deptrac', 'phpstan'],
       js: ['dependency-cruiser', 'typescript'],
@@ -46,6 +49,7 @@ export const codebase: Practice[] = [
       dotnet: ['archunitnet'],
       go: ['go-arch-lint'],
       any: ['ast-grep'],
+      cpp: ['cpp-dependencies'],
     },
     snippets: [
       {

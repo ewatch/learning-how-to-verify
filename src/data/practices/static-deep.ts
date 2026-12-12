@@ -157,7 +157,7 @@ final class AllocateTest extends TestCase
         f('googlefuzz2024', 'LLM-written fuzz targets found 26 new vulnerabilities, including one in OpenSSL, and added coverage in 272 projects.', 'LLM-geschriebene Fuzz-Targets fanden 26 neue Schwachstellen, darunter eine in OpenSSL, und erhöhten die Abdeckung in 272 Projekten.'),
         f('fuzz4all2024', 'An LLM-based fuzzer for six input languages beat language-specific fuzzers on coverage and found 98 bugs, 64 confirmed as new.', 'Ein LLM-basierter Fuzzer für sechs Eingabesprachen schlug sprachspezifische Fuzzer bei der Abdeckung und fand 98 Fehler, 64 davon als neu bestätigt.')),
     },
-    tools: { php: ['php-fuzzer'], js: ['jazzer-js'], python: ['atheris'], java: ['jazzer'], dotnet: ['sharpfuzz'], go: ['go-fuzz'], rust: ['cargo-fuzz'], cpp: ['libfuzzer', 'aflplusplus'], any: ['oss-fuzz', 'restler', 'schemathesis'] },
+    tools: { php: ['php-fuzzer'], js: ['jazzer-js'], python: ['atheris'], java: ['jazzer'], dotnet: ['sharpfuzz'], go: ['go-fuzz'], rust: ['cargo-fuzz'], cpp: ['libfuzzer', 'aflplusplus', 'honggfuzz'], any: ['oss-fuzz', 'restler', 'schemathesis'] },
     sim: 'fuzz',
     snippets: [
       { lang: 'js', file: 'search.fuzz.js', code: `// npx jazzer search.fuzz.js
@@ -309,7 +309,7 @@ tests_dir = ["tests/"]
         f('ivankovic2019', 'At Google coverage is widely adopted and developers find it useful in code review (adoption and perception data).', 'Bei Google ist Coverage weit verbreitet, und Entwickler finden sie im Code-Review nützlich (Nutzungs- und Wahrnehmungsdaten).')),
       ai: ev('moderate', f('foster2025', 'At Meta, 277 of 571 useful LLM-generated tests would have been discarded if line coverage had been the acceptance criterion.', 'Bei Meta wären 277 von 571 nützlichen LLM-generierten Tests verworfen worden, wäre Zeilenabdeckung das Abnahmekriterium gewesen.')),
     },
-    tools: { php: ['php-code-coverage', 'phpunit'], js: ['c8', 'vitest'], python: ['coveragepy'], java: ['jacoco'], dotnet: ['coverlet'], go: ['go-cover'], rust: ['cargo-llvm-cov'], cpp: ['lcov'] },
+    tools: { php: ['php-code-coverage', 'phpunit'], js: ['c8', 'vitest', 'istanbul'], python: ['coveragepy'], java: ['jacoco'], dotnet: ['coverlet'], go: ['go-cover'], rust: ['cargo-llvm-cov'], cpp: ['lcov'] },
     snippets: [{ lang: "js", file: "vitest.config.ts",
       enforcedBy: l('Vitest with `@vitest/coverage-v8` (`npx vitest run --coverage`) measures coverage and fails CI if it drops below `thresholds`.', 'Vitest mit `@vitest/coverage-v8` (`npx vitest run --coverage`) misst die Abdeckung und lässt CI unterhalb von `thresholds` fehlschlagen.'),
       description: l("Install matching versions of Vitest and `@vitest/coverage-v8`. Run `npx vitest run --coverage`. A branch without coverage can make the check fail. Use mutation testing to examine assertion quality.",
@@ -368,7 +368,7 @@ export default defineConfig({
       general: ev('strong', f('csmith2011', 'Differential testing found more than 325 previously unknown defects in GCC and LLVM. Only the verified middle-end of CompCert produced no wrong-code defects in the study.', 'Differential Testing von C-Compilern fand über 325 unbekannte Fehler in GCC und LLVM; die verifizierte Mittelschicht von CompCert war der einzige Teil ohne Fehlübersetzungen.')),
       ai: ev('moderate', f('patchdiff2026', 'Differential patch testing showed that 29.6% of agent patches that pass the tests behave differently from the reference fix.', 'Differenzielles Patch-Testing zeigte, dass sich 29,6 % der Agenten-Patches, die die Tests bestehen, anders verhalten als die Referenzlösung.')),
     },
-    tools: { php: ['eris', 'phpunit'], js: ['fast-check'], python: ['hypothesis'], java: ['jqwik'], go: ['rapid'], rust: ['proptest'], any: ['diffy'] },
+    tools: { php: ['eris', 'phpunit'], js: ['fast-check'], python: ['hypothesis'], java: ['jqwik'], go: ['rapid', 'go-cmp'], rust: ['proptest'], any: ['diffy'] },
     sim: 'differential',
     snippets: [{ lang: 'js', file: 'price.differential.test.ts', code: `import fc from 'fast-check';
 import { priceCartOld } from './legacy/price';
@@ -441,7 +441,7 @@ final class PriceComparisonTest extends TestCase
     ],
     ai: l('A change can pass functional tests and still increase runtime. Set a benchmark threshold so the coding agent can check for a performance regression.', 'Eine Änderung kann alle Functional Tests bestehen und die Laufzeit erhöhen. Setze einen Grenzwert für den Benchmark. Der Coding-Agent kann damit eine Performance-Regression erkennen.'),
     evidence: { general: ev('weak', f('jin2012', 'A study of 109 real performance bugs showed recurring patterns; rules extracted from 25 fixes found 332 previously unknown performance problems.', 'Eine Studie über 109 echte Performancefehler zeigte wiederkehrende Muster; aus 25 Korrekturen abgeleitete Regeln fanden 332 unbekannte Performanceprobleme.')), ai: none() },
-    tools: { php: ['phpbench'], js: ['tinybench', 'vitest'], python: ['pytest-benchmark'], java: ['jmh'], dotnet: ['benchmarkdotnet'], go: ['go-bench'], rust: ['criterion'], cpp: ['google-benchmark'], any: ['hyperfine'] },
+    tools: { php: ['phpbench'], js: ['tinybench', 'vitest'], python: ['pytest-benchmark', 'asv'], java: ['jmh'], dotnet: ['benchmarkdotnet'], go: ['go-bench'], rust: ['criterion'], cpp: ['google-benchmark'], any: ['hyperfine'] },
     snippets: [{ lang: "js", file: "reserve.bench.mjs",
       description: l("Install tinybench. Run `node reserve.bench.mjs`. Compare the same workload before and after a change. The benchmark measures lookup time in existing collections. It does not include index construction or database latency.",
         "Installiere tinybench. Führe `node reserve.bench.mjs` aus. Vergleiche denselben Workload vor und nach der Änderung. Der Benchmark misst Lookups in vorhandenen Collections. Indexaufbau und Datenbanklatenz bleiben außerhalb der Messung."),
@@ -499,7 +499,7 @@ console.table(bench.table());`, focus: [{ line: 3, note: l('Realistic data size 
     ],
     ai: l('Give the coding agent a numeric target and a command to run the test. For example, require p95 latency below 200 ms in the k6 script.', 'Gib dem Coding-Agenten einen Zielwert und einen Prüfbefehl. Lege zum Beispiel im k6-Skript eine p95-Latenz unter 200 ms fest.'),
     evidence: { general: ev('weak', f('jin2012', 'Performance bugs follow recurring patterns that can be checked for automatically (bug study, not an effect study of performance testing).', 'Performancefehler folgen wiederkehrenden Mustern, die sich automatisch prüfen lassen (Fehlerstudie, keine Wirkungsstudie zu Performancetests).')), ai: none() },
-    tools: { any: ['k6', 'locust', 'gatling', 'hyperfine'] },
+    tools: { any: ['k6', 'locust', 'gatling', 'hyperfine', 'jmeter'] },
     snippets: [{ lang: "any", file: "latency.js",
       description: l("Run `k6 run -e BASE_URL=http://localhost:3000 latency.js` against your test deployment. Add a delay above 500 ms. The test must report that the p95 result exceeds the limit. Set the endpoint and budget for your service.",
         "Führe `k6 run -e BASE_URL=http://localhost:3000 latency.js` gegen das Test-Deployment aus. Füge mehr als 500 ms Latenz hinzu. Der p95-Wert muss den Grenzwert überschreiten. Lege den Endpoint und den Grenzwert für deinen Service fest."),
@@ -558,7 +558,7 @@ export default function () {
     ],
     ai: l('A coding agent can leave a connection pool open. A load test in the deployment pipeline can show the effect under sustained traffic.', 'Ein Coding-Agent kann einen Connection Pool offen lassen. Ein Load Test in der Deploy-Pipeline kann die Auswirkung unter Last zeigen.'),
     evidence: { general: none(), ai: none() },
-    tools: { any: ['k6', 'locust', 'gatling', 'vegeta'] },
+    tools: { any: ['k6', 'locust', 'gatling', 'vegeta', 'jmeter'] },
     snippets: [{ lang: 'js', file: 'reserve-load.js', code: `// k6 run reserve-load.js
 import http from 'k6/http';
 import { check } from 'k6';
@@ -616,7 +616,7 @@ export default function () {
     ],
     ai: l('A short check can miss a memory leak. Use a soak test or production monitoring to measure memory use over time.', 'Ein kurzer Test kann ein Speicherleck übersehen. Miss den Speicherverbrauch mit einem Soak Test oder mit Monitoring in Produktion.'),
     evidence: { general: none(), ai: none() },
-    tools: { any: ['k6', 'locust', 'gatling', 'prometheus'] },
+    tools: { any: ['k6', 'locust', 'gatling', 'prometheus', 'jmeter'] },
     snippets: [{ lang: "any", file: "soak.js",
       description: l("Run `k6 run -e BASE_URL=http://localhost:3000 soak.js` in an isolated environment. Measure memory use, open connections and latency for two hours. Use memory measurements from the service to examine a possible leak.",
         "Führe `k6 run -e BASE_URL=http://localhost:3000 soak.js` in einer isolierten Umgebung aus. Miss Speicherverbrauch, offene Verbindungen und Latenz zwei Stunden lang. Untersuche mögliche Speicherlecks anhand der Messwerte des Service."),
@@ -677,7 +677,7 @@ export default function () {
       general: ev('moderate', f('sun2020ctest', 'Connecting configuration values to existing tests ("ctests") caught real failure-inducing configuration changes before deployment.', 'Konfigurationswerte mit bestehenden Tests zu verbinden („ctests“) fing echte fehlerauslösende Konfigurationsänderungen vor dem Deployment.')),
       ai: none(),
     },
-    tools: { any: ['conftest', 'kubeconform', 'checkov', 'cue'] },
+    tools: { any: ['conftest', 'kubeconform', 'checkov', 'cue', 'opa'] },
     snippets: [{ lang: 'any', file: 'policy/deployment.rego',
       enforcedBy: l('Conftest (Open Policy Agent / Rego) evaluates this file via `conftest test k8s/*.yaml` and fails CI when a `deny` rule matches; Kubernetes admission controllers can enforce similar policies at deploy time.', 'Conftest (Open Policy Agent / Rego) wertet diese Datei über `conftest test k8s/*.yaml` aus und lässt CI bei einem Treffer einer `deny`-Regel fehlschlagen; Kubernetes Admission Controller können ähnliche Policies beim Deploy erzwingen.'),
       code: `package main

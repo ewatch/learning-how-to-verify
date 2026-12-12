@@ -48,7 +48,7 @@ export const EXERCISE_DE = {
     note: 'Die Übung zeigt aufgezeichnete Goal States aus dem Infoview. Einige Fehlermeldungen sind gekürzt. Führe den Code in Lean unter live.lean-lang.org aus.',
   },
   canary: {
-    intro: "Der Rollout gibt v2 nacheinander 5 %, 25 %, 50 % und 100 % des Traffic. Nach jeder Stufe vergleicht ein Check v2 mit v1. Wähle einen Fehler in v2. Lege fest, ob der Check die Geschäftsmetrik verwendet.",
+    intro: "Vergleiche v2 mit v1 bei 5 %, 25 % und 50 % des Traffic. Besteht v2 diese Checks, erhält v2 alle Requests. Wähle einen Fehler in v2. Lege fest, ob der Check die Geschäftsmetrik verwendet.",
   },
   contract: {
     intro: "Die Reservierungs-UI benötigt vier Felder. Ein Coding-Agent ändert den Provider. Aktiviere eine Änderung. Prüfe den Contract.",

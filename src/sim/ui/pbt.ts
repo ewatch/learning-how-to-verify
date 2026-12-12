@@ -75,7 +75,8 @@ export function mount(root: HTMLElement, lang: Lang) {
     if (id !== S.run) return;
     if (r.failure) {
       const steps = r.failure.steps;
-      const delay = fast ? 0 : Math.min(140, 1400 / steps.length);
+      // about 3 s in total, at most 300 ms a step: slow enough to follow how each step makes the input smaller
+      const delay = fast ? 0 : Math.max(80, Math.min(300, 3000 / steps.length));
       for (const [i, s] of steps.entries()) {
         if (id !== S.run) return;
         shrinkLog.append(h('li', {}, `${t.step} ${i}: ${fmt(s)}`));

@@ -148,6 +148,11 @@ export function mount(root: HTMLElement, lang: Lang) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     el.setAttribute('r', '4');
     el.setAttribute('fill', bad ? (S.bug === 'errors' ? 'var(--bad)' : 'var(--warn)') : 'var(--ink-3)');
+    // drawn right away: `frame()` only re-attaches dots when a stage changes, so traffic would
+    // otherwise appear in bursts at stage changes and leave the lanes empty in between
+    el.setAttribute('cx', '74');
+    el.setAttribute('cy', '86');
+    svg.append(el);
     dots.push({ x: 74, lane, bad, el });
   }
 

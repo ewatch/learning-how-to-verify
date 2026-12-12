@@ -8,3 +8,7 @@
 .tdd-results li { margin: 0; font-size: var(--fs-sm); }
 .tdd-results .msg { display: block; color: var(--ink-3); font: var(--fs-code) var(--font-mono); margin-left: 2px; overflow-wrap: anywhere; }
 .tdd-edit { border: 1px solid var(--rule); border-radius: 5px; overflow: hidden; }
+/* each run flashes the results once, so a rerun with the same result still visibly happened */
+.tdd-results.ran { animation: tdd-ran .7s ease-out; border-radius: 4px; }
+@keyframes tdd-ran { from { background: color-mix(in srgb, var(--focus) 22%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .tdd-results.ran { animation: none; } }

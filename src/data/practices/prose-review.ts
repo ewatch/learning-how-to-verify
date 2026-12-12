@@ -294,7 +294,7 @@ docker run --rm -t ghcr.io/zaproxy/zaproxy:stable   zap-baseline.py -t http://ho
     ],
     ai: l('Automatic checks can pass on an interface that people find difficult to use. Observe five people as they try to reserve a pet.', 'Eine UI kann alle automatischen Checks bestehen und für Nutzer schwer zu bedienen sein. Beobachte fünf Personen beim Reservieren eines Tiers.'),
     evidence: { general: ev('moderate', f('nielsen1993', 'Problems found follow a diminishing-returns curve; under the model about 5 users find about 85% of problems (the rule is debated).', 'Gefundene Probleme folgen einer Kurve abnehmenden Ertrags; nach dem Modell finden etwa 5 Nutzer etwa 85 % der Probleme (die Regel ist umstritten).')), ai: none() },
-    tools: { any: ['obs'] },
+    tools: {},
     snippets: [{ lang: "any", file: "reservation-usability.md",
       description: l("Use this script with one participant. Observe their actions without help. A coding agent can summarize observations after you remove personal data.",
         "Verwende das Skript mit einer Testperson. Beobachte ihre Aktionen ohne Hilfestellung. Ein Coding-Agent kann Beobachtungen nach Entfernung personenbezogener Daten zusammenfassen."),

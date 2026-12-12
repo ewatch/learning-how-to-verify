@@ -186,7 +186,6 @@ export const TOOLS: Tool[] = [
   t('insta', 'insta', 'https://insta.rs', 'mitsuhiko/insta', 'Apache-2.0', ['rust']),
 
   // ---------- UI / a11y / visual ----------
-  t('obs', 'OBS Studio (session recording)', 'https://github.com/obsproject/obs-studio', 'obsproject/obs-studio', 'GPL-2.0', ['any']),
   t('axe-core', 'axe-core', 'https://github.com/dequelabs/axe-core', 'dequelabs/axe-core', 'MPL-2.0', ['js', 'any']),
   t('lighthouse', 'Lighthouse', 'https://developer.chrome.com/docs/lighthouse', 'GoogleChrome/lighthouse', 'Apache-2.0', ['any']),
   t('pa11y', 'Pa11y', 'https://pa11y.org', 'pa11y/pa11y', 'LGPL-3.0', ['any']),

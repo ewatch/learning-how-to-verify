@@ -2,6 +2,7 @@ import type { Locale } from '../data/types';
 import { PRACTICES } from '../data/practices';
 import { IN_USE } from '../data/in-use';
 import { GLOSSARY } from '../data/glossary';
+import { TERMS } from '../data/terms';
 import { GUIDES } from '../data/guides';
 import { TOOL_BY_ID } from '../data/tools';
 import { LAYERS, LANGS, PHASES } from '../data/taxonomy';
@@ -77,6 +78,7 @@ export function buildSearchIndex(lang: Locale): SearchDoc[] {
         ...p.limits.map((x) => x[lang]),
         p.ai[lang],
         ...variantTexts,
+        ...(TERMS[p.id] ?? []).flatMap((x) => [x.term[lang], x.term[alt], x.def[lang]]),
         ...evidenceTexts,
         ...snippetDesc,
         ...snippetFocus,

@@ -1,9 +1,35 @@
-.sim { border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--card); padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.sim { border: 2px solid var(--ink); border-radius: var(--radius); background: var(--card); padding: clamp(14px, 2vw, 24px); display: grid; gap: 18px; min-width: 0; }
+/* the question that the exercise answers: the only headline inside the bench */
+.sim-question { margin: 0; font: 750 clamp(1.15rem, 2.2vw, 1.5rem)/1.2 var(--font-display); font-stretch: 106%; letter-spacing: -.015em; text-wrap: balance; }
+.sim-bench { display: grid; grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
+.sim-controls, .sim-view { display: grid; gap: 14px; min-width: 0; align-content: start; justify-items: start; }
+.sim-controls > *, .sim-view > * { min-width: 0; max-width: 100%; }
+.sim-controls > :is(.sim-card, .sim-code, .sim-seg, div, details, table), .sim-view > * { justify-self: stretch; }
+@media (max-width: 860px) { .sim-bench { grid-template-columns: minmax(0, 1fr); } }
+
+/* drawings */
+.sim-stage { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; min-width: 0; display: grid; gap: 10px; }
+.sim-stage > * { min-width: 0; }
+.sim-stage-title { margin: 0; font-weight: 700; font-size: var(--fs-ui); }
+.sim-plot-box { min-width: 0; overflow: hidden; }
+.sim-plot { display: block; max-width: none; }
+.sim-plot text { font: 13px var(--font-body); fill: var(--ink-2); }
+.sim-plot text.b { font-weight: 700; fill: var(--ink); }
+.sim-plot text.s { font-size: 12px; }
+.sim-plot text.mono { font-family: var(--font-mono); }
+.sim-plot .axis { stroke: var(--rule-strong); stroke-width: 1; }
+.sim-plot .limit { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+.sim-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.sim-key-item { display: inline-flex; align-items: center; gap: 7px; }
+.sim-key-item > i { flex: none; inline-size: 14px; block-size: 14px; border-radius: 2px; background: var(--k, var(--ink)); }
+.k-line { block-size: 4px !important; border-radius: 0 !important; }
+.k-bad { --k: var(--bad); } .k-ok { --k: var(--ok); } .k-hi { --k: var(--hi); outline: 1px solid var(--rule-strong); } .k-idle { --k: var(--rule-strong); }
+.k-dot { border-radius: 50% !important; }
 .sim > * { min-width: 0; }
 .sim-intro { margin: 0; color: var(--ink-2); max-width: 36rem; /* ~75 characters; ch units run long in Atkinson */ text-wrap: pretty; }
 .sim-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .sim-cols { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
-.sim-card { border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; background: var(--paper); min-width: 0; }
+.sim-card { border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 14px; background: var(--paper); min-width: 0; }
 /* a row per implementation: name first; the results move under it as one group when the row is too narrow */
 .sim-impl { min-width: 0; }
 .sim .sim-impl > summary { display: flex; flex-wrap: wrap; align-items: center; row-gap: 6px; padding-inline: 12px; }
@@ -17,11 +43,11 @@
   .sim .sim-impl > summary::before { margin-block-start: calc(0.5lh - 0.25em); }
   .sim-impl-res { flex-basis: 100%; box-sizing: border-box; flex-wrap: wrap; margin-inline-start: 0; padding-inline-start: calc(0.67em + 10px); }
 }
-.sim-card-title { font: 600 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.sim-card-title { font: 700 var(--fs-ui)/1.3 var(--font-body); color: var(--ink); margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 /* a counter beside the title drops to its own line as a whole, instead of both breaking into two (German phones) */
 .sim-card-title > b { white-space: nowrap; }
 
-.sim-code { font: var(--fs-code)/1.55 var(--font-mono); background: var(--code-bg); border-radius: 5px; padding: 6px 0; overflow-x: auto; color: var(--code-ink); }
+.sim-code { font: var(--fs-code)/1.55 var(--font-mono); background: var(--code-bg); border-radius: var(--radius); padding: 6px 0; overflow-x: auto; color: var(--code-ink); }
 .sim-code .ln { display: flex; white-space: pre; padding-right: 10px; }
 .sim-code .no { width: 2.6em; text-align: right; padding-right: .9em; color: var(--ink-3); user-select: none; flex: none; }
 .sim-code .tx { flex: 1; }
@@ -47,8 +73,8 @@
 /* inside a highlighted span the highlight is the signal: plain ink keeps it readable */
 .sim-code mark [class^='tk-'] { color: inherit; }
 
-.sim-textarea { width: 100%; min-height: 220px; font: var(--fs-code)/1.5 var(--font-mono); background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: 5px; padding: 8px; }
-.sim .cm-editor { border: 1px solid var(--rule); border-radius: 5px; background: var(--code-bg); max-height: 360px; }
+.sim-textarea { width: 100%; min-height: 220px; font: var(--fs-code)/1.5 var(--font-mono); background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px; }
+.sim .cm-editor { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--code-bg); max-height: 360px; }
 .sim .cm-editor.cm-focused { outline: 2px solid var(--focus); }
 .sim .cm-gutters { background: var(--code-bg); border-right: 1px solid var(--rule); color: var(--ink-3); }
 .sim .cm-content { color: var(--code-ink); caret-color: var(--ink); }
@@ -76,7 +102,7 @@
 .sim-legend .sim-pill { vertical-align: .06em; }
 
 .sim-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.sim-table th { text-align: left; font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--rule); }
+.sim-table th { text-align: left; font-size: var(--fs-sm); color: var(--ink-2); font-weight: 400; padding: 4px 6px; border-bottom: 1px solid var(--rule); }
 .sim-table td { padding: 6px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .sim-table tr.cur td { background: color-mix(in srgb, var(--warn) 10%, transparent); }
 .sim-table tr[data-click] { cursor: pointer; }
@@ -87,16 +113,20 @@
 .sim-meter { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
 .sim-meter > i { display: block; height: 100%; background: var(--c, var(--ok)); transition: width .3s; }
 .sim-metric { display: grid; gap: 4px; min-width: 150px; flex: 1; }
-.sim-metric b { font: 650 var(--fs-h2)/1 var(--font-display); }
+.sim-metric b { font: 800 var(--fs-h2)/1 var(--font-display); font-stretch: 106%; }
 .sim-metric span { font-size: var(--fs-sm); color: var(--ink-3); }
 
-.sim-seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 6px; padding: 2px; margin: 0; gap: 2px; flex-wrap: wrap; min-inline-size: 0; }
+.sim-seg { display: flex; border: 0; padding: 0; margin: 0; gap: 6px; flex-wrap: wrap; min-inline-size: 0; }
+.sim-seg legend { padding: 0; margin-bottom: 6px; color: var(--ink); font-size: var(--fs-ui); font-weight: 700; }
 .sim-seg input { position: absolute; opacity: 0; pointer-events: none; }
-.sim-seg label { padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: var(--fs-sm); color: var(--ink-2); }
-.sim-seg input:checked + label { background: var(--ink); color: var(--paper); }
+.sim-seg label { padding: 7px 12px; border: 1.5px solid var(--rule-strong); border-radius: var(--radius); background: var(--card); cursor: pointer; font-size: var(--fs-ui); line-height: 1.3; color: var(--ink); }
+.sim-seg label:hover { border-color: var(--ink); }
+.sim-controls .sim-seg label { flex: 1 1 100%; }
+.sim-controls .sim-seg.inline label { flex: 0 1 auto; }
+.sim-seg input:checked + label { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .sim-seg input:focus-visible + label { outline: 2px solid var(--focus); }
 
-.sim-log { font: var(--fs-code)/1.5 var(--font-mono); max-height: 220px; overflow: auto; background: var(--code-bg); border-radius: 5px; padding: 6px 8px; margin: 0; list-style: none; }
+.sim-log { font: var(--fs-code)/1.5 var(--font-mono); max-height: 220px; overflow: auto; background: var(--code-bg); border-radius: var(--radius); padding: 6px 8px; margin: 0; list-style: none; }
 /* break at the spaces after commas, never inside a number ("20" must not become "2" / "0") */
 .sim-log li { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; padding-inline-start: 2ch; text-indent: -2ch; }
 /* wrapped parts of a line hang under its text, not under its ✓ / ✗ */
@@ -105,7 +135,7 @@
 .sim-log .ok { color: var(--ok); }
 .sim-log .new { color: var(--l-static); }
 
-.sim-callout { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); padding: 10px 12px; border-radius: 6px; font-size: var(--fs-ui); }
+.sim-callout { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); padding: 10px 12px; border-radius: var(--radius); font-size: var(--fs-ui); }
 .sim-callout.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
 .sim-callout.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); }
 /* on the way, no mistake: neutral, so the first correct step is not shown as a failure */
@@ -113,7 +143,7 @@
 .sim-callout p { margin: 0 0 .4em; }
 .sim-callout p:last-child { margin: 0; }
 
-.sim input[type='number'], .sim input[type='text'], .sim select { font: inherit; padding: 5px 8px; border: 1px solid var(--rule-strong); border-radius: 5px; background: var(--card); color: var(--ink); }
+.sim input[type='number'], .sim input[type='text'], .sim select { font: inherit; padding: 5px 8px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--card); color: var(--ink); }
 .sim input[type='number'] { width: 6.5em; }
 /* inside a table the inputs shrink with their column, so a narrow card never scrolls sideways */
 .sim-table :is(input[type='number'], input[type='text']) { width: 100%; max-width: 7em; min-width: 3.5em; }
@@ -125,7 +155,7 @@
 
 /* tabs (formal verification) */
 .sim-tabs { border-bottom-color: var(--rule-strong); margin-bottom: 12px; } /* layout (single scrolling row, edge fades) is shared with .tabs in global.css */
-.sim-tab { font: inherit; font-size: var(--fs-ui); padding: 7px 12px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: none; color: var(--ink-2); cursor: pointer; margin-bottom: -1px; }
+.sim-tab { font: inherit; font-size: var(--fs-ui); padding: 7px 12px; border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius) 6px 0 0; background: none; color: var(--ink-2); cursor: pointer; margin-bottom: -1px; }
 .sim-tab[aria-selected='true'] { background: var(--card); color: var(--ink); border-color: var(--rule-strong); }
 .sim-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
@@ -164,10 +194,14 @@
 .sim-seg input:checked + label .sim-tag, .btn:not(.ghost) .sim-tag, .btn.ghost[aria-pressed='true'] .sim-tag { color: inherit; border-color: currentColor; }
 
 /* the shared result panel (see resultPanel in kit.ts) */
-.sim-result { display: grid; gap: 10px; padding: 12px 14px; }
+.sim-result { display: grid; gap: 8px; padding: 16px 18px; border-width: 2px; }
+.sim-result-why { max-width: 46rem; }
+.sim-result-next { max-width: 46rem; }
+.sim-result-next b { background: var(--hi); color: var(--hi-ink); padding: 1px 7px; margin-inline-end: 4px; }
+.sim-result-more { display: grid; gap: 10px; }
 .sim-result.warn { border-color: var(--warn); }
 .sim-result[hidden] { display: none; }
-.sim-result h3.sim-result-verdict { margin: 0; display: flex; gap: 8px; align-items: baseline; font: 700 var(--fs-ui)/1.35 var(--font-body); color: var(--ink); }
+.sim-result h3.sim-result-verdict { margin: 0; display: flex; gap: 8px; align-items: baseline; font: 750 var(--fs-lg)/1.25 var(--font-display); font-stretch: 104%; color: var(--ink); }
 .sim-result-icon { flex: none; display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; color: var(--paper); background: var(--ink-3); font-size: .9em; line-height: 1; }
 .sim-result.ok .sim-result-icon { background: var(--ok); }
 .sim-result.bad .sim-result-icon { background: var(--bad); }
@@ -178,12 +212,12 @@
 .sim-result.held .sim-result-icon { background: none; color: color-mix(in srgb, var(--ok) 85%, var(--ink)); box-shadow: inset 0 0 0 1.5px currentColor; }
 .sim-result-against { display: block; color: var(--ink-2); }
 .sim-result-sec { min-width: 0; }
-.sim-result h4 { margin: 0 0 2px; font: 600 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--ink-3) 75%, var(--ink)); }
+.sim-result h4 { margin: 0 0 2px; font: 700 var(--fs-ui)/1.3 var(--font-body); letter-spacing: 0; color: var(--ink); }
 .sim-result p { margin: 0 0 .35em; }
 .sim-result p:last-child { margin: 0; }
 .sim-result code { font-size: var(--fs-code); overflow-wrap: anywhere; }
 .sim-result-src { font-size: var(--fs-xs); color: color-mix(in srgb, var(--ink-3) 75%, var(--ink)); }
-.sim-result-out { font: var(--fs-code)/1.5 var(--font-mono); font-variant-ligatures: none; background: var(--code-bg); color: var(--code-ink); border-radius: 5px; padding: 8px 10px; margin: 2px 0 6px; overflow-x: auto; white-space: pre; max-width: 100%; }
+.sim-result-out { font: var(--fs-code)/1.5 var(--font-mono); font-variant-ligatures: none; background: var(--code-bg); color: var(--code-ink); border-radius: var(--radius); padding: 8px 10px; margin: 2px 0 6px; overflow-x: auto; white-space: pre; max-width: 100%; }
 .sim-result-out:focus-visible { outline: 2px solid var(--focus); }
 .sim-log li.min { background: color-mix(in srgb, var(--bad) 12%, transparent); border-radius: 3px; padding: 0 4px 0 calc(2ch + 4px); }
 /* phones: wrap tool output and code instead of hiding the end of a line (often the bug) off-screen */
@@ -203,9 +237,54 @@
 .sim-trace .trace-strip > .cursor { border:2px solid currentColor; font-weight:700 }
 .sim-trace .branch { border-inline-start:2px solid var(--rule); padding:.35rem .7rem; margin-inline-start:.5rem }
 .sim-trace .branch::before { content:'↳ '; }
-.sim-mount.predicting .sim-tag { display:none }
-.sim-prediction { margin-bottom:.8rem }
-.sim-prediction label { display:grid; gap:.45rem; padding:.75rem }
-.sim-prediction textarea { resize:vertical; font:inherit; background:transparent; color:inherit; border:1px solid var(--rule); padding:.5rem; min-width:0 }
 .sim-trace .trace-strip > .share { flex:1 0 auto; border-style:solid; padding:.35rem; white-space:nowrap }
 .sim-trace .share small { color:var(--ink-3) }
+
+/* a value passing through steps: contracts, type systems */
+.sim-pipe { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 26px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sim-box { position: relative; margin: 0; border: 2px solid var(--rule-strong); background: var(--card); padding: 10px 12px; min-height: 104px; display: grid; align-content: start; gap: 3px; font-size: var(--fs-sm); overflow-wrap: anywhere; transition: border-color .25s, background .25s; }
+/* the arrow into the next function */
+.sim-box + .sim-box::before { content: ''; position: absolute; inset-inline-start: -25px; top: 50%; width: 14px; border-top: 3px solid var(--ink); }
+.sim-box + .sim-box::after { content: ''; position: absolute; inset-inline-start: -13px; top: calc(50% - 4.5px); border: 6px solid transparent; border-inline-start-color: var(--ink); border-inline-end-width: 0; }
+.sim-box code { font-weight: 700; font-size: var(--fs-ui); background: none; padding: 0; }
+.sim-box > b { align-self: end; margin-top: 4px; }
+.sim-box.ok { border-color: var(--ok); }
+.sim-box.bad { border-color: var(--bad); background: var(--bad); color: var(--card); }
+.sim-box.bad code { color: inherit; }
+.sim-box.tainted { border-color: var(--bad); border-style: dashed; } .sim-box.tainted > b { color: var(--bad); }
+.sim-box.skipped { border-style: dotted; background: none; color: var(--ink-3); }
+.sim-box.skipped::before { opacity: .3; } .sim-box.skipped::after { opacity: .3; }
+@media (max-width: 640px) { .sim-pipe { grid-template-columns: 1fr; gap: 20px; } .sim-box { min-height: 0; }
+  .sim-box + .sim-box::before { inset-inline-start: 24px; top: -20px; width: 0; height: 12px; border-top: 0; border-left: 3px solid var(--ink); }
+  .sim-box + .sim-box::after { inset-inline-start: 19.5px; top: -9px; border: 6px solid transparent; border-top-color: var(--ink); border-bottom-width: 0; } }
+@media (prefers-reduced-motion: reduce) { .sim-box { transition: none; } }
+
+/* tracks: every row runs through the numbered gates until one stops it */
+.sim-track { display: grid; gap: 8px; }
+.sim-track-row { display: grid; grid-template-columns: minmax(8rem, 1.5fr) repeat(var(--n), minmax(26px, 1fr)) minmax(6.2rem, 1fr); align-items: stretch; min-height: 44px; background: var(--card); border: 1.5px solid var(--rule); }
+.sim-track-row.head { min-height: 0; background: none; border-color: transparent; font-weight: 700; font-size: var(--fs-sm); text-align: center; }
+.sim-track-row > :first-child { padding: 7px 10px; align-self: center; text-align: start; font-size: var(--fs-ui); line-height: 1.3; }
+.sim-track-row > :last-child { padding: 7px 10px; align-self: center; font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; text-align: start; }
+.sim-track-row.cur { border-color: var(--ink); box-shadow: inset 5px 0 0 var(--hi); }
+.sim-track-row .end-ok { color: var(--ok); } .sim-track-row .end-bad { color: var(--bad); }
+.sim-gate { position: relative; display: grid; place-items: center; }
+.sim-gate::before { content: ''; position: absolute; inset-inline: 0; top: calc(50% - 1.5px); border-top: 3px solid var(--ink); }
+.sim-gate.after::before { border-top: 3px dotted var(--rule-strong); }
+.sim-gate i { position: relative; font: 700 13px/1 var(--font-body); inline-size: 24px; block-size: 24px; display: grid; place-items: center; }
+.sim-gate.pass i { background: var(--card); border: 2px solid var(--ok); color: var(--ok); }
+.sim-gate.stop i { background: var(--bad); color: var(--card); block-size: 100%; inline-size: 20px; }
+.sim-gate.stop::before { inset-inline-end: 50%; }
+.sim-gate.found i { background: var(--ok); color: var(--card); border-radius: 50%; }
+@media (max-width: 560px) { .sim-track-row { grid-template-columns: repeat(var(--n), minmax(20px, 1fr)) 7.4rem; } .sim-track-row > :first-child { grid-column: 1 / -1; padding-bottom: 0; } .sim-track-row .sim-gate { min-height: 38px; } .sim-track-row.head > :first-child { display: none; } }
+/* numbered gates in the controls */
+.sim-gates { border: 0; margin: 0; padding: 0; display: grid; gap: 7px; min-inline-size: 0; }
+.sim-gates legend { padding: 0; margin-bottom: 6px; font-size: var(--fs-ui); font-weight: 700; }
+.sim-gates label { display: grid; grid-template-columns: auto auto 1fr; gap: 9px; align-items: baseline; border: 1.5px solid var(--rule-strong); padding: 7px 10px; background: var(--card); cursor: pointer; line-height: 1.3; }
+.sim-gates label:has(:checked) { border-color: var(--ink); background: var(--paper-2); }
+.sim-gates .n { font: 800 var(--fs-ui)/1 var(--font-display); }
+.sim-gates b { display: block; font-size: var(--fs-ui); } .sim-gates small { font-size: var(--fs-sm); color: var(--ink-2); }
+.sim-badge { margin-left: 8px; font: 700 var(--fs-xs) var(--font-body); padding: 0 6px; color: var(--bad); border: 1px solid; white-space: nowrap; }
+/* one of several examples: a vertical list of choices */
+.sim-choices { display: grid; gap: 6px; } .sim-choices .btn { justify-content: flex-start; text-align: start; }
+.sim-seg.inline { flex-wrap: wrap; }
+.sim-seg.inline label { flex: 0 0 auto !important; min-width: 44px; text-align: center; }

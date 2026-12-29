@@ -1,6 +1,4 @@
-import { details } from '../../data/simulation-copy';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeEditor, codeRows, pill, segmented, reducedMotion, sleep, esc, roleTag, resultPanel, type Lang, type CodeRow, type ResultView } from './kit';
+import { bench, h, codeEditor, codeRows, plot, segmented, stage, svg, reducedMotion, sleep, esc, roleTag, resultPanel, type Lang, type CodeRow, type ResultView } from './kit';
 import { lint, SNIPPET, RULE_IDS, PATCH_BEFORE, PATCH_AFTER, lintOutcome, ciOutcome, eslintReport, type RuleId, type Finding, type LintOutcome } from '../engine/lint';
 
 type LV = LintOutcome['values'];
@@ -99,7 +97,7 @@ import './lint.css';
 
 const T = {
   en: {
-    intro: 'This code has problems a linter can see. Fix every finding in the editor.',
+    time: 'Line 8 without and with await', save: 'repo.save', caller: 'reservePet', ok: 'returns a ticket', fails: 'save fails', lost: 'nobody hears it', heard: 'error reaches the caller', without: 'without await', withA: 'with await', waits: 'waits',
     modes: [{ value: 'fix', label: 'Fix the code' }, { value: 'ci', label: 'Rule as prose vs lint' }],
     mode: 'Mode', rules: 'Rules', editor: 'Petstore domain code', findings: 'Findings',
     msg: {
@@ -109,7 +107,6 @@ const T = {
       'no-explicit-any': 'Avoid any: it switches the type checker off here.',
     } as Record<RuleId, string>,
     none: 'No findings.', hidden: 'Rules switched off are not checked.',
-    ciIntro: 'An agent opens a pull request. Is the rule only a sentence, or a check?',
     diff: 'Agent patch', run: 'Open the pull request', prose: 'Rule as prose', proseRule: 'AGENTS.md: "Please always await repo calls."',
     lintSide: 'Rule as lint', lintRule: 'CI runs no-floating-promise',
     merged: 'Merged', mergedNote: 'Nothing checks the sentence. The save may be lost in production.',
@@ -117,7 +114,7 @@ const T = {
     loc: (f: Finding) => `line ${f.line}:${f.col}`,
   },
   de: {
-    intro: EXERCISE_DE.lint.intro,
+    time: 'Zeile 8 ohne und mit await', save: 'repo.save', caller: 'reservePet', ok: 'liefert ein Ticket', fails: 'Speichern scheitert', lost: 'niemand merkt es', heard: 'Fehler erreicht den Aufrufer', without: 'ohne await', withA: 'mit await', waits: 'wartet',
     modes: [{ value: 'fix', label: 'Code reparieren' }, { value: 'ci', label: 'Regel als Text vs. Lint' }],
     mode: 'Modus', rules: 'Regeln', editor: 'Petstore-Domain-Code', findings: 'Funde',
     msg: {
@@ -127,7 +124,6 @@ const T = {
       'no-explicit-any': 'Vermeide any: Es schaltet den Type-Checker hier ab.',
     } as Record<RuleId, string>,
     none: 'Keine Funde.', hidden: 'Ausgeschaltete Regeln werden nicht geprüft.',
-    ciIntro: EXERCISE_DE.lint.ciIntro,
     diff: 'Patch des Agenten', run: 'Pull Request öffnen', prose: 'Regel als Text', proseRule: 'AGENTS.md: „Bitte immer repo-Aufrufe awaiten.“',
     lintSide: 'Regel als Lint', lintRule: 'CI führt no-floating-promise aus',
     merged: 'Gemergt', mergedNote: 'Der Satz wird von nichts geprüft. Das Speichern kann in Produktion verloren gehen.',
@@ -149,30 +145,39 @@ export function mount(root: HTMLElement, lang: Lang) {
   const enabled = new Set<RuleId>(RULE_IDS);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const intro = h('p', { class: 'sim-intro' }, t.intro);
-  const fixView = h('div', { class: 'grid', style: 'gap:10px' });
-  const ciView = h('div', { class: 'grid', style: 'gap:10px', hidden: true });
+  const fixView = h('div', {});
+  const ciView = h('div', { hidden: true });
   const editorHost = h('div', { class: 'lint-editor' });
   const list = h('div', { class: 'lint-find', 'aria-live': 'polite' });
   const panel = resultPanel(lang);
   const count = h('b');
 
-  const ruleBox = h('div', { class: 'lint-rules', role: 'group', 'aria-label': t.rules });
+  const ruleBox = h('fieldset', { class: 'sim-gates lint-rules' }, h('legend', {}, t.rules));
   for (const r of RULE_IDS) {
-    ruleBox.append(h('label', {}, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? enabled.add(r) : enabled.delete(r); update(); } }), h('code', {}, r)));
+    ruleBox.append(h('label', { class: 'plain' }, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? enabled.add(r) : enabled.delete(r); update(); } }), h('code', {}, r)));
   }
-  fixView.append(ruleBox, h('div', { class: 'small muted' }, t.editor), editorHost, h('div', { class: 'sim-card-title' }, t.findings, ' ', count), list, panel.el);
+  // what the missing await means, on one time axis
+  const time = plot(() => `${t.time}. ${t.without}: ${t.ok}, ${t.fails}, ${t.lost}. ${t.withA}: ${t.fails}, ${t.heard}.`, 212, (w) => {
+    const L = 84, small = w < 560, x = (p: number) => L + (w - L - 4) * p;
+    const bar = (y: number, a: number, b: number, cls: string, text: string) => [svg('rect', { x: x(a), y, width: x(b) - x(a), height: 24, class: cls }), svg('text', { x: x(a) + 7, y: y + 16, class: `s ${cls}-t` }, text)];
+    const lane = (y: number, name: string) => svg('text', { x: 0, y: y + 16, class: 'mono s' }, name);
+    const bang = (px: number, y: number) => svg('path', { d: `M${px} ${y - 3}V${y + 27}`, class: 'li-bang' });
+    return [
+      svg('text', { x: 0, y: 14, class: 'b' }, t.without),
+      lane(24, t.caller), ...bar(24, 0, small ? .55 : .42, 'li-run', t.ok), lane(54, t.save), ...bar(54, .12, .66, 'li-save', ''), bang(x(.66), 54), ...(small ? [svg('text', { x: w, y: 95, 'text-anchor': 'end', class: 's b li-bad' }, `${t.fails}, ${t.lost}`)] : [svg('text', { x: x(.66) + 8, y: 62, class: 's b li-bad' }, t.fails), svg('text', { x: x(.66) + 8, y: 78, class: 's' }, t.lost)]),
+      svg('text', { x: 0, y: 124, class: 'b' }, t.withA),
+      lane(134, t.caller), ...bar(134, 0, .12, 'li-run', ''), ...bar(134, .12, .66, 'li-wait', t.waits), lane(164, t.save), ...bar(164, .12, .66, 'li-save', ''), bang(x(.66), 164), svg('path', { d: `M${x(.66)} 164V150H${x(.66) + 10}`, class: 'li-back' }), svg('text', small ? { x: w, y: 205, 'text-anchor': 'end', class: 's b li-ok' } : { x: x(.66) + 14, y: 154, class: 's b li-ok' }, t.heard),
+    ];
+  });
+  const timeStage = stage(t.time, time.el);
+  fixView.append(bench([ruleBox], stage(t.editor, editorHost), stage(h('span', {}, t.findings, ' ', count), list), timeStage, panel.el));
 
   function update() {
     const fs = lint(src, enabled);
     count.textContent = String(fs.length);
-    list.replaceChildren(...(fs.length ? fs.map((f) => h('div', { class: 'lint-row' }, pill('bad', f.rule), h('span', { class: 'small muted' }, t.loc(f)), h('code', {}, markedLine(src, f)), h('span', { class: 'small', style: 'flex-basis:100%' }, t.msg[f.rule])))
+    list.replaceChildren(...(fs.length ? fs.map((f) => h('div', { class: 'lint-row' }, h('b', {}, t.loc(f)), h('code', {}, markedLine(src, f)), h('span', {}, t.msg[f.rule]), h('code', { class: 'lint-id' }, f.rule)))
       : [h('div', { class: 'small muted' }, enabled.size < RULE_IDS.length ? `${t.none} ${t.hidden}` : t.none)]));
-    if (fs.some(f => f.rule === 'no-floating-promise')) {
-      const copy = details[lang];
-      list.append(h('div', { class:'sim-card sim-trace' }, h('strong', {}, copy.async),
-        h('div', {class:'branch'}, copy.late), h('div', {class:'branch'}, copy.wait)));
-    }
+    timeStage.hidden = !fs.some((f) => f.rule === 'no-floating-promise');
     panel.show(lintView(lintOutcome(src, enabled), src, enabled, lang));
   }
   void codeEditor(editorHost, src, (s) => { src = s; clearTimeout(timer); timer = setTimeout(update, reducedMotion() ? 0 : 200); }, t.editor);
@@ -180,28 +185,27 @@ export function mount(root: HTMLElement, lang: Lang) {
   // Mode 2
   const proseOut = h('div', { class: 'lint-out', hidden: true });
   const lintOut = h('div', { class: 'lint-out', hidden: true });
-  const wait = h('div', { class: 'small muted' }, t.waiting);
+  const wait = h('span', { class: 'small muted' }, t.waiting);
   const ciPanel = resultPanel(lang);
   const runBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
     runBtn.disabled = true; wait.hidden = true; ciPanel.clear();
     const fs = lint(PATCH_AFTER, ['no-floating-promise']);
-    proseOut.className = 'lint-out ok'; proseOut.hidden = false;
-    proseOut.replaceChildren(pill('ok', `✓ ${t.merged}`), h('div', { class: 'small' }, t.mergedNote));
+    proseOut.className = 'lint-out bad'; proseOut.hidden = false;
+    proseOut.replaceChildren(h('b', {}, `→ ${t.merged}`), h('span', {}, t.mergedNote));
     if (!reducedMotion()) await sleep(700);
-    lintOut.className = 'lint-out bad'; lintOut.hidden = false;
-    lintOut.replaceChildren(pill('bad', `✗ ${t.red}`), ...fs.map((f) => h('div', { class: 'lint-row' }, h('code', {}, f.rule), h('span', { class: 'small muted' }, t.loc(f)), h('code', {}, markedLine(PATCH_AFTER, f)))), h('div', { class: 'small' }, t.redNote));
+    lintOut.className = 'lint-out ok'; lintOut.hidden = false;
+    lintOut.replaceChildren(h('b', {}, `✗ ${t.red}`), ...fs.map((f) => h('span', {}, `${t.loc(f)}: `, h('code', {}, markedLine(PATCH_AFTER, f)))), h('span', {}, t.redNote));
     ciPanel.show(ciResultView(lang)); runBtn.disabled = false;
   } }, t.run);
   const lines = PATCH_AFTER.split('\n');
   const before = PATCH_BEFORE.split('\n');
   const diffRows: CodeRow[] = lines.flatMap<CodeRow>((l, i) => l === before[i] ? [{ no: i + 1, html: esc(l) || ' ' }] : [{ no: '−', html: esc(before[i]), cls: 'minus' }, { no: '+', html: esc(l), cls: 'plus' }]);
-  ciView.append(h('div', { class: 'sim-card-title' }, t.diff), codeRows(diffRows, t.diff), h('div', {}, runBtn, ' ', wait),
-    h('div', { class: 'lint-two' },
-      h('div', {}, h('div', { class: 'sim-card-title' }, h('span', {}, t.prose, ' ', roleTag('nogate', lang))), h('div', { class: 'small', style: 'margin-bottom:6px' }, t.proseRule), proseOut),
-      h('div', {}, h('div', { class: 'sim-card-title' }, h('span', {}, t.lintSide, ' ', roleTag('gate', lang))), h('div', { class: 'small', style: 'margin-bottom:6px' }, t.lintRule), lintOut)),
+  const side = (cls: string, title: string, tag: 'gate' | 'nogate', rule: string, out: HTMLElement) => h('div', { class: `lint-road ${cls}` }, h('p', {}, h('b', {}, title), ' ', roleTag(tag, lang)), h('p', { class: 'lint-sign' }, rule), h('div', { class: 'lint-gap', 'aria-hidden': 'true' }, h('i'), h('span', {}, 'main')), out);
+  ciView.append(stage(t.diff, codeRows(diffRows, t.diff), h('div', { class: 'sim-row' }, runBtn, wait)),
+    h('div', { class: 'lint-two' }, side('open', t.prose, 'nogate', t.proseRule, proseOut), side('shut', t.lintSide, 'gate', t.lintRule, lintOut)),
     ciPanel.el);
 
-  const seg = segmented(t.mode, t.modes as { value: 'fix' | 'ci'; label: string }[], 'fix', (v) => { fixView.hidden = v !== 'fix'; ciView.hidden = v !== 'ci'; intro.textContent = v === 'fix' ? t.intro : t.ciIntro; });
-  root.append(h('div', { class: 'sim' }, intro, seg, fixView, ciView));
+  const seg = segmented(t.mode, t.modes as { value: 'fix' | 'ci'; label: string }[], 'fix', (v) => { fixView.hidden = v !== 'fix'; ciView.hidden = v !== 'ci'; });
+  root.append(h('div', { class: 'sim' }, seg, fixView, ciView));
   update();
 }

@@ -1,4 +1,3 @@
-import { illustrations } from '../../data/simulation-copy';
 import { tokenize } from '../engine/jsrun';
 import { toneOf, type ReaderTone } from '../engine/outcome';
 import './sim.css';
@@ -18,6 +17,41 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
   for (const c of kids) if (c !== null && c !== undefined && c !== false) el.append(c);
   return el;
 }
+
+type SvgKid = Node | string | null | undefined | false;
+/** The same helper for SVG: svg('line', { x1: 0, … }) */
+export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number | undefined | false> = {}, ...kids: SvgKid[]): SVGElementTagNameMap[K] {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== false) el.setAttribute(k, String(v));
+  for (const c of kids) if (c !== null && c !== undefined && c !== false) el.append(c);
+  return el;
+}
+
+/**
+ * A drawing that is redrawn at the real width of its box instead of being scaled: text and marks keep their size
+ * on a phone. `draw(w, H)` returns the marks for `w` CSS pixels. `label` is the text alternative (a string or a function of the state).
+ */
+export function plot(label: string | (() => string), height: number | ((w: number) => number), draw: (w: number, H: number) => SvgKid[]): { el: HTMLElement; redraw: () => void } {
+  const root = svg('svg', { class: 'sim-plot', role: 'img' });
+  const el = h('div', { class: 'sim-plot-box' }, root);
+  let w = 0;
+  const redraw = () => {
+    if (!w) return;
+    const H = typeof height === 'function' ? height(w) : height;
+    for (const [k, v] of Object.entries({ viewBox: `0 0 ${w} ${H}`, width: w, height: H, 'aria-label': typeof label === 'function' ? label() : label })) root.setAttribute(k, String(v));
+    root.replaceChildren(...draw(w, H).filter((x): x is Node | string => Boolean(x)));
+  };
+  new ResizeObserver(([e]) => { const n = Math.floor(e!.contentRect.width); if (n && n !== w) { w = n; redraw(); } }).observe(el);
+  return { el, redraw };
+}
+
+/** The drawing area of a simulator, with an optional caption line above it. */
+export const stage = (title: string | Node | null, ...kids: (Node | string | null | false)[]) => h('div', { class: 'sim-stage' }, title && h('p', { class: 'sim-stage-title' }, title), ...kids);
+/** Controls on the left, drawing on the right; stacked on phones. */
+export const bench = (controls: (Node | null | false)[], ...drawing: (Node | null | false)[]) => h('div', { class: 'sim-bench' }, h('div', { class: 'sim-controls' }, ...controls), h('div', { class: 'sim-view' }, ...drawing));
+/** One entry of a drawing's key: a small swatch (class `k-…` in sim.css) and its meaning. */
+export const keyItem = (cls: string, text: string) => h('span', { class: 'sim-key-item' }, h('i', { class: cls, 'aria-hidden': 'true' }), text);
+export const key = (...items: Node[]) => h('p', { class: 'sim-key' }, ...items);
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -149,8 +183,8 @@ export function segmented<T extends string>(label: string, options: { value: T; 
  *      panel.clear();                            // hide when an option changes
  *
  *    All text comes from the simulator's own `T = { en, de }` table, keyed by `causeId`.
- *    The panel is a plain region with a heading (h3) and three sections
- *    (h4: Why / What the agent gets / Next). Only the verdict line is announced: a separate,
+ *    The panel shows the verdict (h3), the first sentence of `why` and `next`. The other reasons and the tool
+ *    output are in a disclosure. Only the verdict line is announced: a separate,
  *    visually hidden `role="status"` node next to the panel, updated when the verdict changes.
  *    `held: true` marks a pass that holds for the sample tried, not for all inputs (outline icon).
  *    `agent.against` names the implementation the tool output ran against. It has the classes `sim-callout ok|bad|warn`,
@@ -205,8 +239,8 @@ export interface ResultView {
 }
 
 const RESULT_COPY = {
-  en: { why: 'Why', agent: 'What the agent gets', next: 'Next', example: (tool: string) => `Example of the ${tool} output format`, against: 'Run against', out: 'Tool output' },
-  de: { why: 'Warum', agent: 'Was der Agent bekommt', next: 'Als Nächstes', example: (tool: string) => `Beispiel für das Ausgabeformat von ${tool}`, against: 'Lauf gegen', out: 'Tool-Ausgabe' },
+  en: { more: 'Why, and what the agent gets', why: 'Why', agent: 'What the agent gets', next: 'Next', example: (tool: string) => `Example of the ${tool} output format`, against: 'Run against', out: 'Tool output' },
+  de: { more: 'Warum, und was der Agent bekommt', why: 'Warum', agent: 'Was der Agent bekommt', next: 'Als Nächstes', example: (tool: string) => `Beispiel für das Ausgabeformat von ${tool}`, against: 'Lauf gegen', out: 'Tool-Ausgabe' },
 };
 const ICON: Record<ReaderTone, string> = { ok: '✓', progress: '→', warn: '!', bad: '✗' };
 
@@ -218,28 +252,34 @@ export function resultPanel(lang: Lang): { el: HTMLElement; show: (v: ResultView
   // only the verdict is announced, not the whole panel with its tool output; inserted next to the
   // panel on first use, and filled a tick later so screen readers see the region before its text
   const live = h('div', { class: 'visually-hidden', role: 'status' });
+  let open = false; // stays open from run to run once the reader opened it
   const announce = (text: string) => {
     if (!live.isConnected) el.after(live);
     if (live.textContent === text) return;
     setTimeout(() => { live.textContent = text; }, 50);
   };
-  let last: string | undefined;
   const section = (title: string, ...kids: (Node | string)[]) => h('div', { class: 'sim-result-sec' }, h('h4', {}, title), ...kids);
   return {
     el,
     show(v) {
       const tone = toneOf(v);
       const kids: Node[] = [h('h3', { id, class: 'sim-result-verdict' }, h('span', { class: 'sim-result-icon', 'aria-hidden': 'true' }, ICON[tone]), h('span', {}, ...rich(v.verdict)))];
-      if (last && last !== v.verdict) kids.push(h('div', { class:'small' }, illustrations[lang].previous, ' · ', ...rich(last)));
-      last = v.verdict;
-      kids.push(section(c.why, ...(Array.isArray(v.why) ? v.why : [v.why]).map((p) => h('p', {}, ...rich(p)))));
+      // at a glance: the verdict, the first reason and the next step; the rest is one click away
+      const [first, ...rest] = Array.isArray(v.why) ? v.why : [v.why];
+      if (first) kids.push(h('p', { class: 'sim-result-why' }, ...rich(first)));
+      if (v.next) kids.push(h('p', { class: 'sim-result-next' }, h('b', {}, c.next), ' ', ...rich(v.next)));
+      const more: Node[] = rest.map((p) => h('p', {}, ...rich(p)));
       if (v.agent) {
-        kids.push(section(c.agent,
+        more.push(section(c.agent,
+          h('p', {}, ...rich(v.agent.use)),
           h('p', { class: 'sim-result-src' }, c.example(v.agent.tool), v.agent.against ? h('span', { class: 'sim-result-against' }, `${c.against}: `, h('b', {}, v.agent.against)) : null),
-          h('pre', { class: 'sim-result-out', tabindex: 0, 'aria-label': `${c.out}: ${v.agent.tool}` }, v.agent.output),
-          h('p', {}, ...rich(v.agent.use))));
+          h('pre', { class: 'sim-result-out', tabindex: 0, 'aria-label': `${c.out}: ${v.agent.tool}` }, v.agent.output)));
       }
-      if (v.next) kids.push(section(c.next, h('p', {}, ...rich(v.next))));
+      if (more.length) {
+        const d = h('details', { class: 'more', ontoggle: () => { open = d.open; } }, h('summary', {}, v.agent ? c.more : c.why), h('div', { class: 'sim-result-more' }, ...more));
+        d.open = open;
+        kids.push(d);
+      }
       el.className = `sim-result sim-callout ${tone}${v.held ? ' held' : ''}`;
       el.setAttribute('data-status', v.status);
       el.setAttribute('data-tone', tone);

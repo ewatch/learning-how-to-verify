@@ -1,0 +1,21 @@
+.rg-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.rg-top > .sim-stage { align-content: start; }
+@media (max-width: 860px) { .rg-top { grid-template-columns: minmax(0, 1fr); } }
+.rg-incident { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.rg-book { background: var(--card); border: 1.5px solid var(--ok); padding: 10px 12px; } .rg-book.bad { border-color: var(--bad); }
+.rg-book p { margin: 0; font-size: var(--fs-ui); }
+.rg-book ol { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.rg-book li { margin: 0; display: grid; grid-template-columns: 5.5ch 1fr auto; gap: 10px; padding: 5px 8px; background: var(--paper-2); font-size: var(--fs-ui); }
+.rg-book li code { background: none; padding: 0; font-weight: 700; }
+.rg-book li.no { background: none; outline: 1px dashed var(--rule-strong); outline-offset: -1px; color: var(--ink-2); }
+.rg-book li i { font-style: normal; font-weight: 700; }
+.rg-book .rg-sum { font-weight: 700; color: var(--ok); } .rg-book.bad .rg-sum { color: var(--bad); }
+.rg-edit { border: 1px solid var(--rule); overflow: hidden; }
+.rg-lamps { display: grid; gap: 10px; }
+.rg-lamp { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px; background: var(--card); border: 1.5px solid var(--rule-strong); }
+.rg-lamp > i { inline-size: 34px; block-size: 34px; border-radius: 50%; border: 2px dashed var(--rule-strong); }
+.rg-lamp > span { font-weight: 700; } .rg-lamp small { display: block; font-weight: 400; font-size: var(--fs-sm); color: var(--ink-2); }
+.rg-lamp > b { font-size: var(--fs-ui); color: var(--ink-2); }
+.rg-lamp.ok { border-color: var(--ok); } .rg-lamp.ok > i { background: var(--ok); border: 0; } .rg-lamp.ok > b { color: var(--ok); }
+.rg-lamp.bad { border-color: var(--bad); } .rg-lamp.bad > i { background: var(--bad); border: 0; } .rg-lamp.bad > b { color: var(--bad); }
+.rg-book mark { background: var(--hi); outline: 1px solid var(--hi-ink); outline-offset: -1px; margin-inline-start: 1px; }

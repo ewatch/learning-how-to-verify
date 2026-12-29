@@ -1,0 +1,22 @@
+.mu-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 6px; }
+.mu-tile { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-content: space-between; min-height: 74px; padding: 8px 10px; text-align: start; border: 1.5px solid var(--rule-strong); border-radius: var(--radius); background: var(--card); color: var(--ink); cursor: pointer; }
+.mu-tile code { grid-column: 1 / -1; grid-row: 1; background: none; padding: 0; font-size: var(--fs-xs); line-height: 1.35; color: inherit; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mu-tile .ln { font-size: var(--fs-xs); grid-row: 2; }
+.mu-tile .st { grid-row: 2; grid-column: 2; font-weight: 700; line-height: 1; align-self: center; }
+.mu-tile.wait { border-style: dashed; color: var(--ink-3); background: none; cursor: default; }
+.mu-tile.killed { background: color-mix(in srgb, var(--ok) 16%, var(--card)); border-color: var(--ok); }
+.mu-tile.survived { background: var(--bad); border-color: var(--bad); color: var(--card); }
+.mu-tile.equivalent, .mu-tile.invalid { background: var(--paper-2); }
+.mu-tile[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; }
+.mu-detail { min-height: 4.4em; font-size: var(--fs-ui); }
+.mu-detail p { margin: 0 0 8px; max-width: 48rem; }
+.mu-detail b.survived { color: var(--bad); } .mu-detail b.killed { color: var(--ok); }
+/* the two numbers on one scale: how much ran, how much was checked */
+.mu-metrics { display: grid; gap: 10px; }
+.mu-metric { display: grid; grid-template-columns: minmax(0, 1fr) 5.2rem; gap: 3px 14px; align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
+.mu-metric > span { grid-column: 1 / -1; }
+.mu-metric span b { color: var(--ink); font-size: var(--fs-ui); }
+.mu-metric > b { font: 800 var(--fs-lg)/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.mu-bar { height: 18px; background: var(--paper-2); }
+.mu-bar i { display: block; height: 100%; background: var(--rule-strong); transition: width .3s; }
+.mu-metric.score .mu-bar i { background: var(--ok); }

@@ -1,6 +1,6 @@
 /* 'traffic' diagram family. Colours come from global tokens only. */
 .viz-mount[data-viz='traffic'] { container-type: inline-size; }
-.tv { --vz-max: 600px; }
+.tv { --vz-max: 760px; }
 .tv-hyp { margin: 0; padding: 6px 10px; border-left: 3px solid var(--warn); background: var(--paper-2); font-weight: 600; font-size: var(--fs-ui); }
 .tv-svg { overflow: visible; }
 .tv-t { font: 12px/1 var(--font-body); fill: var(--ink-2); }

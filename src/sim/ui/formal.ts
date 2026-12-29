@@ -1,6 +1,6 @@
 import { simulationCopy } from '../../data/simulation-copy';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, segmented, sleep, reducedMotion, markOutcome, type Lang } from './kit';
+import { bench, h, key, keyItem, plot, segmented, sleep, stage, svg, reducedMotion, markOutcome, type Lang } from './kit';
+import './formal.css';
 import { init, next, onlyOneOwner, modelCheck, type Step } from '../engine/modelcheck';
 import adopt from '../../../guides-src/tla/Adopt.tla?raw';
 import adoptFixed from '../../../guides-src/tla/AdoptFixed.tla?raw';
@@ -8,58 +8,87 @@ import adoptFixed from '../../../guides-src/tla/AdoptFixed.tla?raw';
 const NAMES = ['Anna', 'Ben', 'Cem', 'Dana'];
 const T = {
   en: {
-    intro: 'Tests try some orders of events. A model checker tries all of them. Here several people try to reserve Rex at the same time. Choose how the app works and let the checker explore every possible interleaving.',
     design: 'Design', twoSteps: 'Check, then reserve (two requests)', atomic: 'Check and reserve in one step (server-side)', people: 'People',
-    run: 'Check all interleavings', spec: 'The same model in TLA+', explored: (d: number, g: number) => `${d} distinct states explored (${g} generated)`,
-    ok: (d: number) => `✓ No error: in all ${d} reachable states, Rex has at most one owner. This holds for every possible order of steps, not just the ones a test happened to try.`,
-    bad: '✗ Invariant violated: Rex is reserved by two people. Shortest path to the bug:',
-    actions: { check: 'checks: Rex is free', reserve: 'reserves Rex', checkAndReserve: 'checks and reserves' },
-    owner: 'owners', none: 'nobody', step: 'Step', init: 'Start',
-    lesson: (people: number) => `A unit test would need to hit exactly this interleaving by luck. The checker found it by brute force on a model with ${people} people; with the atomic design it proves there is no such path.`,
+    run: 'Check all interleavings', spec: 'The same model in TLA+', states: 'Every state the model can reach', explored: (d: number, g: number) => `${d} distinct states explored (${g} generated)`, notRun: 'The checker has not run yet.',
+    ok: (d: number) => `✓ In all ${d} reachable states, Rex has at most one owner. This holds for every order of steps.`,
+    bad: '✗ Rex is reserved by two people. This is the shortest way to the bug. A test finds it only if it hits exactly this order.',
+    actions: { check: 'is Rex free?', reserve: 'reserve Rex', checkAndReserve: 'reserve if free' }, answer: { free: 'free', taken: 'taken' },
+    db: 'Rex', owner: 'owners', none: 'free', start: 'Choose who moves first.', bug: 'broken state', state: 'state',
   },
   de: {
-    intro: EXERCISE_DE.formal.intro,
     design: 'Entwurf', twoSteps: 'Prüfen, dann reservieren (zwei Anfragen)', atomic: 'Prüfen und reservieren in einem Schritt (Server)', people: 'Personen',
-    run: 'Alle Verschränkungen prüfen', spec: 'Dasselbe Modell in TLA+', explored: (d: number, g: number) => `${d} verschiedene Zustände erkundet (${g} erzeugt)`,
-    ok: (d: number) => `✓ Kein Fehler: In allen ${d} erreichbaren Zuständen hat Rex höchstens einen Besitzer. Das gilt für jede mögliche Reihenfolge der Schritte, nicht nur für die, die ein Test zufällig probierte.`,
-    bad: '✗ Invariante verletzt: Rex ist von zwei Personen reserviert. Kürzester Weg zum Fehler:',
-    actions: { check: 'prüft: Rex ist frei', reserve: 'reserviert Rex', checkAndReserve: 'prüft und reserviert' },
-    owner: 'Besitzer', none: 'niemand', step: 'Schritt', init: 'Start',
-    lesson: (people: number) => `Ein Unit-Test müsste genau diese Verschränkung zufällig treffen. Der Checker fand sie per Durchsuchen eines Modells mit ${people} Personen; mit dem atomaren Entwurf beweist er, dass es keinen solchen Weg gibt.`,
+    run: 'Alle Reihenfolgen prüfen', spec: 'Dasselbe Modell in TLA+', states: 'Jeder Zustand, den das Modell erreichen kann', explored: (d: number, g: number) => `${d} verschiedene Zustände erkundet (${g} erzeugt)`, notRun: 'Der Checker ist noch nicht gelaufen.',
+    ok: (d: number) => `✓ In allen ${d} erreichbaren Zuständen hat Rex höchstens einen Besitzer. Das gilt für jede Reihenfolge der Schritte.`,
+    bad: '✗ Zwei Personen haben Rex reserviert. Das ist der kürzeste Weg zum Fehler. Ein Test findet ihn nur, wenn er genau diese Reihenfolge trifft.',
+    actions: { check: 'ist Rex frei?', reserve: 'Rex reservieren', checkAndReserve: 'reservieren, falls frei' }, answer: { free: 'frei', taken: 'vergeben' },
+    db: 'Rex', owner: 'Besitzer', none: 'frei', start: 'Wähle, wer zuerst handelt.', bug: 'kaputter Zustand', state: 'Zustand',
   },
 };
 
 function mountModelCheck(root: HTMLElement, lang: Lang) {
   const t = T[lang];
   const S = { atomic: false, people: 2, run: 0 };
+  const label = simulationCopy[lang];
+  let path: Step[] = [];
+  let explored: { n: number; total: number; bad: boolean } = { n: 0, total: 0, bad: false };
   const spec = h('pre', { tabindex: 0, class: 'sim-code', style: 'padding:8px 12px;max-height:320px' });
-  const counter = h('div', { class: 'small muted', 'aria-live': 'polite' });
+  const counter = h('p', { class: 'small', style: 'margin:0', 'aria-live': 'polite' }, t.notRun);
   const out = h('div');
+  const moves = h('div', { class: 'fm-moves' });
   const runBtn = h('button', { class: 'btn', type: 'button', onclick: () => run() }, t.run);
+  const denied = (s: Step) => s.state.pc[s.actor] === 'done' && !s.state.owners.includes(s.actor);
+  const describe = (s: Step) => `${NAMES[s.actor]}: ${s.action === 'check' && denied(s) ? label.busy : t.actions[s.action]}`;
+  const ownersOf = (s: Step) => s.state.owners.map((o) => NAMES[o]).join(' + ') || t.none;
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    h('div', { class: 'sim-row' }, segmented(t.design, [{ value: 'two', label: t.twoSteps }, { value: 'atomic', label: t.atomic }], 'two', (v) => { S.atomic = v === 'atomic'; render(); })),
-    h('div', { class: 'sim-row' }, segmented(t.people, ['2', '3', '4'].map((x) => ({ value: x, label: x })), '2', (v) => { S.people = Number(v); render(); })),
-    h('div', { class: 'sim-row' }, runBtn, counter),
-    out,
-    h('details', { class: 'disclose' }, h('summary', {}, t.spec), h('div', { class: 'body' }, spec)),
+  // people on the left, the stored reservation on the right, time downwards
+  const ROW = 52;
+  const sequence = plot(() => path.map((s) => `${describe(s)}, ${t.owner}: ${ownersOf(s)}`).join('; ') || t.start, () => 44 + Math.max(S.atomic ? S.people : 4, path.length) * ROW, (w, H) => {
+    const db = w - Math.min(74, w * .16), step = db / (S.people + .35), x = (p: number) => step * (p + .5);
+    const marks: SVGElement[] = [];
+    for (let p = 0; p < S.people; p++) marks.push(svg('line', { x1: x(p), x2: x(p), y1: 26, y2: H, class: 'fm-life' }), svg('text', { x: x(p), y: 16, 'text-anchor': 'middle', class: 'b' }, NAMES[p]!));
+    marks.push(svg('line', { x1: db, x2: db, y1: 26, y2: H, class: 'fm-life db' }), svg('text', { x: db, y: 16, 'text-anchor': 'middle', class: 'b' }, t.db));
+    path.forEach((s, i) => {
+      const y = 44 + i * ROW, from = x(s.actor), bad = s.state.owners.length > 1, end = db - 9;
+      marks.push(svg('line', { x1: from, x2: end, y1: y, y2: y, class: `fm-go${bad ? ' bad' : ''}` }), svg('path', { d: `M${end} ${y - 6}L${db - 1} ${y}L${end} ${y + 6}Z`, class: `fm-tip${bad ? ' bad' : ''}` }), svg('circle', { cx: from, cy: y, r: 5, class: 'fm-dot' }),
+        svg('text', from + 14 + t.actions[s.action].length * 6.6 > db - 34 ? { x: from - 8, y: y - 7, 'text-anchor': 'end', class: 's b fm-label' } : { x: from + 10, y: y - 7, class: 's b fm-label' }, t.actions[s.action]));
+      if (s.action !== 'reserve') marks.push(svg('path', { d: `M${db} ${y + 17}H${from + 9}`, class: 'fm-back' }), svg('path', { d: `M${from + 9} ${y + 12}L${from + 1} ${y + 17}L${from + 9} ${y + 22}Z`, class: 'fm-tip back' }),
+        svg('text', { x: from + 14, y: y + 13, class: `s fm-label${denied(s) ? ' no' : ''}` }, denied(s) ? t.answer.taken : t.answer.free));
+      const names = s.state.owners.map((o) => NAMES[o]!);
+      if (names.length && s.action !== 'check') names.forEach((n, k) => marks.push(svg('rect', { x: db - 32, y: y - 10 + k * 20, width: 64, height: 20, class: `fm-own${bad ? ' bad' : ''}` }), svg('text', { x: db, y: y + 4 + k * 20, 'text-anchor': 'middle', class: 's fm-own-t' }, n)));
+    });
+    return marks;
+  });
+  const cells = plot(() => counter.textContent ?? '', (w) => Math.max(1, Math.ceil(Math.max(explored.total, 1) / Math.floor(w / 18))) * 18, (w) => {
+    const cols = Math.floor(w / 18);
+    return Array.from({ length: explored.total }, (_, i) => svg('rect', { x: (i % cols) * 18, y: Math.floor(i / cols) * 18, width: 15, height: 15, class: i >= explored.n ? 'fm-s0' : explored.bad && i === explored.total - 1 ? 'fm-bad' : 'fm-s1' }));
+  });
+
+  const people = segmented(t.people, ['2', '3', '4'].map((x) => ({ value: x, label: x })), '2', (v) => { S.people = Number(v); render(); });
+  people.classList.add('inline');
+  root.append(h('div', { class: 'sim' }, bench([
+    segmented(t.design, [{ value: 'two', label: t.twoSteps }, { value: 'atomic', label: t.atomic }], 'two', (v) => { S.atomic = v === 'atomic'; render(); }),
+    people, runBtn,
+  ], stage(t.states, cells.el, counter, key(keyItem('fm-k', t.state), keyItem('k-bad', t.bug))), out,
+  stage(label.paths, sequence.el, moves)),
+  h('details', { class: 'disclose' }, h('summary', {}, t.spec), h('div', { class: 'body' }, spec)),
   ));
 
-  function render() { S.run++; runBtn.disabled = false; out.replaceChildren(); markOutcome(root, null); counter.textContent = ''; spec.textContent = (S.atomic ? adoptFixed : adopt).trim(); }
+  /** The reader walks through the same model: every button is one possible next step. */
+  function branches(focus = false) {
+    const state = path.at(-1)?.state ?? init(S);
+    const broken = !onlyOneOwner(state), choices = broken ? [] : next(state, S);
+    moves.replaceChildren(
+      h('p', { role: 'status', class: broken ? 'bad' : '' }, `${t.owner}: ${state.owners.map((o) => NAMES[o]).join(' + ') || t.none} ${broken ? '✗' : choices.length ? '' : '✓'}`),
+      ...choices.map((s) => h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { path.push(s); branches(true); } }, describe(s))),
+      h('button', { type: 'button', class: 'btn ghost sm fm-undo', disabled: !path.length, onclick: () => { path.pop(); branches(true); } }, label.undo));
+    sequence.redraw();
+    if (focus) moves.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+  }
 
-  function lane(trace: Step[]) {
-    const people = NAMES.slice(0, S.people);
-    const table = h('table', { class: 'sim-table' });
-    table.append(h('thead', {}, h('tr', {}, h('th', {}, t.step), ...people.map((n) => h('th', {}, n)), h('th', {}, t.owner))));
-    const body = h('tbody');
-    body.append(h('tr', {}, h('td', {}, t.init), ...people.map(() => h('td', { class: 'muted' }, '·')), h('td', {}, t.none)));
-    trace.forEach((s, i) => {
-      const owners = s.state.owners.map((o) => NAMES[o]).join(', ') || t.none;
-      body.append(h('tr', { class: i === trace.length - 1 ? 'cur' : '' }, h('td', {}, String(i + 1)), ...people.map((_, p) => h('td', {}, p === s.actor ? h('strong', {}, t.actions[s.action]) : '')), h('td', { style: s.state.owners.length > 1 ? 'color:var(--bad);font-weight:700' : '' }, owners)));
-    });
-    table.append(body);
-    return table;
+  function render() {
+    S.run++; runBtn.disabled = false; out.replaceChildren(); markOutcome(root, null); counter.textContent = t.notRun; path = [];
+    explored = { n: 0, total: 0, bad: false }; cells.redraw(); branches();
+    spec.textContent = (S.atomic ? adoptFixed : adopt).trim();
   }
 
   async function run() {
@@ -68,35 +97,22 @@ function mountModelCheck(root: HTMLElement, lang: Lang) {
     runBtn.disabled = true;
     out.replaceChildren();
     const r = modelCheck({ people: S.people, atomic: S.atomic });
+    explored = { n: 0, total: r.order.length, bad: Boolean(r.violation) };
     if (!reducedMotion()) {
       for (let i = 1; i <= r.order.length; i += Math.max(1, Math.floor(r.order.length / 25))) {
         if (id !== S.run) return;
+        explored.n = i; cells.redraw();
         counter.textContent = t.explored(i, i);
         await sleep(30);
       }
     }
     if (id !== S.run) return;
+    explored.n = r.order.length; cells.redraw();
     counter.textContent = t.explored(r.distinct, r.generated);
     markOutcome(root, r.violation ? 'violation' : 'holds');
-    if (r.violation) out.replaceChildren(h('div', { class: 'sim-callout bad' }, h('p', {}, h('strong', {}, t.bad))), lane(r.violation.trace), h('p', { class: 'sim-hint' }, t.lesson(S.people)));
-    else out.replaceChildren(h('div', { class: 'sim-callout ok' }, t.ok(r.distinct)));
-    const label = simulationCopy[lang];
-    const tree = h('div', { class: 'sim-card sim-trace' });
-    const path: Step[] = r.violation?.trace.slice(0, 1) ?? [];
-    function branches() {
-      const state = path.at(-1)?.state ?? init(S);
-      const describe = (s: Step) => NAMES[s.actor] + ' · ' +
-        (s.state.pc[s.actor] === 'done' && !s.state.owners.includes(s.actor) ? label.busy : t.actions[s.action]);
-      const choices = onlyOneOwner(state) ? next(state, S) : [];
-      tree.replaceChildren(h('strong', {}, label.paths),
-        ...path.map((s, i) => h('div', { class: 'branch', style: `margin-inline-start:${i * 0.6}rem` }, describe(s))),
-        h('div', { role: 'status' }, `${t.owner}: ${state.owners.map(o => NAMES[o]).join(', ') || t.none} ${!onlyOneOwner(state) ? '✗' : choices.length ? '' : '✓'}`),
-        h('div', { class: 'sim-row' }, ...choices.map(s => h('button', { type:'button', class:'btn ghost sm', onclick: () => { path.push(s); branches(); } }, describe(s)))),
-        h('button', { type:'button', class:'btn ghost sm', disabled: !path.length, onclick: () => { path.pop(); branches(); } }, label.undo));
-      if (tree.isConnected) tree.querySelector('button')?.focus({ preventScroll: true });
-    }
+    out.replaceChildren(h('div', { class: `sim-callout ${r.violation ? 'bad' : 'ok'}` }, r.violation ? t.bad : t.ok(r.distinct)));
+    path = r.violation?.trace.slice() ?? [];
     branches();
-    out.append(tree);
     runBtn.disabled = false;
   }
   render();

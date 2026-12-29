@@ -1,4 +1,4 @@
-.scope { --vz-max: 480px; }
+.scope { --vz-max: 580px; }
 .scope-svg { font-family: var(--font-body); }
 .scope-svg text { font-size: 14px; fill: var(--ink); }
 .scope-svg .rail { stroke: var(--rule); stroke-width: 2; }

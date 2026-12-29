@@ -1,23 +1,22 @@
-import { illustrations } from '../../data/simulation-copy';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, segmented, roleTag, resultPanel, type Lang, type ResultView } from './kit';
+import { bench, h, key, keyItem, segmented, roleTag, resultPanel, stage, type Lang, type ResultView } from './kit';
+import './flags.css';
 import { USERS, flagOn, flagsOutcome, flagsReport, type Target, type FlagsOutcome } from '../engine/flags';
 
 type FV = FlagsOutcome['values'];
 const T = {
   en: {
-    intro: 'v2 is already deployed dark behind a feature flag. Enable it for staff, beta, or a share of traffic — then hit the kill switch when an incident strikes.',
-    target: 'Flag "reservation-v2" is on for', off: 'nobody', staff: 'staff', beta: 'staff + beta', percent: 'staff + beta + percentage of others', pct: 'Percentage',
-    incident: 'Simulate an incident in v2', kill: 'Kill switch: turn the flag off', staffL: 'staff', betaL: 'beta', allL: 'everyone else',
-    legend: ['v1 (old flow)', 'v2 (new flow)', 'v2 failing'], deployed: 'Deploys so far: 1 (v2 shipped dark). Flag changes are not deploys.',
-    stable: 'Same user, same answer: the flag hashes the user id, so a person does not flip between v1 and v2 on every request.',
+    target: 'The flag is on for', off: 'nobody', staff: 'staff', beta: 'staff + beta', percent: 'staff + beta + percentage of others', pct: 'Percentage of the others',
+    incident: 'Simulate an incident in v2', kill: 'Kill switch: turn the flag off',
+    zones: { staff: 'Staff', beta: 'Beta', all: 'Everyone else' }, legend: ['v1 (old flow)', 'v2 (new flow)', 'v2 failing'],
+    title: '100 users, one deploy', deploys: 'Deploys', onV2: 'users on v2',
+    stable: 'Each user has a fixed number from 0 to 99, a hash of the user id. The flag is on when the number is below the percentage, so nobody flips between v1 and v2.',
   },
   de: {
-    intro: EXERCISE_DE.flags.intro,
-    target: 'Flag „reservation-v2“ ist an für', off: 'niemanden', staff: 'Mitarbeitende', beta: 'Mitarbeitende + Beta', percent: 'Mitarbeitende + Beta + Anteil der übrigen Nutzer', pct: 'Prozentsatz',
-    incident: 'Vorfall in v2 simulieren', kill: 'Notschalter: Flag ausschalten', staffL: 'Mitarbeitende', betaL: 'Beta', allL: 'alle anderen',
-    legend: ['v1 (alter Ablauf)', 'v2 (neuer Ablauf)', 'v2 scheitert'], deployed: 'Bisherige Deploys: 1 (v2 ausgeschaltet ausgeliefert). Flag-Änderungen sind keine Deploys.',
-    stable: 'Gleicher Nutzer, gleiche Antwort: Das Flag hasht die Nutzer-ID, damit niemand bei jeder Anfrage zwischen v1 und v2 wechselt.',
+    target: 'Das Flag ist an für', off: 'niemanden', staff: 'Mitarbeitende', beta: 'Mitarbeitende + Beta', percent: 'Mitarbeitende + Beta + Anteil der übrigen Nutzer', pct: 'Anteil der übrigen Nutzer',
+    incident: 'Vorfall in v2 simulieren', kill: 'Notschalter: Flag ausschalten',
+    zones: { staff: 'Mitarbeitende', beta: 'Beta', all: 'Alle anderen' }, legend: ['v1 (alter Ablauf)', 'v2 (neuer Ablauf)', 'v2 scheitert'],
+    title: '100 Nutzer, ein Deploy', deploys: 'Deploys', onV2: 'Nutzer auf v2',
+    stable: 'Jeder Nutzer hat eine feste Zahl von 0 bis 99, einen Hash der Nutzer-ID. Das Flag ist an, wenn die Zahl unter dem Prozentsatz liegt. So wechselt niemand zwischen v1 und v2.',
   },
 };
 
@@ -86,46 +85,39 @@ export function flagsView(o: FlagsOutcome, lang: Lang): ResultView {
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
   const S = { target: 'off' as Target, pct: 10, incident: false, killedFrom: null as null | { target: Target; pct: number } };
-  const selection = h('select', { onchange: () => render() }, ...USERS.map(u => h('option', {value:u.id}, '#'+(u.id+1))));
-  selection.value = '20';
-  const assignment = h('span', { 'aria-live':'polite' });
-  const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(20,1fr);gap:4px;max-width:520px' });
-  const pctInput = h('input', { type: 'range', min: 0, max: 100, step: 5, value: S.pct, 'aria-label': t.pct, oninput: (e: Event) => { S.pct = Number((e.target as HTMLInputElement).value); pctLabel.textContent = `${S.pct}%`; S.killedFrom = null; render(); } });
-  const pctLabel = h('span', {}, `${S.pct}%`);
-  const pctRow = h('label', { class: 'inline', hidden: true }, t.pct, pctInput, pctLabel);
+  const pctLabel = h('b', {}, `${S.pct} %`);
+  const pctInput = h('input', { type: 'range', min: 0, max: 100, step: 5, value: S.pct, 'aria-label': t.pct, oninput: (e: Event) => { S.pct = Number((e.target as HTMLInputElement).value); pctLabel.textContent = `${S.pct} %`; S.killedFrom = null; render(); } });
+  const pctRow = h('label', { class: 'fl-pct', hidden: true }, h('span', {}, `${t.pct}: `, pctLabel), pctInput);
   const panel = resultPanel(lang);
   const seg = h('div');
-  const killBtn = h('button', { class: 'btn', type: 'button', style: 'background:var(--bad);border-color:var(--bad)', onclick: () => kill() }, `⏻ ${t.kill}`);
-
+  const killBtn = h('button', { class: 'btn', type: 'button', style: 'background:var(--bad);border-color:var(--bad);color:var(--card)', onclick: () => kill() }, t.kill);
   const on = (u: (typeof USERS)[number]) => flagOn(u, S.target, S.pct);
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    h('div', { class: 'sim-row' }, seg),
-    pctRow,
-    h('div', { class: 'sim-row' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.incident = true; S.killedFrom = null; render(); } }, `⚡ ${t.incident} `, roleTag('bug', lang)), killBtn),
-    h('div', { class: 'sim-card' },
-      h('div', { class: 'sim-row small muted', style: 'margin-bottom:8px' },
-        ...[['var(--ink-3)', t.legend[0]], ['var(--l-verification)', t.legend[1]], ['var(--bad)', t.legend[2]]].map(([c, l]) => h('span', { class: 'inline' }, h('i', { style: `display:inline-block;width:12px;height:12px;border-radius:3px;background:${c}` }), l))),
-      grid,
-      h('div', { class:'sim-row' }, h('label', {}, illustrations[lang].inspect, ' ', selection), assignment),
-      h('p', { class: 'small muted', style: 'margin:8px 0 0' }, `■ 1–5: ${t.staffL} · 6–20: ${t.betaL} · 21–100: ${t.allL}`)),
-    panel.el,
-    h('p', { class: 'small muted', style: 'margin:0' }, t.deployed, ' ', t.stable),
-  ));
+  // the users of a zone stand in the order of their number, so the percentage fills the zone from the start
+  const tiles = new Map(USERS.map((u) => [u, h('i', {}, String(u.bucket))]));
+  const zones = (['staff', 'beta', 'all'] as const).map((seg) => {
+    const users = USERS.filter((u) => u.seg === seg).sort((a, b) => a.bucket - b.bucket);
+    const count = h('span');
+    const el = h('section', { class: `fl-zone ${seg}` }, h('p', {}, h('b', {}, t.zones[seg]), ' ', count), h('div', { class: 'fl-users', 'aria-hidden': 'true' }, ...users.map((u) => tiles.get(u)!)));
+    return { users, count, el };
+  });
+  const total = h('b'), totals = h('p', { class: 'fl-total', 'aria-live': 'polite' }, total, ` ${t.onV2}`, h('span', {}, `${t.deploys}: `, h('b', {}, '1')));
+
+  root.append(h('div', { class: 'sim' }, bench([
+    seg, pctRow,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.incident = true; S.killedFrom = null; render(); } }, `${t.incident} `, roleTag('bug', lang)), killBtn,
+  ], stage(t.title, totals, h('div', { class: 'fl-zones' }, ...zones.map((z) => z.el)),
+    key(keyItem('fl-k1', t.legend[0]!), keyItem('fl-k2', t.legend[1]!), keyItem('k-bad', t.legend[2]!)), h('p', { class: 'small muted fl-note' }, t.stable)),
+  panel.el)));
 
   function renderSeg() {
-    seg.replaceChildren(segmented(t.target, (['off', 'staff', 'beta', 'percent'] as Target[]).map((v) => ({ value: v, label: t[v] })), S.target, (v) => { S.target = v; pctRow.hidden = v !== 'percent'; S.killedFrom = null; render(); }));
+    seg.replaceChildren(segmented(t.target, (['off', 'staff', 'beta', 'percent'] as Target[]).map((v) => ({ value: v, label: t[v] as string })), S.target, (v) => { S.target = v; pctRow.hidden = v !== 'percent'; S.killedFrom = null; render(); }));
   }
 
   function render() {
-    const user = USERS[Number(selection.value)]!;
-    assignment.textContent = `${user.seg} · Bucket ${user.bucket} → ${on(user) ? 'v2' : 'v1'}`;
-    grid.replaceChildren(...USERS.map((u) => {
-      const v2 = on(u);
-      const c = v2 ? (S.incident ? 'var(--bad)' : 'var(--l-verification)') : 'var(--ink-3)';
-      return h('span', { title: `#${u.id + 1} ${u.seg}: ${v2 ? 'v2' : 'v1'}`, style: `box-shadow:${u === user ? '0 0 0 2px var(--ink)' : 'none'};aspect-ratio:1;border-radius:3px;background:${c};opacity:${u.seg === 'all' ? 0.85 : 1};outline:${u.seg !== 'all' ? '1.5px solid var(--ink)' : 'none'}` });
-    }));
+    for (const [u, el] of tiles) el.className = on(u) ? (S.incident ? 'bad' : 'v2') : '';
+    for (const z of zones) z.count.textContent = `${z.users.filter(on).length} / ${z.users.length} v2`;
+    total.textContent = String(USERS.filter(on).length);
     const o = flagsOutcome(S);
     if (o) panel.show(flagsView(o, lang)); else panel.clear();
   }

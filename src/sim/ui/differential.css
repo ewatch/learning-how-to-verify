@@ -1,0 +1,13 @@
+.df-lane { fill: var(--card); }
+.df-same { fill: var(--rule-strong); }
+.df-intended { fill: var(--l-static); } .df-intended.block { fill: var(--bad); }
+.df-unexpected { fill: var(--bad); }
+.df-cur { fill: none; stroke: var(--ink); stroke-width: 3; }
+.df-k { --k: var(--l-static); }
+.df-math { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px 16px; align-items: center; }
+.df-side { display: grid; gap: 4px; padding: 10px 12px; background: var(--card); border: 1px solid var(--rule); }
+.df-side code { background: none; padding: 0; overflow-wrap: anywhere; }
+.df-side b { font: 800 var(--fs-lg)/1.1 var(--font-display); }
+.df-delta { font: 800 var(--fs-lg)/1 var(--font-display); white-space: nowrap; }
+.df-delta.bad { color: var(--bad); }
+@media (max-width: 560px) { .df-math { grid-template-columns: minmax(0, 1fr); } }

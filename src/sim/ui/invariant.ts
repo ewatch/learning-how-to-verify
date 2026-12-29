@@ -1,25 +1,24 @@
 import { simulationCopy } from '../../data/simulation-copy';
 import { stepper } from './trace';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, highlight, rich, pill, sleep, reducedMotion, type Lang } from './kit';
+import { bench, h, highlight, plot, stage, svg, rich, pill, sleep, reducedMotion, type Lang } from './kit';
 import { loopFrames, OBLIGATIONS, VARIANTS, checkState, linesFor, spaceFor, states, type Arr, type Failure, type FailureCode, type ObligationKey, type State, type Variant } from '../engine/invariant';
 
 const KWS = new Set(['method', 'returns', 'requires', 'ensures', 'invariant', 'decreases', 'var', 'while', 'if', 'forall', 'exists', 'array', 'int']);
 const T = {
   en: {
-    intro: 'Verifiers like Dafny require a loop invariant that holds before and after each iteration, creating four proof obligations. After the loop, Dafny knows only the invariant. This demo checks small arrays; Dafny proves all arrays symbolically.',
-    pick: 'Variant (changed lines are wavy-underlined)', verify: '▶ Verify', checks: (n: string) => `checks every obligation over up to ${n} states`,
+    title: 'One run of the loop', code: 'The method in Dafny', duties: 'What Dafny must prove',
+    pick: 'Variant', verify: 'Verify', checks: (n: string) => `checks every obligation over up to ${n} states`,
     open: 'open', running: 'checking …', proven: simulationCopy.en.passed, failed: '✗ failed', relevant: 'relevant states', allOk: 'all ✓', cex: 'Counterexample:',
     removed: '(line with `invariant forall …` removed)', term: 'Dafny-style output',
-    note: 'Honest note: this is a finite check (arrays of length 1–4 with values −2…2). Dafny does not test; it proves the obligations for all arrays.',
+    note: 'This is a finite check (arrays of length 1–4 with values −2…2). Dafny does not test; it proves the obligations for all arrays.',
     errors: (n: number) => `${n} error${n === 1 ? '' : 's'}`,
   },
   de: {
-    intro: EXERCISE_DE.invariant.intro,
-    pick: 'Variante (geänderte Zeilen sind wellig unterstrichen)', verify: '▶ Verifizieren', checks: (n: string) => `prüft jede Verpflichtung für bis zu ${n} Zustände`,
+    title: 'Ein Lauf der Schleife', code: 'Die Methode in Dafny', duties: 'Was Dafny beweisen muss',
+    pick: 'Variante', verify: 'Verifizieren', checks: (n: string) => `prüft jede Verpflichtung für bis zu ${n} Zustände`,
     open: 'offen', running: 'prüft …', proven: simulationCopy.de.passed, failed: '✗ fehlgeschlagen', relevant: 'relevante Zustände', allOk: 'alle ✓', cex: 'Gegenbeispiel:',
     removed: '(Zeile mit `invariant forall …` entfernt)', term: 'Ausgabe im Dafny-Stil',
-    note: EXERCISE_DE.invariant.note,
+    note: 'Die Übung prüft Arrays der Länge 1 bis 4 mit Werten von −2 bis 2. Dafny testet nicht, es beweist die Verpflichtungen für alle Arrays.',
     errors: (n: number) => `${n} error${n === 1 ? '' : 's'}`,
   },
 };
@@ -57,22 +56,27 @@ export function mount(root: HTMLElement, lang: Lang) {
   const obls = h('div', { class: 'sim-obls' });
   const term = h('pre', { class: 'sim-log', 'aria-label': t.term, tabindex: 0 });
   const runBtn = h('button', { class: 'btn', type: 'button', onclick: () => run() }, t.verify);
-  const chips = h('div', { class: 'sim-row', role: 'group', 'aria-label': t.pick });
-  VARIANTS.forEach((v, k) => chips.append(h('button', { class: 'btn ghost sm', type: 'button', 'aria-pressed': k === 0, onclick: (ev: Event) => {
+  const chips = h('div', { class: 'sim-choices', role: 'group', 'aria-label': t.pick });
+  VARIANTS.forEach((v, k) => chips.append(h('button', { class: 'btn ghost sm', type: 'button', 'aria-pressed': String(k === 0), onclick: (ev: Event) => {
     S.v = v;
     chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === ev.currentTarget)));
     render();
   } }, v.name[lang])));
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    chips, example,
-    h('div', { class: 'sim-cols' },
-      h('div', {}, code, desc),
-      h('div', {}, h('div', { class: 'sim-row' }, runBtn, h('span', { class: 'sim-hint' }, t.checks(states().length.toLocaleString(lang)))), obls)),
-    h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.term), term),
-    h('p', { class: 'sim-hint' }, t.note),
-  ));
+  let frame: ReturnType<typeof loopFrames>[number] | undefined;
+  const bars = plot(() => (frame ? `${fmtA(frame.a)}, i = ${frame.i}, m = ${frame.m}` : ''), 150, (w) => {
+    if (!frame) return [];
+    const { a, i, m } = frame, cw = Math.min(110, (w - 70) / a.length), y = (v: number) => 74 - v * 26;
+    return [
+      ...a.flatMap((v, k) => [svg('rect', { x: k * cw + 3, y: Math.min(y(v), y(0)), width: cw - 6, height: Math.max(3, Math.abs(v) * 26), class: `iv-bar${k < i ? ' seen' : k === i ? ' cur' : ''}` }), svg('text', { x: k * cw + cw / 2, y: 146, 'text-anchor': 'middle', class: k === i ? 'b' : 's' }, k === i ? `i → ${v}` : String(v))]),
+      svg('line', { x1: 0, x2: a.length * cw, y1: y(0), y2: y(0), class: 'axis' }),
+      svg('line', { x1: 0, x2: a.length * cw + 8, y1: y(m), y2: y(m), class: 'iv-m' }), svg('text', { x: a.length * cw + 12, y: y(m) + 5, class: 'iv-m-t' }, `m = ${m}`),
+    ];
+  });
+  root.append(h('div', { class: 'sim' }, bench([
+    h('p', { class: 'sim-stage-title' }, t.pick), chips, desc, runBtn, h('span', { class: 'sim-hint' }, t.checks(states().length.toLocaleString(lang))),
+  ], stage(t.code, code), stage(t.title, bars.el, example), stage(t.duties, obls),
+  h('details', { class: 'disclose' }, h('summary', {}, t.term), h('div', { class: 'body' }, term)), h('p', { class: 'small muted', style: 'margin:0' }, t.note))));
 
   function listing(v: Variant, hl: number[] = []) {
     const wrap = h('div', { class: 'sim-code', role: 'region', 'aria-label': 'Dafny', tabindex: 0 });
@@ -84,18 +88,14 @@ export function mount(root: HTMLElement, lang: Lang) {
     runBtn.disabled = false;
     code.replaceChildren(listing(S.v));
     const frames = loopFrames(S.v);
-    example.replaceChildren(stepper(lang, label.loop, frames.length, k => {
+    example.replaceChildren(stepper(lang, '', frames.length, (k) => {
       const f = frames[k]!;
-      const mark = (value: boolean) => value ? '✓ ' : '✗ ';
-      return h('div', {}, h('code', {}, `i = ${f.i} · m = ${f.m}`),
-        h('div', { class: 'trace-strip' }, ...f.a.map((x, i) => h('span', {
-          class: i < f.i ? 'seen' : i === f.i ? 'cursor' : '',
-        }, i < f.i ? '✓ ' : i === f.i ? 'i → ' : '', String(x)))),
-        h('div', { class: 'small' }, `${label.seen}: ${f.i} · ${label.remaining}: ${f.a.length - f.i}`),
-        h('div', {}, f.upper === undefined ? label.missing : mark(f.upper) + label.upper),
-        h('div', {}, mark(f.member) + label.member),
-        f.stalled && h('strong', {}, label.stuck),
-        !f.running && h('strong', {}, label.exit + ' ' + mark(f.maximum)));
+      frame = f;
+      bars.redraw();
+      const fact = (value: boolean, text: string) => h('p', {}, h('b', { style: `color:var(--${value ? 'ok' : 'bad'})` }, value ? '✓ ' : '✗ '), text);
+      return h('div', { class: 'iv-facts' },
+        f.upper === undefined ? h('p', {}, label.missing) : fact(f.upper, label.upper), fact(f.member, label.member),
+        f.stalled ? h('p', {}, h('b', {}, label.stuck)) : null, f.running ? null : fact(f.maximum, label.exit));
     }));
     desc.replaceChildren(...rich(S.v.id === 'correct' ? label.sample : S.v.desc[lang]), ...(S.v.removedInvariant ? [' ', ...rich(t.removed)] : []));
     obls.replaceChildren(...OBLIGATIONS.map((o) => h('div', { class: 'sim-card', 'data-k': o.key },

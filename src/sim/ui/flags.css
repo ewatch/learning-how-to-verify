@@ -1,0 +1,15 @@
+.fl-pct { display: grid; gap: 4px; font-size: var(--fs-ui); } .fl-pct input { width: 100%; }
+.fl-total { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-ui); }
+.fl-total > b { font: 800 var(--fs-h2)/1 var(--font-display); font-variant-numeric: tabular-nums; min-width: 1.9ch; }
+.fl-total > span { margin-inline-start: auto; color: var(--ink-2); }
+.fl-zones { display: grid; grid-template-columns: 1fr 3fr; gap: 10px; }
+.fl-zone { border: 1px solid var(--rule-strong); background: var(--card); padding: 10px 12px; }
+.fl-zone.all { grid-column: 1 / -1; }
+.fl-zone p { margin: 0 0 8px; font-size: var(--fs-sm); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; } .fl-zone p span { color: var(--ink-2); }
+.fl-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 4px; }
+.fl-users i { font: 600 11px/26px var(--font-mono); font-style: normal; text-align: center; background: var(--paper-2); color: var(--ink-2); transition: background .2s; }
+.fl-users i.v2 { background: var(--l-verification); color: var(--card); }
+.fl-users i.bad { background: var(--bad); color: var(--card); }
+.fl-k1 { --k: var(--rule-strong); } .fl-k2 { --k: var(--l-verification); }
+.fl-note { margin: 0; max-width: 44rem; }
+@media (max-width: 560px) { .fl-zones { grid-template-columns: 1fr; } }

@@ -1,6 +1,6 @@
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeView, roleTag, resultPanel, reducedMotion, type Lang, type ResultView, type TagKind } from './kit';
-import { illustrations, simulationCopy } from '../../data/simulation-copy';
+import { bench, h, codeView, plot, stage, svg, roleTag, resultPanel, reducedMotion, type Lang, type ResultView, type TagKind } from './kit';
+import './fuzz.css';
+import { simulationCopy } from '../../data/simulation-copy';
 import { priceProgress, createFuzzer, step, BUDGET, fuzzOutcome, jazzerReport, PARSER_SOURCE, TOTAL_BRANCHES, type FuzzState, type FuzzOutcome } from '../engine/fuzz';
 
 type FV = FuzzOutcome['values'];
@@ -65,21 +65,21 @@ export function fuzzView(o: FuzzOutcome, lang: Lang): ResultView {
 
 const T = {
   en: {
-    intro: 'Two fuzzers mutate inputs for the petstore search parser (e.g. flat -category:fish price<50). The blind one guesses randomly; the coverage-guided one keeps every input that reaches new code. A crash hides deep inside.',
     start: 'Start both fuzzers', stop: 'Stop', reset: 'Reset', dict: 'Use a dictionary of keywords', blind: 'Blind', guided: 'Coverage-guided',
-    its: 'inputs tried', branches: 'branches covered', corpus: 'corpus size', newInputs: 'Inputs that found new code', crash: 'Crash found', minimal: 'minimised to', after: (n: number) => `after ${n.toLocaleString('en')} inputs`,
-    noCrash: 'No crash yet.', parser: 'Show the parser', chart: 'Branches covered over time',
-    lesson: 'The blind fuzzer almost never gets past "p", "pr", "pri"…: hitting "price<" by chance is like rolling the right 6 characters at once. The guided fuzzer keeps each small step that reached new code, so it walks in one character at a time.',
+    title: 'The crash is behind seven correct characters', its: 'inputs', branches: 'branches', last: 'last step forward', nothing: 'no step yet', kept: 'Inputs that found new code',
+    crash: 'Crash', minimal: 'smallest input', parser: 'Show the parser', chart: 'Branches covered over time', reached: 'reached',
   },
   de: {
-    intro: EXERCISE_DE.fuzz.intro,
     start: 'Beide Fuzzer starten', stop: 'Stopp', reset: 'Zurücksetzen', dict: 'Wörterbuch mit Schlüsselwörtern nutzen', blind: 'Blind', guided: 'Coverage-gelenkt',
-    its: 'Eingaben probiert', branches: 'Zweige abgedeckt', corpus: 'Korpusgröße', newInputs: 'Eingaben, die neuen Code fanden', crash: 'Absturz gefunden', minimal: 'minimiert zu', after: (n: number) => `nach ${n.toLocaleString('de')} Eingaben`,
-    noCrash: 'Noch kein Absturz.', parser: 'Parser zeigen', chart: 'Abgedeckte Zweige über die Zeit',
-    lesson: EXERCISE_DE.fuzz.lesson,
+    title: 'Der Absturz liegt hinter sieben richtigen Zeichen', its: 'Eingaben', branches: 'Zweige', last: 'letzter Fortschritt', nothing: 'noch kein Fortschritt', kept: 'Eingaben, die neuen Code fanden',
+    crash: 'Absturz', minimal: 'kleinste Eingabe', parser: 'Parser ansehen', chart: 'Abgedeckte Zweige über die Zeit', reached: 'erreicht',
   },
 };
 
+/** The way to the crash: every correct character opens the next branch of the parser. */
+const LADDER: { key: string; ids: string[] }[] = [
+  { key: 'p', ids: ['p0'] }, { key: 'r', ids: ['p1'] }, { key: 'i', ids: ['p2'] }, { key: 'c', ids: ['p3'] }, { key: 'e', ids: ['p4'] }, { key: '< >', ids: ['lt', 'gt'] }, { key: '%', ids: ['pct'] },
+];
 const MAX_IT = BUDGET;
 /** The guided fuzzer's climb to its crash takes about CLIMB_MS whatever the seed (its crash comes after
  *  2,000 to 100,000 inputs), so each new branch can be watched. Then the blind one fast-forwards to show it stays stuck. */
@@ -94,62 +94,55 @@ export function mount(root: HTMLElement, lang: Lang) {
   const startBtn = h('button', { class: 'btn', type: 'button' }, t.start);
   const resetBtn = h('button', { class: 'btn ghost', type: 'button' }, t.reset);
   const dict = h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e: Event) => { useDict = (e.target as HTMLInputElement).checked; reset(); } }), t.dict);
-  const chart = h('div');
-  const lesson = h('p', { class: 'sim-hint', hidden: true }, t.lesson);
   const panel = resultPanel(lang);
 
-  const fuzzerCard = (title: string, tag: TagKind) => {
-    const progress = h('div', { class:'sim-trace' });
-    const stats = h('div', { class: 'sim-row small' });
-    const crash = h('div', { class: 'small muted' }, t.noCrash);
-    const list = h('ul', { tabindex: 0, class: 'sim-log', style: 'max-height:160px' });
-    const el = h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, h('span', {}, title, ' ', roleTag(tag, lang))), stats, progress, crash, h('div', { class: 'small muted', style: 'margin-top:6px' }, t.newInputs), list);
-    return { el, stats, crash, list, progress };
+  const lane = (title: string, tag: TagKind) => {
+    const stats = h('span', { class: 'fz-stats' });
+    const steps = h('ol', { class: 'fz-ladder', 'aria-label': title });
+    const last = h('p', { class: 'fz-last' });
+    const list = h('ul', { tabindex: 0, class: 'sim-log', 'aria-label': `${t.kept}: ${title}` });
+    const el = h('section', { class: 'fz-lane' }, h('div', { class: 'fz-head' }, h('b', {}, title), roleTag(tag, lang), stats), steps, last);
+    return { el, stats, steps, last, list };
   };
-  const pb = fuzzerCard(t.blind, 'blind'), pg = fuzzerCard(t.guided, 'guided');
+  const pb = lane(t.blind, 'blind'), pg = lane(t.guided, 'guided');
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    h('details', { class: 'disclose' }, h('summary', {}, t.parser), h('div', { class: 'body' }, codeView(PARSER_SOURCE))),
-    h('div', { class: 'sim-row' }, startBtn, resetBtn, h('button', { type:'button', class:'btn ghost sm', onclick: () => { seed++; reset(); } }, simulationCopy[lang].new), dict),
-    h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.chart), chart),
-    h('div', { class: 'sim-cols' }, pb.el, pg.el),
-    // the verdict concludes the race: below it, so it never pushes the chart away while it is watched
-    panel.el,
-    lesson,
+  const chart = plot(() => `${t.chart}. ${t.blind}: ${A.seen.size}, ${t.guided}: ${B.seen.size} / ${TOTAL_BRANCHES}`, 150, (w, H) => {
+    const L = 26, R = 8, max = Math.max(4000, A.iterations, B.iterations);
+    const x = (it: number) => L + ((w - L - R) * it) / max, y = (c: number) => H - 22 - ((H - 38) * c) / TOTAL_BRANCHES;
+    const line = (s: FuzzState) => [...s.history, { it: s.iterations, cov: s.seen.size }].map((p, i) => `${i ? `H${x(p.it).toFixed(1)} V` : `M${x(p.it).toFixed(1)} `}${y(p.cov).toFixed(1)}`).join(' ');
+    const end = (s: FuzzState, name: string, cls: string, dy: number) => svg('text', { x: Math.min(x(s.iterations), w - R) - 4, y: y(s.seen.size) + dy, 'text-anchor': 'end', class: cls }, name);
+    return [
+      svg('line', { x1: L, x2: w - R, y1: y(TOTAL_BRANCHES), y2: y(TOTAL_BRANCHES), class: 'axis', 'stroke-dasharray': '3 3' }), svg('line', { x1: L, x2: w - R, y1: y(0), y2: y(0), class: 'axis' }),
+      svg('text', { x: L - 6, y: y(TOTAL_BRANCHES) + 4, 'text-anchor': 'end', class: 's' }, String(TOTAL_BRANCHES)), svg('text', { x: L - 6, y: y(0) + 4, 'text-anchor': 'end', class: 's' }, '0'),
+      svg('text', { x: w - R, y: H - 6, 'text-anchor': 'end', class: 's' }, `${max.toLocaleString(lang)} ${t.its}`),
+      svg('path', { d: line(A), class: 'fz-a' }), svg('path', { d: line(B), class: 'fz-b' }),
+      A.iterations ? end(A, t.blind, 's', 16) : null, B.iterations ? end(B, t.guided, 'b s', -8) : null,
+      B.crash ? svg('circle', { cx: x(B.crash.at), cy: y(B.seen.size), r: 6, class: 'fz-boom' }) : null,
+      A.crash ? svg('circle', { cx: x(A.crash.at), cy: y(A.seen.size), r: 6, class: 'fz-boom' }) : null,
+    ];
+  });
+
+  root.append(h('div', { class: 'sim' }, bench([
+    dict,
+    h('div', { class: 'sim-row' }, startBtn, resetBtn),
+    h('button', { type: 'button', class: 'btn ghost', onclick: () => { seed++; reset(); } }, simulationCopy[lang].new),
+  ],
+  stage(t.title, pb.el, pg.el), stage(t.chart, chart.el),
+  // the verdict concludes the race: below it, so it never pushes the drawing away while it is watched
+  panel.el),
+  h('details', { class: 'disclose' }, h('summary', {}, t.kept), h('div', { class: 'body sim-cols' }, h('div', {}, h('b', {}, t.blind), pb.list), h('div', {}, h('b', {}, t.guided), pg.list))),
+  h('details', { class: 'disclose' }, h('summary', {}, t.parser), h('div', { class: 'body' }, codeView(PARSER_SOURCE))),
   ));
+  const drawChart = () => chart.redraw();
 
-  function drawChart() {
-    const W = 600, H = 150, P = 28;
-    const x = (it: number) => P + ((W - P - 6) * it) / MAX_IT;
-    const y = (c: number) => H - 18 - ((H - 30) * c) / TOTAL_BRANCHES;
-    const line = (s: FuzzState) => s.history.map((p, i) => `${i ? 'L' : 'M'}${x(p.it).toFixed(1)} ${y(p.cov).toFixed(1)}`).join(' ');
-    const mark = (s: FuzzState, c: string) => s.crash ? `<circle cx="${x(s.crash.at)}" cy="${y(s.seen.size)}" r="5" fill="${c}"/><text x="${x(s.crash.at) + 8}" y="${y(s.seen.size) + 4}">💥</text>` : '';
-    chart.innerHTML = `<svg class="sim-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t.chart}">
-      <line x1="${P}" y1="${y(TOTAL_BRANCHES)}" x2="${W - 6}" y2="${y(TOTAL_BRANCHES)}" stroke="var(--rule)" stroke-dasharray="3 3"/>
-      <text x="2" y="${y(TOTAL_BRANCHES) + 4}">${TOTAL_BRANCHES}</text><text x="8" y="${y(0) + 4}">0</text>
-      <text x="${W - 6}" y="${H - 2}" text-anchor="end">${MAX_IT.toLocaleString(lang)}</text>
-      <path d="${line(A)}" fill="none" stroke="var(--ink-3)" stroke-width="2"/>
-      <path d="${line(B)}" fill="none" stroke="var(--l-static)" stroke-width="2.5"/>
-      ${mark(A, 'var(--ink-3)')}${mark(B, 'var(--bad)')}
-      <text x="${W - 10}" y="${y(A.seen.size) + 14}" text-anchor="end">${t.blind}</text>
-      <text x="${W - 10}" y="${y(B.seen.size) - 6}" text-anchor="end" style="fill:var(--l-static)">${t.guided}</text>
-    </svg>`;
-  }
-
-  function renderPanel(p: ReturnType<typeof fuzzerCard>, s: FuzzState) {
-    p.stats.replaceChildren(
-      h('span', {}, h('b', {}, s.iterations.toLocaleString(lang)), ` ${t.its}`), ' · ',
-      h('span', {}, h('b', {}, String(s.seen.size)), `/${TOTAL_BRANCHES} ${t.branches}`), ' · ',
-      h('span', {}, h('b', {}, String(s.corpus.length)), ` ${t.corpus}`));
-    if (s.crash) {
-      p.crash.className = 'sim-callout bad';
-      p.crash.replaceChildren(h('p', {}, h('strong', {}, `💥 ${t.crash} `), t.after(s.crash.at)), h('p', {}, h('code', {}, JSON.stringify(s.crash.input)), ` → ${t.minimal} `, h('code', {}, JSON.stringify(s.crash.minimal))), h('p', { class: 'small' }, s.crash.error));
-    }
-    const branches = priceProgress(s.crash ? [...s.corpus, s.crash.input] : s.corpus);
-    const symbols: Record<string,string> = { p0:'p', p1:'r', p2:'i', p3:'c', p4:'e', lt:'<', gt:'>', pct:'%' };
-    p.progress.replaceChildren(...(branches.length ? [h('strong', {}, illustrations[lang].price),
-      ...branches.map(b => h('div', { class:'branch small' }, h('code', {}, JSON.stringify(b.input)), ' → ', h('strong', {}, b.added.map(id => symbols[id]).join(' '))))] : []));
+  function renderPanel(p: ReturnType<typeof lane>, s: FuzzState) {
+    p.stats.replaceChildren(h('b', {}, s.iterations.toLocaleString(lang)), ` ${t.its}, `, h('b', {}, `${s.seen.size}/${TOTAL_BRANCHES}`), ` ${t.branches}`);
+    const progress = priceProgress(s.crash ? [...s.corpus, s.crash.input] : s.corpus);
+    const got = new Set(progress.flatMap((b) => b.added));
+    p.steps.replaceChildren(
+      ...LADDER.map(({ key, ids }) => { const on = ids.some((id) => got.has(id)); return h('li', { class: on ? 'on' : '' }, h('code', {}, key), on ? h('span', { class: 'visually-hidden' }, t.reached) : null); }),
+      h('li', { class: `boom${s.crash ? ' on' : ''}` }, t.crash));
+    p.last.replaceChildren(...(s.crash ? [`${t.minimal}: `, h('code', {}, JSON.stringify(s.crash.minimal))] : progress.length ? [`${t.last}: `, h('code', {}, JSON.stringify(progress.at(-1)!.input))] : [t.nothing]));
     p.list.replaceChildren(...s.corpus.slice(-12).map((c) => h('li', { class: 'new' }, JSON.stringify(c))));
   }
 
@@ -157,9 +150,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     running = false; startBtn.textContent = t.start;
 
     A = createFuzzer('blind', seed, useDict); B = createFuzzer('guided', seed, useDict);
-    pb.crash.className = 'small muted'; pb.crash.textContent = t.noCrash;
-    pg.crash.className = 'small muted'; pg.crash.textContent = t.noCrash;
-    lesson.hidden = true; panel.clear();
+    panel.clear();
     renderPanel(pb, A); renderPanel(pg, B); drawChart();
   }
 
@@ -170,7 +161,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     if (!B.crash && B.iterations < MAX_IT) step(B, Math.min(n, MAX_IT - B.iterations));
     return (A.crash || A.iterations >= blindLimit()) && (B.crash || B.iterations >= MAX_IT);
   };
-  const finish = () => { running = false; startBtn.textContent = t.start; lesson.hidden = false; panel.show(fuzzView(fuzzOutcome(A, B), lang)); };
+  const finish = () => { running = false; startBtn.textContent = t.start; panel.show(fuzzView(fuzzOutcome(A, B), lang)); };
 
   let last = 0, rate = MIN_RATE;
   function tick(now: number) {

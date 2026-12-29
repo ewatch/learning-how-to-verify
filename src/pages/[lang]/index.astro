@@ -23,17 +23,20 @@ const sims = new Set(PRACTICES.map((p) => p.sim).filter(Boolean)).size;
   <div class="wrap">
     <section class="hero">
       <h1>{HOME.headline[lang]}</h1>
-      <p class="lede">{HOME.lead[lang]}</p>
-      <div class="cta">
-        <a class="btn primary" href={href(lang, 'start/tour/')}>{HOME.start[lang](steps)} <span aria-hidden="true">→</span></a>
-        <a class="secondary" href="#funnel">{HOME.overview[lang]} <span aria-hidden="true">↓</span></a>
+      <div>
+        <p class="lede">{HOME.lead[lang]}</p>
+        <div class="cta">
+          <a class="btn primary" href={href(lang, 'start/tour/')}>{HOME.start[lang](steps)}</a>
+          <span class="facts">{HOME.facts[lang](n, sims)}</span>
+        </div>
       </div>
-      <p class="facts">{HOME.facts[lang](n, sims)}</p>
     </section>
 
     <section id="funnel" class="map" aria-labelledby="funnel-title">
-      <h2 id="funnel-title">{HOME.funnelTitle[lang]}</h2>
-      <p class="intro">{HOME.funnelIntro[lang]}</p>
+      <div class="map-head">
+        <h2 id="funnel-title">{HOME.funnelTitle[lang]}</h2>
+        <p class="intro">{HOME.funnelIntro[lang]}</p>
+      </div>
       <Funnel lang={lang} />
     </section>
 
@@ -63,34 +66,34 @@ const sims = new Set(PRACTICES.map((p) => p.sim).filter(Boolean)).size;
 </Base>
 
 <style>
-  /* rhythm: 4.5rem between sections, 0.75–1.5rem inside them */
-  .hero { padding: 1.5rem 0 2.75rem; max-width: 46rem; }
-  .hero h1 { margin-bottom: 1.25rem; }
-  .hero .lede { max-width: 40rem; margin-bottom: 0; }
-  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 2rem; }
-  .btn.primary { font-size: var(--fs-body); font-weight: 700; padding: 12px 20px; }
-  .secondary { color: var(--ink-2); }
-  .secondary:hover { color: var(--ink); }
-  .facts { margin: 1.25rem 0 0; font-size: var(--fs-sm); color: var(--ink-3); }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 64px); align-items: end; padding: 0 0 40px; }
+  .hero h1 { margin: 0; }
+  .hero .lede { margin-bottom: 0; }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; }
+  .btn.primary { font-size: var(--fs-body); padding: 13px 22px; }
+  .facts { font-size: var(--fs-sm); color: var(--ink-2); }
+  @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); padding-bottom: 28px; } }
 
-  .map { padding-top: 2.5rem; border-top: 1px solid var(--rule); scroll-margin-top: 4.5rem; }
-  .map > h2 { margin-bottom: 0.5rem; }
-  .intro { color: var(--ink-2); max-width: 42rem; margin-bottom: 1.75rem; }
+  .map { padding-top: 24px; border-top: 2px solid var(--ink); scroll-margin-top: 4.5rem; }
+  .map-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px clamp(28px, 4vw, 64px); align-items: baseline; margin-bottom: 20px; }
+  .map-head > * { margin: 0; }
+  .intro { color: var(--ink-2); }
+  @media (max-width: 900px) { .map-head { grid-template-columns: minmax(0, 1fr); } }
 
-  .ways { margin-top: 4.5rem; }
+  .ways { margin-top: 5rem; }
   .ways > h2 { margin-bottom: 0.75rem; }
   /* plain rows, not boxes: proximity and one rule per row do the grouping */
-  .way-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); column-gap: 3rem; }
-  .way-list li { margin: 0; border-top: 1px solid var(--rule); }
-  .way { display: flex; flex-direction: column; gap: 4px; padding: 1rem 0 1.25rem; text-decoration: none; color: var(--ink); }
-  .way strong { font-size: var(--fs-body); }
+  .way-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .way-list li { margin: 0; border-bottom: 1px solid var(--rule); }
+  .way { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px clamp(28px, 4vw, 64px); align-items: baseline; padding: 14px 0; text-decoration: none; color: var(--ink); }
+  .way strong { font: 750 var(--fs-lg)/1.25 var(--font-display); font-stretch: 104%; }
   .way strong span { display: inline-block; transition: transform .15s ease-out; }
-  .way > span { color: var(--ink-2); font-size: var(--fs-ui); max-width: 34rem; }
-  .way:hover strong { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+  .way > span { color: var(--ink-2); font-size: var(--fs-ui); }
+  .way:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
   .way:hover strong span { transform: translateX(3px); }
+  @media (max-width: 700px) { .way { grid-template-columns: minmax(0, 1fr); } }
 
-  /* footnotes to the funnel: smaller headings, one rule above */
-  .notes { margin-top: 4.5rem; padding-top: 2rem; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem 3rem; }
+  .notes { margin-top: 4.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem clamp(28px, 4vw, 64px); }
   .note > h2 { font-size: var(--fs-lg); margin-bottom: 0.5rem; }
   .note p { color: var(--ink-2); font-size: var(--fs-ui); max-width: 38rem; }
   .note p:last-child { margin-bottom: 0; }

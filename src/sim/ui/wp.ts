@@ -1,5 +1,4 @@
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, highlight, rich, sleep, reducedMotion, type Lang } from './kit';
+import { bench, h, highlight, stage, rich, sleep, reducedMotion, type Lang } from './kit';
 import { illustrations } from '../../data/simulation-copy';
 import { stepper } from './trace';
 import { exampleRun, PRESETS, ParseError, analyse, checkAt, exec, ev, makeSearch, envAt, show, type Analysis, type Env, type Expr, type Preset, type Seg, type WpStep } from '../engine/wp';
@@ -7,9 +6,9 @@ import { exampleRun, PRESETS, ParseError, analyse, checkAt, exec, ev, makeSearch
 const KWS = new Set(['if', 'else', 'true', 'false']);
 const T = {
   en: {
-    intro: 'A verifier works backwards from postcondition Q through each line to compute the weakest precondition wp, then checks that P implies wp. Here a finite mini solver stands in for Z3.',
+    title: 'Q moves up through the program, line by line',
     example: 'Example', pre: 'Precondition P (requires)', post: 'Postcondition Q (ensures)',
-    play: '▶ Animate proof', step: '→ One step', reset: '↺ Reset', edit: '✎ Edit program', apply: 'Apply', syntax: 'Syntax: `v := expr;` and `if cond { … } else { … }`. Operators: + − * / % == != < <= > >= && || ! ==>',
+    play: 'Animate proof', step: 'One step', reset: 'Reset', edit: 'Edit program', apply: 'Apply', syntax: 'Syntax: `v := expr;` and `if cond { … } else { … }`. Operators: + − * / % == != < <= > >= && || ! ==>',
     legend: 'Dashed lines are the computed assertions at each program point. The highlighted part is the expression substituted last.',
     log: 'Proof log', solver: 'Mini solver',
     start: 'Start: postcondition Q at the end of the program', startD: 'We work from bottom to top.',
@@ -18,14 +17,14 @@ const T = {
     searchFor: 'Looks for an assignment with P true and wp false (a counterexample) over', values: 'assignments', checking: 'checking',
     constOk: '✓ The condition is constantly true: proven.', constBad: '✗ The condition is constantly false.',
     cex: 'Counterexample:', cexTail: 'P is true there but wp(C, Q) is false, so the program does not meet the specification.', probe: 'Check by real execution:', nothing: '(nothing)', qIs: 'Q is',
-    note: 'Honest note: the demo only checks a small finite range of integers. Real verifiers such as Dafny use an SMT solver (Z3) that proves the condition symbolically for all inputs.',
+    note: 'The demo checks a small range of integers. A verifier such as Dafny proves the condition for all inputs with an SMT solver (Z3).',
     errLabel: 'Error', requires: 'requires', ensures: 'ensures', replaceEvery: 'Replace every', by: 'by', divZero: 'Division by 0',
     program: 'Program',
   },
   de: {
-    intro: EXERCISE_DE.wp.intro,
+    title: 'Q wandert Zeile für Zeile durch das Programm nach oben',
     example: 'Beispiel', pre: 'Vorbedingung P (requires)', post: 'Nachbedingung Q (ensures)',
-    play: '▶ Beweis animieren', step: '→ Ein Schritt', reset: '↺ Zurücksetzen', edit: '✎ Programm bearbeiten', apply: 'Übernehmen', syntax: 'Syntax: `v := ausdruck;` und `if bedingung { … } else { … }`. Operatoren: + − * / % == != < <= > >= && || ! ==>',
+    play: 'Beweis animieren', step: 'Ein Schritt', reset: 'Zurücksetzen', edit: 'Programm bearbeiten', apply: 'Übernehmen', syntax: 'Syntax: `v := ausdruck;` und `if bedingung { … } else { … }`. Operatoren: + − * / % == != < <= > >= && || ! ==>',
     legend: 'Die gestrichelten Zeilen sind die berechneten Zusicherungen an jeder Programmstelle. Markiert ist der zuletzt eingesetzte Ausdruck.',
     log: 'Beweisprotokoll', solver: 'Mini-Solver',
     start: 'Start: Nachbedingung Q ans Programmende', startD: 'Wir rechnen von unten nach oben.',
@@ -34,7 +33,7 @@ const T = {
     searchFor: 'Sucht eine Belegung mit P wahr und wp falsch (Gegenbeispiel) über', values: 'Belegungen', checking: 'prüfe',
     constOk: '✓ Die Bedingung ist konstant wahr: bewiesen.', constBad: '✗ Die Bedingung ist konstant falsch.',
     cex: 'Gegenbeispiel:', cexTail: 'P ist dort wahr, wp(C, Q) aber falsch. Das Programm erfüllt die Spezifikation also nicht.', probe: 'Probe durch echte Ausführung:', nothing: '(nichts)', qIs: 'Q ist',
-    note: EXERCISE_DE.wp.note,
+    note: 'Die Übung prüft einen kleinen Bereich ganzer Zahlen. Ein Verifier wie Dafny beweist die Bedingung mit einem SMT-Solver (Z3) für alle Eingaben.',
     errLabel: 'Fehler', requires: 'requires', ensures: 'ensures', replaceEvery: 'Ersetze jedes', by: 'durch', divZero: 'Division durch 0',
     program: 'Programm',
   },
@@ -68,21 +67,14 @@ export function mount(root: HTMLElement, lang: Lang) {
   const playBtn = h('button', { class: 'btn', type: 'button', onclick: () => play() }, t.play);
   const stepBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.playing = false; advance(); } }, t.step);
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
+  root.append(h('div', { class: 'sim' }, bench([
+    h('label', { class: 'wp-in' }, t.example, sel), h('label', { class: 'wp-in' }, t.pre, preIn), h('label', { class: 'wp-in' }, t.post, postIn),
+    h('div', { class: 'sim-row' }, playBtn, stepBtn),
     h('div', { class: 'sim-row' },
-      h('label', { class: 'inline' }, t.example, sel),
-      h('label', { class: 'inline' }, t.pre, preIn),
-      h('label', { class: 'inline' }, t.post, postIn)),
-    h('div', { class: 'sim-row' }, playBtn, stepBtn,
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => prepare() }, t.reset),
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => { editBox.hidden = !editBox.hidden; code.hidden = !editBox.hidden; srcArea.value = S.src; } }, t.edit)),
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => prepare() }, t.reset),
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { editBox.hidden = !editBox.hidden; code.hidden = !editBox.hidden; srcArea.value = S.src; } }, t.edit)),
     hint,
-    h('div', { class: 'sim-cols' },
-      h('div', {}, code, editBox, h('p', { class: 'sim-hint' }, t.legend)),
-      h('div', {}, h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.log), steps), h('div', { style: 'margin-top:10px' }, solver))),
-    h('p', { class: 'sim-hint' }, t.note),
-  ));
+  ], stage(t.title, code, editBox, h('p', { class: 'sim-hint' }, t.legend)), stage(t.log, steps), solver, h('p', { class: 'small muted', style: 'margin:0' }, t.note))));
 
   function load(p: Preset) {
     S.src = p.prog; preIn.value = p.pre; postIn.value = p.post;

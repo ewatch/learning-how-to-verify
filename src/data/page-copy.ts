@@ -15,9 +15,11 @@ export const LIFECYCLE_COPY = {
 export const GLOSSARY_COPY = {
   description: l('Definitions of technical terms on this site.', 'Kurze Definitionen der Begriffe auf dieser Seite.'),
   intro: l(
-    'Select a term with a dotted underline on a practice page to read its definition.',
-    'Wähle auf einer Seite einen gepunktet unterstrichenen Begriff. Der Link führt zur Definition.',
+    'The words that specialists use, grouped by practice.',
+    'Die Wörter, die Fachleute verwenden, geordnet nach Praktik.',
   ),
+  general: l('Terms for all areas', 'Begriffe für alle Bereiche'),
+  byPractice: l('Terms by practice', 'Begriffe nach Praktik'),
 };
 
 export const GUIDES_INDEX_COPY = {

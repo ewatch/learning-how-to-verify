@@ -1,0 +1,9 @@
+.pb-head { display: flex; justify-content: space-between; gap: 12px; }
+.pb-count { font-variant-numeric: tabular-nums; }
+.pb-0 { fill: var(--paper-2); } .pb-1 { fill: color-mix(in srgb, var(--ok) 65%, var(--card)); } .pb-fail { fill: var(--bad); }
+.pb-target { fill: var(--ink); }
+.pb-share { fill: color-mix(in srgb, var(--l-static) 34%, var(--card)); stroke: var(--l-static); }
+.pb-share.s1 { fill: color-mix(in srgb, var(--l-static) 18%, var(--card)); }
+.pb-gap { fill: color-mix(in srgb, var(--bad) 18%, transparent); stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 3; }
+.pb-over { fill: var(--bad); }
+.sim-plot text.pb-bad { fill: var(--bad); } .sim-plot text.pb-ok { fill: var(--ok); }

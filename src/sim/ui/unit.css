@@ -1,0 +1,19 @@
+.un-spec { margin: 0; padding-left: 1.1em; font-size: var(--fs-ui); color: var(--ink-2); }
+.un-tested { fill: var(--hi); opacity: .55; }
+@media (prefers-color-scheme: dark) { .un-tested { opacity: .26; } }
+.un-grid { stroke: var(--rule); stroke-width: 1; }
+.un-right { stroke: var(--ink); stroke-width: 4; }
+.un-other { stroke: var(--bad); stroke-width: 4; }
+.un-pin circle { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+.sim-plot .un-pin text { font-weight: 700; fill: var(--ink); }
+.un-pin.wrong circle { fill: var(--bad); stroke: var(--bad); }
+.sim-plot .un-pin.wrong text { fill: var(--card); }
+.un-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.un-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1.5px solid var(--rule-strong); border-radius: var(--radius); background: var(--card); color: var(--ink); font-size: var(--fs-sm); cursor: pointer; text-align: start; }
+.un-chip:hover { border-color: var(--ink); }
+.un-chip .mark { font-weight: 700; color: var(--ink-2); }
+.un-chip.caught { border-color: var(--ok); }
+.un-chip.caught .mark { color: var(--ok); }
+.un-chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.un-chip[aria-pressed='true'] .mark { color: inherit; }
+.un-note { min-height: 1.5em; margin: 8px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }

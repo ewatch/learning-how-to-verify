@@ -139,3 +139,16 @@ export function priceSteps(version: Version, d: Diff) {
     : `${c} − floor(${c * pct / 100})`;
   return { original, revised, delta: d.neu - d.old };
 }
+
+export type SampleKind = 'same' | 'intended' | 'unexpected';
+export interface Sample { cents: number; voucher: string; kind: SampleKind }
+/** Every input of one comparison with its raw result, for the drawing. Draws the same inputs as `compare`. */
+export function samples(version: Version, seed: number, runs: number): Sample[] {
+  const r = rng(seed);
+  return Array.from({ length: runs }, () => {
+    const cents = Math.floor(r() * 20000);
+    const voucher = VOUCHERS[Math.floor(r() * VOUCHERS.length)]!;
+    const kind = OLD.fn(cents, voucher) === version.fn(cents, voucher) ? 'same' : isIntended(voucher) ? 'intended' : 'unexpected';
+    return { cents, voucher, kind };
+  });
+}

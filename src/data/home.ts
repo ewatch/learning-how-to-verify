@@ -4,8 +4,8 @@ export const HOME = {
     de: 'Code von Coding-Agenten prüfen',
   },
   lead: {
-    en: 'Different checks find different bugs. Learn what each check finds, try it in your browser and get open-source tools for your programming language.',
-    de: 'Verschiedene Checks finden verschiedene Fehler. Hier lernst du, was jeder Check findet, probierst ihn im Browser aus und findest Open-Source-Tools für deine Programmiersprache.',
+    en: 'Different checks find different bugs. See what each one finds, try it in your browser, take the open-source tool with you.',
+    de: 'Verschiedene Checks finden verschiedene Fehler. Sieh, was jeder findet, probiere ihn im Browser aus und nimm das passende Open-Source-Tool mit.',
   },
   start: {
     en: (steps: number) => `Start with ${steps} steps`,
@@ -21,8 +21,8 @@ export const HOME = {
     de: 'Welche Checks kommen zuerst?',
   },
   funnelIntro: {
-    en: 'Start with the checks at the top of the funnel. They usually cost less and give results sooner. Each bug that they find is less work in code review.',
-    de: 'Beginne mit den Checks oben im Trichter. Sie liefern meist schneller Ergebnisse und kosten weniger. Jeder früh gefundene Fehler verringert den Aufwand im Code Review.',
+    en: 'Twelve bugs fall through five layers. Switch a layer off and see where its bugs land. The top layers usually cost least.',
+    de: 'Zwölf Fehler fallen durch fünf Schichten. Schalte eine Schicht ab und sieh, wo ihre Fehler landen. Die oberen Schichten kosten meist am wenigsten.',
   },
   markdownStart: {
     en: 'Select a page for your task.',
@@ -32,29 +32,40 @@ export const HOME = {
     en: 'Start with the checks that have the *core* label.',
     de: 'Die Markierung *Kern* zeigt dir, mit welchen Checks du anfangen kannst.',
   },
-  chooseLayer: { en: 'Choose a layer', de: 'Wähle eine Schicht' },
-  chooseLayerHint: {
-    en: 'Select a layer in the funnel or in the list to see its checks.',
-    de: 'Wähle eine Schicht im Trichter oder in der Liste, um ihre Checks zu sehen.',
+  sieve: {
+    start: { en: 'Changes from the coding agent', de: 'Änderungen vom Coding-Agenten' },
+    production: { en: 'Production', de: 'Produktion' },
+    reaches: { en: 'reaches users', de: 'erreicht die Nutzer' },
+    empty: { en: 'No bug reaches users', de: 'Kein Fehler erreicht die Nutzer' },
+    checks: { en: 'found by checks', de: 'von Checks gefunden' },
+    review: { en: 'left for review', de: 'bleiben fürs Review' },
+    users: { en: 'reach users', de: 'erreichen die Nutzer' },
+    toggle: { en: 'use this layer', de: 'Schicht verwenden' },
+    bugs: { en: 'The twelve bugs', de: 'Die zwölf Fehler' },
+    back: { en: 'Back to the bugs', de: 'Zurück zu den Fehlern' },
+    note: {
+      en: 'An illustration of how the layers complement each other. It does not measure how often a check finds a bug.',
+      de: 'Eine Illustration, wie sich die Schichten ergänzen. Sie misst nicht, wie oft ein Check einen Fehler findet.',
+    },
   },
   waysTitle: { en: 'Other starting points', de: 'Weitere Einstiege' },
   diagnoseTitle: { en: 'Find a check for your project', de: 'Einen Check für dein Projekt finden' },
   diagnose: {
-    en: 'Select a problem in your project. For each problem, the page gives you a check, an exercise and a task for your coding agent.',
-    de: 'Wähle ein Problem aus deinem Projekt. Die Seite zeigt einen Check, eine Übung und eine Aufgabe für deinen Coding-Agenten.',
+    en: 'Select a problem. Get a check, an exercise and a task for your agent.',
+    de: 'Wähle ein Problem. Du bekommst Check, Übung und Aufgabe für deinen Agenten.',
   },
   lifecycle: {
-    en: 'Find checks for each phase of a change: before production, during deployment, at release and after release.',
-    de: 'Finde Checks für jede Phase. Die Übersicht zeigt Checks vor dem Deploy, beim Deploy, zum Release und danach.',
+    en: 'All checks by phase, from the first commit to on-call.',
+    de: 'Alle Checks nach Phase, vom ersten Commit bis zum On-Call.',
   },
   stack: {
-    en: 'Find open-source tools for your programming language.',
-    de: 'Finde Open-Source-Tools für deine Programmiersprache.',
+    en: 'Open-source tools for your programming language.',
+    de: 'Open-Source-Tools für deine Programmiersprache.',
   },
   evidenceTitle: { en: 'Research on the checks', de: 'Forschung zu den Checks' },
   evidence: {
-    en: 'The order of the checks in the funnel comes from software development practice. Studies give the clearest results for tests as feedback for coding agents, mutation testing, fuzzing and formal methods. Studies of instructions in files such as AGENTS.md give different results. The effect of codebase design on coding agents is unknown. The pages for the checks give the sources.',
-    de: 'Die Reihenfolge im Trichter beruht auf praktischer Erfahrung. Studien liefern die klarsten Ergebnisse zu Tests als Feedback, Mutation Testing, Fuzzing und formalen Methoden. Studien zu AGENTS.md liefern unterschiedliche Ergebnisse. Die Wirkung des Codebase Designs bleibt offen. Die Seite zu jedem Check nennt die Quellen.',
+    en: 'The order of the funnel comes from practice, not from a study. The evidence is clearest for tests as feedback, mutation testing, fuzzing and formal methods. For files such as AGENTS.md it is mixed. Each practice page gives its sources.',
+    de: 'Die Reihenfolge im Trichter beruht auf Erfahrung, nicht auf einer Studie. Am klarsten sind die Belege für Tests als Feedback, Mutation Testing, Fuzzing und formale Methoden. Für Dateien wie AGENTS.md sind sie gemischt. Jede Praktik nennt ihre Quellen.',
   },
   markdownCredit: {
     en: 'The funnel comes from a talk by Lauren Tan (@poteto).',

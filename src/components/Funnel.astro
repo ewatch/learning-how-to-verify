@@ -1,121 +1,90 @@
 ---
-import type { Locale, Practice } from '../data/types';
+import type { LayerId, Locale } from '../data/types';
 import { HOME } from '../data/home';
 import { LAYERS } from '../data/taxonomy';
-import { PRACTICES } from '../data/practices';
+import { PRACTICES, PRACTICE_BY_ID } from '../data/practices';
+import { SIEVE_BUGS } from '../data/sieve';
+import { sieve, SIEVE_ORDER } from '../sim/engine/sieve';
 import { t, href } from '../i18n/ui';
 import PracticeCard from './PracticeCard.astro';
-import CardKey from './CardKey.astro';
 
 interface Props { lang: Locale }
 const { lang } = Astro.props;
 const en = lang === 'en';
+const S = HOME.sieve;
 
 /** Panels with more practices than this show the core ones first and fold the rest. */
 const FOLD_ABOVE = 6;
-
 const byLayer = (id: string) => PRACTICES.filter((p) => p.layer === id);
 const countLabel = (n: number) => `${n} ${t(lang, 'practices')}`;
-
-// geometry: inverted funnel, cheap/early at the top, expensive at the bottom.
-// Two drawings from one function: `wide` (axis label in a left gutter) and `narrow` for small containers
-// (no gutter, gentler taper, taller bands, so the names stay readable instead of shrinking with the figure).
-// Each name gets the largest size up to `name` that fits its band where the band is narrowest under the text.
-const EM_PER_CHAR = 0.56; // Fraunces 650, measured ~0.50–0.55 em per character; rounded up so estimates err on fitting
-const W = 800, TOP = 8, MID = W / 2, PAD = 14;
-const funnel = (g: { wide: number; narrow: number; band: number; name: number; small: number; count: number; nameY: number; countY: number }) => {
-  const H = TOP + g.band * 5 + 8;
-  const hw = (y: number) => g.wide - (g.wide - g.narrow) * ((y - TOP) / (g.band * 5));
-  const bands = LAYERS.map((layer, i) => {
-    const y0 = TOP + i * g.band, y1 = y0 + g.band;
-    const a = hw(y0), b = hw(y1);
-    const name = layer.name[lang];
-    const room = 2 * (hw(y0 + g.nameY + 2) - PAD);
-    const size = Math.min(i >= 3 ? g.small : g.name, Math.floor(room / (name.length * EM_PER_CHAR)));
-    return { layer, i, y0, name, size, d: `M${MID - a} ${y0} L${MID + a} ${y0} L${MID + b} ${y1} L${MID - b} ${y1} Z`, count: byLayer(layer.id).length };
-  });
-  return { H, bands, g };
-};
-const wide = funnel({ wide: 384, narrow: 110, band: 78, name: 30, small: 26, count: 23, nameY: 40, countY: 67 });
-const narrow = funnel({ wide: 392, narrow: 230, band: 92, name: 40, small: 40, count: 32, nameY: 44, countY: 80 });
-const bands = wide.bands; // the chooser list and panels use the same order and counts
-const costLabel = en ? 'cost of a missed bug' : 'Kosten eines übersehenen Fehlers';
-const svgLabel = en ? 'Verification funnel' : 'Verifikationstrichter';
-
-const split = (list: Practice[]) => {
-  const core = list.filter((p) => p.core);
-  if (list.length <= FOLD_ABOVE || core.length === 0) return { core: [], rest: list, fold: false };
-  return { core, rest: list.filter((p) => !p.core), fold: true };
+const start = sieve(SIEVE_BUGS, new Set<LayerId>(SIEVE_ORDER));
+const numberOf = new Map(SIEVE_BUGS.map((b, i) => [b.id, i + 1]));
+// what the script needs to move the bugs: names and links of the practices, in the page language
+const data = {
+  bugs: SIEVE_BUGS.map((b) => ({ id: b.id, caughtBy: b.caughtBy })),
+  practices: Object.fromEntries([...new Set(SIEVE_BUGS.flatMap((b) => Object.values(b.caughtBy)))].map((id) => [id, { name: PRACTICE_BY_ID.get(id)!.name[lang], url: href(lang, `practices/${id}/`), layer: PRACTICE_BY_ID.get(id)!.layer }])),
+  reaches: S.reaches[lang],
 };
 ---
-<div class="funnel" data-funnel>
+<div class="funnel" data-funnel data-sieve={JSON.stringify(data)}>
   <div class="figure">
-    <!-- small containers: the axis label is text that can wrap, the funnel takes the full width -->
-    <p class="axis-cap"><span aria-hidden="true">↓</span> {costLabel}</p>
-    <!-- One link per layer; inside it, a wide and a narrow drawing (nested SVGs with their own viewBox),
-         one of them shown by the container query below. -->
-    <svg class="fig" role="group" aria-label={svgLabel} style={`--ar-wide: ${W + 60} / ${wide.H}; --ar-narrow: ${W} / ${narrow.H}`}>
-      <svg class="w" viewBox={`-60 0 ${W + 60} ${wide.H}`}>
-        <defs>
-          <marker id="arrowhead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink-2)" /></marker>
-        </defs>
-        <line x1="-30" y1={TOP + 6} x2="-30" y2={wide.H - 14} stroke="var(--ink-2)" stroke-width="2" marker-end="url(#arrowhead)" />
-        <text x="-40" y={wide.H / 2} transform={`rotate(-90 -40 ${wide.H / 2})`} text-anchor="middle" class="axis">{costLabel}</text>
-      </svg>
-      {wide.bands.map(({ layer, y0, d, count, name, size }, i) => {
-        const n = narrow.bands[i]!;
-        return (
-          <a href={`#layer-${layer.id}`} data-band={layer.id} aria-label={`${name}: ${layer.examples[lang]} (${countLabel(count)})`} style={`--c: var(--l-${layer.id})`}>
-            <svg class="w" viewBox={`-60 0 ${W + 60} ${wide.H}`}>
-              <path d={d} class="band" />
-              <text x={MID} y={y0 + wide.g.nameY} text-anchor="middle" class="name" font-size={size}>{name}</text>
-              <text x={MID} y={y0 + wide.g.countY} text-anchor="middle" class="count" font-size={wide.g.count}>{countLabel(count)}</text>
-            </svg>
-            <svg class="n" viewBox={`0 0 ${W} ${narrow.H}`}>
-              <path d={n.d} class="band" />
-              <text x={MID} y={n.y0 + narrow.g.nameY} text-anchor="middle" class="name" font-size={n.size}>{name}</text>
-              <text x={MID} y={n.y0 + narrow.g.countY} text-anchor="middle" class="count" font-size={narrow.g.count}>{countLabel(count)}</text>
-            </svg>
-          </a>
-        );
-      })}
-    </svg>
-    <p class="credit"><a href={href(lang, 'references/#lauren-tan-talk')}>{en ? 'After a talk by Lauren Tan (@poteto)' : 'Nach einem Vortrag von Lauren Tan (@poteto)'}</a>.</p>
+    <p class="chute">{S.start[lang]}</p>
+    <ol class="rows">
+      {LAYERS.map((layer, i) => (
+        <li class="row" data-row={layer.id} style={`--c: var(--l-${layer.id}); --i: ${i}`}>
+          <button type="button" class="switch" role="switch" aria-checked="true" data-toggle={layer.id} aria-label={`${layer.name[lang]}: ${S.toggle[lang]}`}><span></span></button>
+          <a href={`#layer-${layer.id}`} data-band={layer.id}><strong>{layer.name[lang]}</strong> <span class="count">{countLabel(byLayer(layer.id).length)}</span></a>
+          <span class="slot" data-slot={layer.id} aria-hidden="true">
+            {SIEVE_BUGS.filter((b) => start.stops.get(b.id)!.layer === layer.id).map((b) => <i class="bug" data-token={b.id} style={`--n: ${numberOf.get(b.id)}`}>{numberOf.get(b.id)}</i>)}
+          </span>
+        </li>
+      ))}
+    </ol>
+    <div class="prod" data-row="production">
+      <strong>{S.production[lang]}</strong>
+      <span class="slot" data-slot="production" aria-hidden="true"></span>
+      <span class="none" data-none>{S.empty[lang]}</span>
+    </div>
+    <p class="totals" role="status">
+      <span><b data-total="checks">{start.checks}</b> {S.checks[lang]}</span>
+      <span><b data-total="review">{start.review}</b> {S.review[lang]}</span>
+      <span class="users"><b data-total="production">{start.production}</b> {S.users[lang]}</span>
+    </p>
+    <p class="credit">{S.note[lang]} <a href={href(lang, 'references/#lauren-tan-talk')}>{en ? 'Funnel after a talk by Lauren Tan (@poteto)' : 'Trichter nach einem Vortrag von Lauren Tan (@poteto)'}</a>.</p>
   </div>
 
   <div class="panels">
-    <div class="prompt" data-funnel-prompt hidden>
-      <h3>{HOME.chooseLayer[lang]}</h3>
-      <p class="hint">{HOME.chooseLayerHint[lang]}</p>
-      <ol class="layers">
-        {bands.map(({ layer, i, count }) => (
-          <li style={`--c: var(--l-${layer.id})`}>
-            <a href={`#layer-${layer.id}`} data-band-link={layer.id}>
-              <span class="n" aria-hidden="true">{i + 1}</span>
-              <span class="what"><strong>{layer.name[lang]}</strong><span class="ex">{layer.examples[lang]}</span></span>
-              <span class="cnt">{countLabel(count)}</span>
-            </a>
-          </li>
-        ))}
+    <div class="ledger" data-funnel-prompt>
+      <h3>{S.bugs[lang]}</h3>
+      <ol>
+        {SIEVE_BUGS.map((b) => {
+          const p = PRACTICE_BY_ID.get(start.stops.get(b.id)!.practice!)!;
+          return (
+            <li data-bug={b.id} style={`--c: var(--l-${p.layer})`}>
+              <i class="bug" aria-hidden="true">{numberOf.get(b.id)}</i>
+              <span class="what">{b.text[lang]}</span>
+              <span class="by" data-by><a href={href(lang, `practices/${p.id}/`)}>{p.name[lang]}</a></span>
+            </li>
+          );
+        })}
       </ol>
     </div>
 
-    <div class="legend" data-funnel-legend><CardKey lang={lang} /></div>
-
-    {LAYERS.map((layer, i) => {
+    {LAYERS.map((layer) => {
       const list = byLayer(layer.id);
-      const { core, rest, fold } = split(list);
+      const core = list.length > FOLD_ABOVE ? list.filter((p) => p.core) : [];
+      const rest = core.length ? list.filter((p) => !p.core) : list;
       return (
         <section class="panel" id={`layer-${layer.id}`} data-panel={layer.id} style={`--c: var(--l-${layer.id})`}>
-          <h3 class="layer-title"><span class="n" aria-hidden="true">{i + 1}</span>{layer.name[lang]}</h3>
-          <p class="examples">{layer.examples[lang]}</p>
-          <p>{layer.idea[lang]}</p>
-          {fold ? (
+          <button type="button" class="back" data-back hidden><span aria-hidden="true">←</span> {S.back[lang]}</button>
+          <h3 class="layer-title">{layer.name[lang]}</h3>
+          <p class="idea">{layer.idea[lang]}</p>
+          {core.length ? (
             <>
-              <h3 class="sub">{t(lang, 'startWith')}</h3>
+              <h4 class="sub">{t(lang, 'startWith')}</h4>
               <div class="grid cols-2 list">{core.map((p) => <PracticeCard p={p} lang={lang} compact />)}</div>
               <details class="disclose fold">
-                <summary><span>{en ? `${rest.length} more practices` : `${rest.length} weitere Praktiken`} <span class="total">{en ? `(${list.length} in this layer)` : `(${list.length} in dieser Schicht)`}</span></span></summary>
+                <summary><span>{en ? `${rest.length} more practices` : `${rest.length} weitere Praktiken`}</span></summary>
                 <div class="body"><div class="grid cols-2 list">{rest.map((p) => <PracticeCard p={p} lang={lang} compact />)}</div></div>
               </details>
             </>
@@ -125,96 +94,186 @@ const split = (list: Practice[]) => {
         </section>
       );
     })}
-
   </div>
 </div>
 
 <style>
-  .funnel { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 36px; align-items: start; }
-  @media (max-width: 900px) { .funnel { grid-template-columns: 1fr; } }
-  .figure { position: sticky; top: 4.75rem; }
-  @media (max-width: 900px) { .figure { position: static; } }
-  svg { width: 100%; height: auto; display: block; overflow: visible; }
-  .band { fill: color-mix(in srgb, var(--c) 14%, var(--card)); stroke: var(--ink); stroke-width: 1.5; transition: fill .2s; }
-  a:hover .band, a:focus-visible .band { fill: color-mix(in srgb, var(--c) 30%, var(--card)); }
-  a[aria-current='true'] .band { fill: color-mix(in srgb, var(--c) 42%, var(--card)); stroke-width: 2.5; }
-  a:focus-visible { outline: none; }
-  a:focus-visible .band { stroke: var(--focus); stroke-width: 3; }
-  /* SVG text sizes are font-size attributes in viewBox units, fitted per band in the frontmatter */
-  .name { font-family: var(--font-display); font-weight: 650; fill: var(--ink); }
-  .count { font-family: var(--font-body); font-weight: 600; fill: var(--ink-2); }
-  .axis { font-size: 20px; fill: var(--ink-2); letter-spacing: .04em; }
-  /* one drawing at a time, chosen by the figure's own width (also narrow beside the panels at ~900px) */
-  .figure { container-type: inline-size; }
-  .fig { aspect-ratio: var(--ar-wide); height: auto; }
-  .fig svg { width: 100%; height: 100%; overflow: visible; }
-  .fig .n, .axis-cap { display: none; }
-  @container (max-width: 30rem) {
-    .fig { aspect-ratio: var(--ar-narrow); }
-    .fig .w { display: none; }
-    .fig .n { display: inline; }
-    .axis-cap { display: block; margin: 0 0 6px; font-size: var(--fs-sm); color: var(--ink-2); }
-  }
-  .credit { font-size: var(--fs-sm); color: var(--ink-3); margin-top: 8px; }
+  .funnel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px clamp(28px, 4vw, 64px); align-items: start; }
+  .figure { --step: 5.2%; }
+  .chute { margin: 0 0 6px; padding: 8px 12px; text-align: center; font-weight: 700; font-size: var(--fs-ui); background: var(--ink); color: var(--paper); }
 
-  /* the layer number in the layer colour: one marker for the chooser rows and the panel heading */
-  .n { flex: none; display: inline-grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; font: 700 var(--fs-sm)/1 var(--font-body); color: var(--ink); background: color-mix(in srgb, var(--c) 22%, var(--card)); border: 1.5px solid var(--c); }
+  /* each layer: an ink trapezoid with a slightly smaller filled one inside, so the slope keeps its outline */
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .row { --o: calc(var(--i) * var(--step)); --o2: calc((var(--i) + 1) * var(--step)); position: relative; margin: 0; padding: 12px calc(var(--o2) + 14px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 14px; row-gap: 8px; min-height: 92px; }
+  .row::before, .row::after { content: ''; position: absolute; inset: 0; z-index: -1; clip-path: polygon(var(--o) 0, calc(100% - var(--o)) 0, calc(100% - var(--o2)) 100%, var(--o2) 100%); }
+  .row::before { background: var(--c); z-index: -2; }
+  .row::after { inset: 2px 2.5px; background: color-mix(in srgb, var(--c) 17%, var(--card)); transition: background .2s; }
+  .rows, .prod { isolation: isolate; }
+  .row:has(a:hover)::after { background: color-mix(in srgb, var(--c) 32%, var(--card)); }
+  .row a { color: var(--ink); text-decoration: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .row a::after { content: ''; position: absolute; inset: 0; }
+  .row a strong { font: 800 clamp(1.05rem, 2.1vw, 1.5rem)/1.15 var(--font-display); font-stretch: 108%; letter-spacing: -0.02em; }
+  .row a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em; }
+  .count { font-size: var(--fs-sm); color: var(--ink-2); }
+  .row:has([aria-current='true'])::before { background: var(--ink); }
+  .row:has([aria-current='true'])::after { background: var(--hi); }
+  .row:has([aria-current='true']) :is(a, .count) { color: var(--hi-ink); }
+  /* switched off: the bugs fall through */
+  .row.off::before { background: var(--rule-strong); }
+  .row.off::after { background: repeating-linear-gradient(135deg, var(--paper) 0 9px, var(--paper-2) 9px 11px); }
+  .row.off a, .row.off .count { color: var(--ink-3); }
 
-  .prompt { padding-top: 4px; }
-  .prompt h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
-  .hint { color: var(--ink-2); font-size: var(--fs-ui); margin-bottom: 0; }
-  .layers { list-style: none; padding: 0; margin: 12px 0 0; border-top: 1px solid var(--rule); }
-  .layers li { margin: 0; border-bottom: 1px solid var(--rule); }
-  .layers a { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 8px; border-radius: var(--radius); color: var(--ink); text-decoration: none; }
-  .layers a:hover { background: var(--paper-2); }
-  .layers a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-  .layers .what { display: flex; flex-direction: column; min-width: 0; }
-  .layers .ex { color: var(--ink-2); font-size: var(--fs-sm); }
-  .layers .cnt { font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
+  .switch { position: relative; z-index: 1; flex: none; inline-size: 48px; block-size: 28px; padding: 0; border: 2px solid var(--ink); border-radius: 14px; background: var(--card); cursor: pointer; }
+  .switch::before { content: ''; position: absolute; inset: -10px -6px; }
+  .switch span { position: absolute; inset-block: 3px; inset-inline-start: 3px; inline-size: 18px; border-radius: 50%; background: var(--ink); transition: translate .18s; }
+  .switch[aria-checked='true'] { background: var(--hi); border-color: var(--ink); }
+  .switch[aria-checked='true'] span { translate: 20px 0; background: var(--hi-ink); }
+  @media (prefers-color-scheme: dark) { .switch { border-color: var(--ink-3); } }
 
-  .panel { padding: 22px 0 26px; border-top: 3px solid var(--c); scroll-margin-top: 4.5rem; }
-  .panel + .panel { margin-top: 8px; }
-  .layer-title { display: flex; align-items: center; gap: 12px; font-size: var(--fs-h2); margin-bottom: 4px; }
-  .examples { color: var(--ink-3); font-size: var(--fs-sm); margin-bottom: 0.75rem; }
-  .list { margin-top: 10px; }
-  .sub { font: 700 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin: 18px 0 0; }
-  .fold { margin-top: 14px; }
-  .fold .total { font-weight: 400; color: var(--ink-3); }
+  .slot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; min-height: 28px; position: relative; z-index: 1; pointer-events: none; }
+  .bug { display: inline-grid; place-items: center; flex: none; inline-size: 28px; block-size: 28px; border-radius: 50%; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font: 700 var(--fs-sm)/1 var(--font-body); font-style: normal; }
+  .bug.hot { background: var(--hi); color: var(--hi-ink); border-color: var(--ink); scale: 1.25; }
+  .prod .bug, li.lost .bug { background: var(--bad); border-color: var(--bad); color: var(--card); }
+
+  .prod { margin-top: 6px; padding: 12px 16px; min-height: 58px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border: 2px solid var(--ink); background: var(--card); }
+  .prod strong { font: 800 var(--fs-lg)/1.2 var(--font-display); font-stretch: 108%; }
+  .prod .slot { flex: 0 1 auto; }
+  .prod .slot:empty { display: none; }
+  .none { color: var(--ink-2); font-size: var(--fs-ui); }
+  .prod.hit { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--card)); }
+  .prod.hit .none { display: none; }
+
+  .totals { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 14px 0 8px; font-size: var(--fs-ui); color: var(--ink-2); }
+  .totals b { font: 800 1.6rem/1 var(--font-display); font-stretch: 108%; color: var(--ink); margin-inline-end: 3px; font-variant-numeric: tabular-nums; }
+  .totals .hit b { color: var(--bad); }
+  .credit { font-size: var(--fs-sm); color: var(--ink-3); margin: 0; max-width: 40rem; }
+
+  .ledger h3 { font-size: var(--fs-h2); margin-bottom: 8px; }
+  .ledger ol { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .ledger li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 12px; align-items: center; margin: 0; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+  .ledger .bug { grid-row: 1 / span 2; }
+  .what { line-height: 1.35; }
+  .by { font-size: var(--fs-sm); color: var(--ink-2); }
+  .by::before { content: ''; display: inline-block; inline-size: .6rem; block-size: .6rem; margin-inline-end: 7px; background: var(--c); }
+  .by :global(a) { color: inherit; }
+  li.lost .by { color: var(--bad); font-weight: 700; }
+  li.lost .by::before { background: var(--bad); }
+
+  .panel { scroll-margin-top: 4.5rem; }
+  .panel + .panel { margin-top: 32px; }
+  .back { display: inline-flex; gap: 8px; align-items: center; min-height: 2.75rem; padding: 0; margin-bottom: 4px; border: 0; background: none; cursor: pointer; color: var(--ink-2); text-decoration: underline; text-underline-offset: .2em; font-size: var(--fs-ui); }
+  .back:hover { color: var(--ink); }
+  .layer-title { font-size: var(--fs-h2); margin-bottom: 8px; padding-top: 12px; border-top: 6px solid var(--c); }
+  .idea { color: var(--ink-2); }
+  .list { margin-top: 10px; gap: 8px; }
+  .sub { font: 700 var(--fs-ui)/1.2 var(--font-body); letter-spacing: 0; margin: 18px 0 0; }
+  .fold { margin-top: 12px; }
   .fold .body .list { margin-top: 0; }
+  /* with JS: the ledger or one panel at a time */
+  .back[hidden], :global(.js) .panel[hidden], .ledger[hidden] { display: none; }
 
-  .legend { padding: 0; }
-  /* with JS: one panel at a time; the legend only matters once cards are shown */
-  :global(.js) .panel[hidden] { display: none; }
-  .panels:has([data-funnel-prompt]:not([hidden])) .legend { display: none; }
+  @media (max-width: 900px) { .funnel { grid-template-columns: minmax(0, 1fr); } .figure { --step: 2.6%; } }
+  @media (max-width: 480px) { .row { padding-inline: calc(var(--o2) + 8px); column-gap: 10px; } .row a { gap: 0 8px; } }
+
+  /* one drop when the page opens: every bug falls from the chute to its layer */
+  @media (prefers-reduced-motion: no-preference) {
+    .rows .bug { animation: drop .55s cubic-bezier(.5, 0, .7, 1) backwards; animation-delay: calc(.15s + var(--n) * .06s); }
+    .funnel[data-moved] .bug { animation: none; }
+  }
+  @keyframes drop { from { translate: 0 calc(-60px - var(--i, 0) * 98px); opacity: 0; } 30% { opacity: 1; } 85% { translate: 0 0; } 92% { translate: 0 -5px; } to { translate: 0 0; } }
+  @media (forced-colors: active) { .row { border: 1px solid CanvasText; } .switch[aria-checked='true'] { background: Highlight; } }
 </style>
 
 <script>
+  import { sieve } from '../sim/engine/sieve';
+  import type { LayerId } from '../data/types';
   document.documentElement.classList.add('js');
   for (const root of document.querySelectorAll<HTMLElement>('[data-funnel]')) {
-    const bands = [...root.querySelectorAll<SVGAElement>('[data-band]')];
-    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
-    const prompt = root.querySelector<HTMLElement>('[data-funnel-prompt]')!;
+    const all = <T extends HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
+    const one = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+
+    // ---- layers: the ledger, or the practices of one layer ----
+    const bands = all<HTMLAnchorElement>('[data-band]');
+    const panels = all('[data-panel]');
+    const ledger = one('[data-funnel-prompt]');
     const known = (id: string | undefined) => (id && panels.some((p) => p.dataset.panel === id) ? id : null);
     const fromHash = () => known(location.hash.match(/^#layer-(\w+)/)?.[1]);
-    const panelOf = (id: string) => root.querySelector<HTMLElement>(`[data-panel="${id}"]`);
-    /** null = nothing chosen yet: show the prompt instead of a panel */
+    const panelOf = (id: string) => one(`[data-panel="${id}"]`);
+    /** null = nothing chosen: show the bugs instead of a panel */
     const select = (id: string | null) => {
-      bands.forEach((b) => b.setAttribute('aria-current', String(b.dataset.band === id)));
+      bands.forEach((b) => (b.dataset.band === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
       panels.forEach((p) => (p.hidden = p.dataset.panel !== id));
-      prompt.hidden = id !== null;
+      ledger.hidden = id !== null;
     };
-    const choose = (id: string) => {
+    const small = matchMedia('(max-width: 900px)');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    for (const b of bands) b.addEventListener('click', (e) => {
+      e.preventDefault();
+      const id = b.dataset.band!;
       select(id);
       history.replaceState(null, '', `#layer-${id}`);
-      if (matchMedia('(max-width: 900px)').matches) panelOf(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    };
-    bands.forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); choose(b.dataset.band!); }));
-    for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-band-link]')) {
-      a.addEventListener('click', (e) => { e.preventDefault(); choose(a.dataset.bandLink!); });
+      if (small.matches) panelOf(id).scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+    });
+    for (const b of all('[data-back]')) {
+      b.hidden = false;
+      b.addEventListener('click', () => {
+        const band = bands.find((x) => x.getAttribute('aria-current') === 'true');
+        select(null);
+        history.replaceState(null, '', location.pathname + location.search);
+        band?.focus({ preventScroll: true });
+      });
     }
     addEventListener('hashchange', () => { const id = fromHash(); if (id) select(id); });
     const initial = fromHash();
     select(initial);
-    if (initial) panelOf(initial)?.scrollIntoView({ block: 'start' });
+    if (initial) panelOf(initial).scrollIntoView({ block: 'start' });
+
+    // ---- sieve: switch a layer off, its bugs fall to the next layer that can find them ----
+    const data = JSON.parse(root.dataset.sieve!) as { bugs: { id: string; caughtBy: Partial<Record<LayerId, string>> }[]; practices: Record<string, { name: string; url: string; layer: string }>; reaches: string };
+    const toggles = all('[data-toggle]');
+    const update = () => {
+      const on = new Set(toggles.filter((x) => x.getAttribute('aria-checked') === 'true').map((x) => x.dataset.toggle as LayerId));
+      const r = sieve(data.bugs, on);
+      const tokens = all('[data-token]');
+      const before = new Map(tokens.map((x) => [x, x.getBoundingClientRect()]));
+      root.dataset.moved = '';
+      for (const x of toggles) x.closest('.row')!.classList.toggle('off', x.getAttribute('aria-checked') !== 'true');
+      for (const bug of data.bugs) {
+        const stop = r.stops.get(bug.id)!;
+        const token = tokens.find((x) => x.dataset.token === bug.id)!;
+        const slot = one(`[data-slot="${stop.layer}"]`);
+        if (token.parentElement !== slot) {
+          // keep the numbers in order inside a slot
+          const after = [...slot.children].find((c) => Number(c.textContent) > Number(token.textContent));
+          slot.insertBefore(token, after ?? null);
+        }
+        const row = one(`[data-bug="${bug.id}"]`);
+        row.classList.toggle('lost', stop.layer === 'production');
+        const by = row.querySelector<HTMLElement>('[data-by]')!;
+        if (stop.practice) {
+          const p = data.practices[stop.practice]!;
+          const a = Object.assign(document.createElement('a'), { href: p.url, textContent: p.name });
+          row.style.setProperty('--c', `var(--l-${p.layer})`);
+          by.replaceChildren(a);
+        } else by.textContent = data.reaches;
+      }
+      for (const k of ['checks', 'review', 'production'] as const) one(`[data-total="${k}"]`).textContent = String(r[k]);
+      one('.totals .users').classList.toggle('hit', r.production > 0);
+      one('.prod').classList.toggle('hit', r.production > 0);
+      if (calm.matches) return;
+      for (const [x, a] of before) {
+        const b = x.getBoundingClientRect();
+        const dx = a.left - b.left, dy = a.top - b.top;
+        if (dx || dy) x.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 260 + Math.min(420, Math.abs(dy)), easing: 'cubic-bezier(.45, 0, .7, 1)' });
+      }
+    };
+    for (const x of toggles) x.addEventListener('click', () => { x.setAttribute('aria-checked', String(x.getAttribute('aria-checked') !== 'true')); update(); });
+
+    // pointing at a bug in the list marks it in the drawing
+    for (const row of all('[data-bug]')) {
+      const mark = (on: boolean) => root.querySelector(`[data-token="${row.dataset.bug}"]`)?.classList.toggle('hot', on);
+      for (const ev of ['pointerenter', 'focusin']) row.addEventListener(ev, () => mark(true));
+      for (const ev of ['pointerleave', 'focusout']) row.addEventListener(ev, () => mark(false));
+    }
   }
 </script>

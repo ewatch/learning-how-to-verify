@@ -2,8 +2,8 @@
 
 A bilingual (English / Deutsch) static site that explains how to verify software, especially when AI coding agents
 write it. 56 practices are ordered along a funnel from cheap, automatic checks to expensive, human ones. Each has
-tools per language, evidence ratings with sources, and a ready-to-paste agent task. Ten practices have simulators
-or animations that run in the browser. Start Here helps readers choose a first check for their own project.
+tools per language, evidence ratings with sources, and a ready-to-paste agent task. Eighteen practices have simulators
+that run in the browser. Start Here helps readers choose a first check for their own project.
 
 - Plan and scope decisions: [`docs/PLAN.md`](docs/PLAN.md)
 - Requirements review and remaining gaps: [`docs/REQUIREMENTS-REVIEW.md`](docs/REQUIREMENTS-REVIEW.md)

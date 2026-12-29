@@ -1,5 +1,5 @@
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeView, pill, roleTag, resultPanel, type Lang, type ResultView } from './kit';
+import { bench, codeView, h, key, keyItem, plot, resultPanel, stage, svg, type Lang, type ResultView } from './kit';
+import './unit.css';
 import { IMPLS, SPEC, BUG_LABEL, evaluate, toVitest, unitOutcome, type Case, type Species, type UnitOutcome } from '../engine/unitsim';
 
 type V = UnitOutcome['values'];
@@ -82,50 +82,96 @@ export function unitView(o: UnitOutcome, lang: Lang): ResultView {
 
 const T = {
   en: {
-    intro: 'Six implementations of the adoption fee. One is correct, five contain a plausible bug. Write examples (input → expected output) until your examples pass on the correct one and catch every bug. Start: the two examples below catch nothing.',
     spec: 'The requirement', examples: 'Your examples', species: 'Species', age: 'Age (years)', expected: 'Expected (cents)', throws: 'error', add: 'Add example', remove: 'Remove',
-    impls: 'Implementations', caught: (n: number, t: number) => `${n} of ${t} bugs caught`, wrong: 'This example fails on the correct implementation, so the expectation is wrong. Check the requirement.',
-    code: 'As a Vitest file', dog: 'dog', cat: 'cat', passOnCorrect: 'passes', fails: 'fails', caughtBy: 'caught', notCaught: 'not caught yet',
-    legend: 'Each number is one of your examples.', legendFails: 'fails on this implementation', legendCaught: 'One failing example catches the bug.',
-    cell: { pass: 'passes', fail: 'fails', void: 'wrong expectation, not counted' }, example: 'Example', got: 'returns',
+    impls: 'Compare with', impl: 'Implementation', correct: 'Correct', plot: 'Fee by age', tested: 'age you test', right: 'correct fee', other: 'different result', error: 'error', years: 'years',
+    same: 'Same result for every age that you test.', caughtShort: 'caught', openShort: 'not caught', codeOf: 'Show the code',
+     caught: (n: number, t: number) => `${n} of ${t} bugs caught`, wrong: 'This example fails on the correct implementation, so the expectation is wrong. Check the requirement.',
+    code: 'As a Vitest file', dog: 'dog', cat: 'cat',
+    example: 'Example', got: 'returns',
   },
   de: {
-    intro: EXERCISE_DE.unit.intro,
     spec: 'Die Anforderung', examples: 'Deine Beispiele', species: 'Tierart', age: 'Alter (Jahre)', expected: 'Erwartet (Cent)', throws: 'Fehler', add: 'Beispiel hinzufügen', remove: 'Entfernen',
-    impls: 'Implementierungen', caught: (n: number, t: number) => `${n} von ${t} Bugs gefangen`, wrong: 'Dieses Beispiel scheitert an der korrekten Implementierung; die Erwartung ist also falsch. Prüfe die Anforderung.',
-    code: 'Als Vitest-Datei', dog: 'Hund', cat: 'Katze', passOnCorrect: 'besteht', fails: 'scheitert', caughtBy: 'gefangen', notCaught: 'noch nicht gefangen',
-    legend: 'Jede Zahl ist eines deiner Beispiele.', legendFails: 'scheitert an dieser Implementierung', legendCaught: 'Ein scheiterndes Beispiel fängt den Bug.',
-    cell: { pass: 'besteht', fail: 'scheitert', void: 'falsche Erwartung, zählt nicht' }, example: 'Beispiel', got: 'liefert',
+    impls: 'Vergleichen mit', impl: 'Implementierung', correct: 'Korrekt', plot: 'Gebühr nach Alter', tested: 'geprüftes Alter', right: 'korrekte Gebühr', other: 'anderes Ergebnis', error: 'Fehler', years: 'Jahre',
+    same: 'Gleiches Ergebnis für jedes geprüfte Alter.', caughtShort: 'gefangen', openShort: 'nicht gefangen', codeOf: 'Code ansehen',
+     caught: (n: number, t: number) => `${n} von ${t} Bugs gefangen`, wrong: 'Dieses Beispiel scheitert an der korrekten Implementierung; die Erwartung ist also falsch. Prüfe die Anforderung.',
+    code: 'Als Vitest-Datei', dog: 'Hund', cat: 'Katze',
+    example: 'Beispiel', got: 'liefert',
   },
 };
+
+const feeOf = (impl: number, sp: Species, age: number): number | 'throws' => { try { return IMPLS[impl]!.fn(sp, age); } catch { return 'throws'; } };
 
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
   let cases: Case[] = [{ species: 'dog', age: 3, expect: 12000 }, { species: 'dog', age: 10, expect: 6000 }];
   const tbody = h('tbody');
-  const implList = h('div', { class: 'grid', style: 'gap:8px' });
   const panel = resultPanel(lang);
   const counter = h('b');
   const vitest = h('pre', { tabindex: 0, class: 'sim-code', style: 'padding:8px 12px; white-space:pre' });
 
   const addBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { cases.push({ species: 'dog', age: 8, expect: 6000 }); render(); } }, `+ ${t.add}`);
 
+  /** The implementation drawn over the correct one: 0 = none. */
+  let shown = 0;
+  const chips = h('div', { class: 'un-chips', role: 'group', 'aria-label': t.impls });
+  const note = h('p', { class: 'un-note' });
+  const code = h('div', { class: 'body' });
+  const chart = plot(() => `${t.plot}: ${SP[lang].dog}, ${SP[lang].cat}. ${counter.textContent}`, (w) => (w < 560 ? 430 : 262), draw);
+
   root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    h('div', { class: 'sim-cols' },
-      h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.spec), h('ul', { style: 'margin:0' }, ...SPEC[lang].map((s) => h('li', {}, s)))),
+    bench([
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.examples, counter),
         h('table', { class: 'sim-table' }, h('thead', {}, h('tr', {}, h('th', {}, t.species), h('th', {}, t.age), h('th', {}, t.expected), h('th', {}, h('span', { class: 'visually-hidden' }, t.remove)))), tbody),
-        h('div', { class: 'sim-row', style: 'margin-top:8px' }, addBtn)),
-    ),
-    panel.el,
-    // a plain section, not a card: its rows are bordered disclosures already
-    h('div', { class: 'sim-sec' }, h('div', { class: 'sim-card-title' }, t.impls),
-      h('p', { class: 'sim-hint sim-legend' }, t.legend, ' ', h('span', { class: 'sim-pill hit', 'aria-hidden': 'true' }, h('span', { class: 'x' }, '✗'), '2'), ' ', `= ${t.legendFails}. ${t.legendCaught}`,
-        ' ', h('span', { class: 'sim-pill void', 'aria-hidden': 'true' }, '1'), ` = ${t.cell.void}.`),
-      implList),
+        h('div', { class: 'sim-row', style: 'margin-top:10px' }, addBtn)),
+      h('div', {}, h('div', { class: 'sim-card-title' }, t.spec), h('ul', { class: 'un-spec' }, ...SPEC[lang].map((s) => h('li', {}, s)))),
+    ],
+    stage(t.plot, chart.el, key(keyItem('k-hi', t.tested), keyItem('k-line', t.right), keyItem('k-line k-bad', t.other))),
+    h('div', {}, h('p', { class: 'sim-stage-title' }, t.impls), chips, note),
+    panel.el),
+    h('details', { class: 'disclose' }, h('summary', {}, t.codeOf), code),
     h('details', { class: 'disclose' }, h('summary', {}, t.code), h('div', { class: 'body' }, vitest)),
   ));
+
+  /** Two small charts, dog and cat: the fee as a step per year. Column −1 stands for all invalid ages. */
+  function draw(w: number, H: number) {
+    const stacked = w < 560, pw = stacked ? w : (w - 28) / 2, ph = stacked ? (H - 12) / 2 : H;
+    const MAX = 12, L = 46, TOP = 26, B = 34;
+    const out: SVGElement[] = [];
+    (['dog', 'cat'] as Species[]).forEach((sp, k) => {
+      const ox = stacked ? 0 : k * (pw + 28), oy = stacked ? k * (ph + 12) : 0;
+      const cw = (pw - L - 4) / (MAX + 2), base = ph - B;
+      const x = (age: number) => L + (Math.max(-1, Math.min(MAX, age)) + 1) * cw;
+      const y = (fee: number | 'throws') => (fee === 'throws' ? base - 9 : base - 26 - ((Math.max(0, Math.min(15000, fee)) / 15000) * (base - 26 - TOP)));
+      const g = svg('g', { transform: `translate(${ox} ${oy})` });
+      const mine = cases.map((c, i) => ({ c, i })).filter(({ c }) => c.species === sp);
+      const col = (age: number) => (age < 0 ? -1 : Math.min(MAX, Math.floor(age)));
+      for (const age of new Set(mine.map(({ c }) => col(c.age)))) g.append(svg('rect', { x: x(age), y: TOP - 6, width: cw, height: base - TOP + 6, class: 'un-tested' }));
+      for (const fee of [0, 6000, 12000]) g.append(svg('line', { x1: L, x2: pw, y1: y(fee), y2: y(fee), class: 'un-grid' }), svg('text', { x: L - 6, y: y(fee) + 4, 'text-anchor': 'end', class: 's' }, `${fee / 100} €`));
+      g.append(svg('text', { x: L - 6, y: y('throws') + 4, 'text-anchor': 'end', class: 's' }, t.error));
+      for (let a = -1; a <= MAX; a++) if (a < 1 || a % 2 === 0 || cw > 26) g.append(svg('text', { x: x(a) + cw / 2, y: base + 15, 'text-anchor': 'middle', class: 's' }, a < 0 ? '<0' : a === MAX ? `${a}+` : String(a)));
+      g.append(svg('line', { x1: L, x2: pw, y1: base, y2: base, class: 'axis' }), svg('text', { x: L, y: 13, class: 'b' }, sp === 'dog' ? t.dog : t.cat), svg('text', { x: pw, y: base + 30, 'text-anchor': 'end', class: 's' }, t.years));
+      const line = (impl: number, cls: string, only?: number) => {
+        for (let a = -1; a <= MAX; a++) {
+          const v = feeOf(impl, sp, a);
+          if (only !== undefined && v === feeOf(only, sp, a)) continue;
+          g.append(svg('line', { x1: x(a) + 1.5, x2: x(a) + cw - 1.5, y1: y(v), y2: y(v), class: cls }));
+        }
+      };
+      line(0, 'un-right');
+      if (shown) line(shown, 'un-other', 0);
+      // one pin per example, at the value it expects; pins on the same spot sit beside each other
+      const taken = new Map<string, number>();
+      for (const { c, i } of mine) {
+        const spot = `${col(c.age)}/${c.expect}`, n = taken.get(spot) ?? 0;
+        taken.set(spot, n + 1);
+        const cx = x(col(c.age)) + cw / 2 + n * 7, cy = y(c.expect);
+        const wrong = evaluate(cases).wrongCases[i];
+        g.append(svg('g', { class: `un-pin${wrong ? ' wrong' : ''}` }, svg('circle', { cx, cy, r: 10 }), svg('text', { x: cx, y: cy + 4.5, 'text-anchor': 'middle' }, String(i + 1))));
+      }
+      out.push(g);
+    });
+    return out;
+  }
 
   // Rows are created once per example and patched in place: rebuilding them on every change
   // would drop keyboard focus to <body> each time a value is committed.
@@ -181,28 +227,21 @@ export function mount(root: HTMLElement, lang: Lang) {
       syncRow(row, c, i, r.wrongCases[i]);
     });
     counter.textContent = t.caught(r.caught.length, r.total);
-    implList.replaceChildren(...r.rows.map(({ impl, results }) => {
-      const isCaught = r.caught.includes(impl.id);
-      // green = good for the learner: a failing example on a buggy implementation catches the bug;
-      // red only where the learner made a mistake (an example that fails on the correct implementation)
-      const badge = impl.buggy ? (isCaught ? pill('ok', `✓ ${t.caughtBy}`) : pill('idle', t.notCaught)) : (results.every((x) => x.outcome === 'pass') ? pill('ok', `✓ ${t.passOnCorrect}`) : pill('bad', `✗ ${t.fails}`));
-      // a failing example is neutral ✗ (the runner's meaning); green stays on the row's "caught" pill,
-      // red only on the correct implementation (a learner mistake); a wrong example counts for nothing
-      const cell = (fails: boolean, i: number) => (r.wrongCases[i] && impl.buggy ? 'void' : !fails ? 'pass' : impl.buggy ? 'fail' : 'bad') as 'pass' | 'fail' | 'bad' | 'void';
-      const CLS = { pass: 'idle', fail: 'hit', bad: 'bad', void: 'void' } as const;
-      const cells = h('span', { class: 'sim-row sim-cells', style: 'gap:3px' }, ...results.map((x, i) => {
-        const k = cell(x.outcome !== 'pass', i);
-        const sr = `${t.example} ${i + 1}: ${t.cell[k === 'bad' ? 'fail' : k]}${k === 'void' ? '' : ` (${t.got} ${x.got})`}`;
-        return h('span', { class: `sim-pill ${CLS[k]}`, title: sr },
-          k === 'fail' || k === 'bad' ? h('span', { class: 'x', 'aria-hidden': 'true' }, '✗') : null,
-          h('span', { 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 'visually-hidden' }, sr));
-      }));
-      const label = impl.buggy ? (isCaught ? BUG_LABEL[impl.id][lang] : `${lang === 'en' ? 'Implementation' : 'Implementierung'} ${IMPLS.indexOf(impl)}`) : BUG_LABEL.correct[lang];
-      return h('details', { class: 'disclose sim-impl' },
-        h('summary', {}, h('span', { class: 'sim-impl-name' }, label, ' ', roleTag(impl.buggy ? 'bug' : 'correct', lang)), h('span', { class: 'sim-impl-res' }, cells, badge)),
-        h('div', { class: 'body' }, ...results.flatMap((x,i) => cell(x.outcome !== 'pass', i) === 'fail'
-          ? [h('p', {class:'small'}, `${t.example} ${i+1} · ${t.expected}: ${cases[i]!.expect} → ${t.got}: ${x.got}`)] : []), codeView(impl.code)));
+    // chips: which bugs are caught, and which implementation is drawn over the correct one
+    chips.replaceChildren(...r.rows.map(({ impl }, i) => {
+      const caught = r.caught.includes(impl.id);
+      const name = !impl.buggy ? t.correct : caught ? BUG_LABEL[impl.id]![lang] : `${t.impl} ${i}`;
+      return h('button', { type: 'button', class: `un-chip${impl.buggy ? (caught ? ' caught' : ' open') : ''}`, 'aria-pressed': String(shown === i), 'data-impl': impl.id, onclick: () => { shown = i; render(); chips.querySelectorAll('button')[i]!.focus(); } },
+        impl.buggy ? h('span', { class: 'mark', 'aria-hidden': 'true' }, caught ? '✓' : '?') : null, name,
+        impl.buggy ? h('span', { class: 'visually-hidden' }, ` (${caught ? t.caughtShort : t.openShort})`) : null);
     }));
+    const row = r.rows[shown]!;
+    const hits = row.results.map((x, i) => ({ x, i })).filter(({ x, i }) => x.outcome === 'fail' && !(row.impl.buggy && r.wrongCases[i]));
+    note.replaceChildren(...(shown === 0 ? [] : hits.length
+      ? hits.map(({ x, i }) => h('span', {}, `${t.example} ${i + 1}: ${t.expected} ${cases[i]!.expect === 'throws' ? t.throws : cases[i]!.expect}, ${t.got} ${x.got === 'throws' ? t.throws : x.got}. `))
+      : [t.same]));
+    code.replaceChildren(codeView(row.impl.code));
+    chart.redraw();
     panel.show(unitView(unitOutcome(cases), lang));
     vitest.textContent = toVitest(cases);
   }

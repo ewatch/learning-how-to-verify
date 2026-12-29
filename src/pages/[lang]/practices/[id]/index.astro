@@ -17,7 +17,7 @@ import { inline } from '../../../../lib/inline';
 import { glosser } from '../../../../lib/gloss';
 import { practiceMarkdown } from '../../../../lib/markdown';
 import { socraticPrompt } from '../../../../lib/prompts';
-import { PETSTORE_COPY } from '../../../../data/petstore';
+import { TERMS } from '../../../../data/terms';
 
 export function getStaticPaths() {
   return (['en', 'de'] as Locale[]).flatMap((lang) => PRACTICES.map((p) => ({ params: { lang, id: p.id }, props: { lang, p } })));
@@ -31,74 +31,90 @@ const prev = PRACTICES[idx - 1], next = PRACTICES[idx + 1];
 const socratic = socraticPrompt(p, lang, 'js', practiceMarkdown(p, lang)).replace('JavaScript / TypeScript', '__PROGLANG__');
 const gl = glosser(lang); // first occurrence of each glossary term per page
 const thinkMore = p.think.slice(1);
-// phones only: the petstore sentence of the strip, shown under the first heading
-const psWhat = `<strong>${PETSTORE_COPY.inPetstore[lang]}:</strong> ${inline(p.domain.what[lang])}`;
-// phones only: with a simulator or visual, "Catches" moves below it so "Try it" / "See it" reaches the first screen
-const moveCatches = !!(p.sim || p.viz);
+/** Strengths and limits shown at once; the rest is one click away. */
+const SHOWN = 3;
 ---
 <Base lang={lang} path={`practices/${p.id}/`} md={`/${lang}/practices/${p.id}/index.md`} title={p.name[lang]} description={p.oneLiner[lang]}>
-  <article class="wrap practice" style={`--c: var(--l-${p.layer})`}>
-    <nav class="breadcrumb small" aria-label={t(lang, 'breadcrumb')}>
-      <ol>
-        <li><a href={href(lang)}>{t(lang, 'navFunnel')}</a></li>
-        <li><a href={href(lang, `#layer-${p.layer}`)}>{layer.name[lang]}</a></li>
-        <li><a href={href(lang, `practices/${p.id}/`)} aria-current="page">{p.name[lang]}</a></li>
-      </ol>
-    </nav>
-
+  <article class="practice" style={`--c: var(--l-${p.layer})`}>
     <header class="head">
-      <h1>{p.name[lang]}</h1>
-      <p class="intro" set:html={gl(p.intro[lang])} />
-      <dl class="def">
-        <div><dt>{t(lang, 'inOneSentence')}</dt><dd set:html={gl(p.oneLiner[lang])} /></div>
-        <div class:list={{ 'm-hide': moveCatches }}><dt>{t(lang, 'catches')}</dt><dd set:html={gl(p.catches[lang])} /></div>
-      </dl>
-      <WhereItSits p={p} lang={lang} />
+      <div class="wrap">
+        <nav class="breadcrumb small" aria-label={t(lang, 'breadcrumb')}>
+          <ol>
+            <li><a href={href(lang)}>{t(lang, 'navFunnel')}</a></li>
+            <li><a href={href(lang, `#layer-${p.layer}`)}>{layer.name[lang]}</a></li>
+            <li><a href={href(lang, `practices/${p.id}/`)} aria-current="page">{p.name[lang]}</a></li>
+          </ol>
+        </nav>
+        <div class="head-grid">
+          <div>
+            <h1>{p.name[lang]}</h1>
+            <p class="lede" set:html={gl(p.oneLiner[lang])} />
+          </div>
+          <WhereItSits p={p} lang={lang} />
+        </div>
+      </div>
     </header>
 
+    <div class="wrap">
     <nav class="toc" aria-label={t(lang, 'onThisPage')}>
-      <a href={p.sim ? '#try' : p.viz ? '#see' : '#worth'}>{p.sim ? t(lang, 'tryIt') : p.viz ? t(lang, 'seeIt') : t(lang, 'strengthsLimits')}</a>
-      {(p.sim || p.viz) && <a href="#worth">{t(lang, 'strengthsLimits')}</a>}
+      {(p.sim || p.viz) && <a href={p.sim ? '#try' : '#see'}>{t(lang, p.sim ? 'tryIt' : 'seeIt')}</a>}
+      <a href="#terms">{t(lang, 'vocabulary')}</a>
+      <a href="#worth">{t(lang, 'strengthsLimits')}</a>
       <a href="#evidence">{t(lang, 'evidence')}</a>
       <a href="#setup">{t(lang, 'setUp')}</a>
       <a href="#deeper">{t(lang, 'goDeeper')}</a>
     </nav>
 
     {!p.sim && p.viz && (
-      <section class="layer-section" id="see"><h2>{t(lang, 'seeIt')}</h2>
-        <p class="ps-what-m small" set:html={psWhat} />
+      <section class="exercise" id="see">
+        <div class="case"><h2>{t(lang, 'seeIt')}</h2><p set:html={gl(p.intro[lang])} /></div>
         <VizMount kind={p.viz.kind} mode={p.viz.mode} lang={lang} />
       </section>
     )}
 
     {p.sim && (
-      <section class="layer-section" id="try"><h2>{t(lang, 'tryIt')}</h2>
-        <p class="ps-what-m small" set:html={psWhat} />
+      <section class="exercise" id="try">
+        <div class="case"><h2>{t(lang, 'tryIt')}</h2><p set:html={gl(p.intro[lang])} /></div>
         <SimMount sim={p.sim} lang={lang} />
       </section>
     )}
 
-    <section class="layer-section" id="worth"><h2>{t(lang, 'strengthsLimits')}</h2>
-      {moveCatches && <dl class="def def-m"><div><dt>{t(lang, 'catches')}</dt><dd set:html={inline(p.catches[lang])} /></div></dl>}
-      <div class="grid cols-2">
-        <div><h3>{t(lang, 'strengths')}</h3><ul class="checks">{p.worth.map((x) => <li set:html={gl(x[lang])} />)}</ul></div>
-        <div><h3>{t(lang, 'limits')}</h3><ul class="limits">{p.limits.map((x) => <li set:html={gl(x[lang])} />)}</ul></div>
+    <section class="layer-section" id="terms">
+      <div class="rail"><h2>{t(lang, 'vocabulary')}</h2><p class="small muted">{t(lang, 'vocabularyLead')}</p></div>
+      <div>
+        <dl class="terms">{TERMS[p.id]!.map((x) => <div><dt set:html={inline(x.term[lang])} /><dd set:html={inline(x.def[lang])} /></div>)}</dl>
+        <p class="small more-terms"><a href={href(lang, `glossary/#words-${p.layer}`)}>{t(lang, 'moreTerms')}</a></p>
       </div>
-      <aside class="ai" aria-labelledby="ai-h">
-        <p class="ai-label" id="ai-h"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="2" /><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6" /></svg>{t(lang, 'withAgents')}</p>
-        <p class="ai-text" set:html={gl(p.ai[lang])} />
-      </aside>
     </section>
 
-    <section class="layer-section" id="evidence"><h2>{t(lang, 'evidence')}</h2>
+    <section class="layer-section" id="worth">
+      <div class="rail"><h2>{t(lang, 'strengthsLimits')}</h2></div>
+      <div>
+        {!p.sim && !p.viz && <p set:html={gl(p.intro[lang])} />}
+        <div class="grid cols-2 pros">
+          {([['strengths', 'checks', p.worth], ['limits', 'limits', p.limits]] as const).map(([key, cls, items]) => (
+            <div><h3>{t(lang, key)}</h3>
+              <ul class={cls}>{items.slice(0, SHOWN).map((x) => <li set:html={gl(x[lang])} />)}</ul>
+              {items.length > SHOWN && <details class="more"><summary>{items.length - SHOWN} {t(lang, 'moreN')}</summary><ul class={cls}>{items.slice(SHOWN).map((x) => <li set:html={gl(x[lang])} />)}</ul></details>}
+            </div>
+          ))}
+        </div>
+        <aside class="ai" aria-labelledby="ai-h">
+          <p class="ai-label" id="ai-h">{t(lang, 'withAgents')}</p>
+          <p class="ai-text" set:html={gl(p.ai[lang])} />
+        </aside>
+      </div>
+    </section>
+
+    <section class="layer-section" id="evidence"><div class="rail"><h2>{t(lang, 'evidence')}</h2></div>
       <Evidence general={p.evidence.general} ai={p.evidence.ai} lang={lang} inUse={IN_USE[p.id]} gl={gl} />
     </section>
 
-    <section class="layer-section" id="setup"><h2>{t(lang, 'setUp')}</h2>
-      <LangTabs p={p} lang={lang} socratic={socratic} />
+    <section class="layer-section" id="setup"><div class="rail"><h2>{t(lang, 'setUp')}</h2></div>
+      <div><LangTabs p={p} lang={lang} socratic={socratic} /></div>
     </section>
 
-    <section class="layer-section" id="deeper"><h2>{t(lang, 'goDeeper')}</h2>
+    <section class="layer-section" id="deeper"><div class="rail"><h2>{t(lang, 'goDeeper')}</h2></div><div>
       <h3>{t(lang, 'thinkFirst')}</h3>
       <div class="think">
         {p.think.slice(0, 1).map((q) => (
@@ -126,12 +142,13 @@ const moveCatches = !!(p.sim || p.viz);
       <h3>{t(lang, 'related')}</h3>
       <div class="grid cols-3">{p.related.map((id) => <PracticeCard p={PRACTICE_BY_ID.get(id)!} lang={lang} compact />)}</div>
       <p class="origin small muted">{t(lang, 'origin')}: {p.fromOverview ? t(lang, 'fromOverview') : t(lang, 'addedHere')} (<a href={href(lang, 'lifecycle/')}>{t(lang, 'navLifecycle')}</a>)</p>
-    </section>
+    </div></section>
 
     <nav class="pager" aria-label={t(lang, 'pagerLabel')}>
       {prev ? <a href={href(lang, `practices/${prev.id}/`)} rel="prev" data-nav="backward"><span class="pl small muted">← {t(lang, 'prevInFunnel')}</span><span class="nm">{prev.name[lang]}</span></a> : <span />}
       {next ? <a href={href(lang, `practices/${next.id}/`)} rel="next" data-nav="forward" class="nx"><span class="pl small muted">{t(lang, 'nextInFunnel')} →</span><span class="nm">{next.name[lang]}</span></a> : <span />}
     </nav>
+    </div>
   </article>
   <script is:inline src={`${BASE}/gloss.js`} defer></script>
 </Base>
@@ -161,43 +178,56 @@ const moveCatches = !!(p.sim || p.viz);
   .gloss-pop .gloss-def { display: block; color: var(--ink-2); margin-bottom: 6px; }
 </style>
 <style>
-  .head { padding-bottom: 14px; }
-  /* the strip may use the full width, so the petstore line stays on one line */
-  .head > :not(.strip) { max-width: 58rem; }
-  /* why first (a concrete problem), then the definition and the bug class as a compact block */
-  .head .intro { max-width: 36rem; /* ~75 characters: Atkinson's narrow "0" makes ch units run long */ text-wrap: pretty; margin: 0 0 20px; font-size: var(--fs-body); line-height: 1.55; color: var(--ink); }
-  /* the two definitions: small label above, same pattern as the facts strip below */
-  .def { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 14px 40px; font-size: var(--fs-ui); line-height: 1.5; color: var(--ink-2); max-width: 58rem; }
-  .def dt { margin-bottom: 2px; font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
-  .def dd { margin: 0; color: var(--ink); text-wrap: pretty; }
-  .toc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin: 4px 0 8px; padding: 10px 0; font-size: var(--fs-sm); border-block: 1px solid var(--rule); }
-  .toc + .layer-section { border-top: 0; }
+  /* title block in the colour of the funnel layer, full width */
+  .head { margin-top: -44px; padding: 22px 0 34px; background: color-mix(in srgb, var(--c) 13%, var(--paper)); border-bottom: 2px solid var(--ink); }
+  .head-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(19rem, 1fr); gap: 28px clamp(28px, 6vw, 88px); align-items: end; }
+  .head h1 { margin: 10px 0 16px; }
+  .head .lede { margin: 0; color: var(--ink); max-width: 36rem; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px 26px; padding: 14px 0; font-size: var(--fs-ui); }
   .toc a { color: var(--ink-2); text-decoration: none; padding-block: 2px; }
   .toc a:hover, .toc a:focus-visible { color: var(--ink); text-decoration: underline; }
-  .def-m { display: none; }
-  /* phones: keep "Try it" / "See it" on the first screen */
+  @media (max-width: 860px) { .head-grid { grid-template-columns: 1fr; align-items: start; } }
   @media (max-width: 560px) {
-    .head h1 { margin-bottom: 10px; }
-    .head .intro { font-size: var(--fs-ui); line-height: 1.5; margin-bottom: 10px; }
-    .def { font-size: var(--fs-sm); line-height: 1.45; gap: 10px; }
-    .def .m-hide { display: none; }
-    .def-m { display: grid; margin: 0 0 18px; }
+    .head { padding: 14px 0 20px; }
+    .head h1 { margin: 6px 0 10px; }
+    .head .lede { font-size: var(--fs-body); }
     /* one scrolling row instead of two wrapped ones; the fade shows that it continues */
-    .toc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 18px; padding-block: 6px; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+    .toc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 20px; padding-block: 6px; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
     .toc::-webkit-scrollbar { display: none; }
     .toc a { flex: none; padding-block: 8px; }
     .toc a:last-child { padding-inline-end: 28px; }
-    .toc + .layer-section { padding-top: 1.25rem; }
-    .head { padding-bottom: 12px; }
   }
-  .ps-what-m { display: none; margin: -4px 0 6px; color: var(--ink-2); }
-  @media (max-width: 560px) { .ps-what-m { display: block; } }
-  ul.checks li::marker { content: '✓  '; color: var(--ok); }
-  ul.limits li::marker { content: '–  '; color: var(--ink-3); }
-  .ai { margin: 20px 0 0; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--rule)); background: color-mix(in srgb, var(--c) 7%, var(--card)); border-radius: var(--radius); }
-  .ai-label { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 700; font-size: var(--fs-ui); color: var(--ink); }
-  .ai-label svg { color: var(--c); flex: none; }
-  .ai-text { margin: 0; font-size: var(--fs-ui); max-width: 33rem; }
+
+  /* the exercise: the concrete case beside its heading, then the bench over the full width */
+  .exercise { scroll-margin-top: 4.5rem; padding: 14px 0 48px; }
+  .case { display: grid; grid-template-columns: 13rem minmax(0, 46rem); gap: 6px 40px; margin-bottom: 20px; }
+  .case h2, .case p { margin: 0; }
+
+  /* reading sections: heading in a rail on the left, content on the right */
+  .layer-section { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 14px 40px; }
+  .layer-section > * { min-width: 0; }
+  .rail h2 { font-size: var(--fs-lg); margin: 0 0 4px; hyphens: auto; }
+  .rail p { margin: 0; }
+  @media (max-width: 860px) {
+    .layer-section, .case { grid-template-columns: minmax(0, 1fr); }
+    .rail h2 { font-size: var(--fs-h2); }
+  }
+
+  /* vocabulary: the word is the loud part */
+  .more-terms { margin: 22px 0 0; }
+  .terms { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 22px 36px; }
+  .terms dt { font: 750 var(--fs-lg)/1.2 var(--font-display); font-stretch: 104%; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .terms dd { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-ui); line-height: 1.45; }
+
+  .pros { gap: 20px 40px; }
+  .pros h3 { font-size: var(--fs-body); }
+  .pros ul { margin-bottom: 8px; font-size: var(--fs-ui); }
+  ul.checks li::marker { content: '+  '; font-weight: 700; color: var(--ok); }
+  ul.limits li::marker { content: '–  '; font-weight: 700; color: var(--bad); }
+  .ai { margin: 22px 0 0; padding: 16px 20px; background: #12181b; color: #e9eeec; border: 1px solid var(--rule); border-radius: var(--radius); }
+  .ai-label { margin: 0 0 4px; font-weight: 700; color: var(--hi); }
+  .ai-text { margin: 0; font-size: var(--fs-ui); max-width: 44rem; }
+  .ai :global(a.gloss:is(:hover, :focus-visible)) { color: #8fb8ff; }
   .more .think { margin: 6px 0 0; }
   .variants { margin: 0 0 20px; }
   .variants dt { font-weight: 700; margin-top: 8px; }
@@ -207,9 +237,9 @@ const moveCatches = !!(p.sim || p.viz);
   .think .disclose > summary { font-weight: 600; }
   /* below the fold: skip layout/paint until near the viewport (still found by Ctrl+F, anchors keep working) */
   #evidence, #setup, #deeper { content-visibility: auto; contain-intrinsic-size: auto none auto 42rem; }
-  .pager a { display: inline-flex; flex-direction: column; gap: 2px; padding-block: 6px; }
+  .pager { display: flex; justify-content: space-between; gap: 12px; padding-top: 26px; border-top: 2px solid var(--ink); flex-wrap: wrap; }
+  .pager a { display: inline-flex; flex-direction: column; gap: 2px; padding-block: 6px; text-decoration: none; }
   .pager .nx { text-align: end; align-items: flex-end; margin-inline-start: auto; }
-  .pager a { text-decoration: none; }
-  .pager .nm { text-decoration: underline; }
-  .pager { display: flex; justify-content: space-between; gap: 12px; padding-top: 26px; border-top: 1px solid var(--rule); flex-wrap: wrap; }
+  .pager .nm { font: 750 var(--fs-lg)/1.2 var(--font-display); color: var(--ink); }
+  .pager a:hover .nm { text-decoration: underline; }
 </style>

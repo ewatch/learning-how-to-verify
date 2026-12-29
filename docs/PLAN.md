@@ -36,6 +36,8 @@ Inclusion rule for new practices: widely recognised **and** catches a distinct b
 
 Revised 2026-11-16 after a UI review: the simulator moved ahead of "where it sits", and the two prompt blocks were merged.
 
+Revised 2026-12-29 (redesign): every practice page has a **Vocabulary** section with four or five specialist terms and a one-line meaning each (`src/data/terms.ts`). The glossary groups the same terms by practice.
+
 One new concept per screen; glossary popovers instead of inline definitions.
 
 ## Design rule: show, don't tell (decided 2026-11-16)
@@ -46,6 +48,11 @@ Human pages minimise reading; visual and interactive guidance comes first. The M
 - Evidence is shown as two compact meters; the findings and citations open on request.
 - Code notes appear on the marked lines (badge → note) and in the walkthrough, not as a list under the code.
 - New explanations are a visual, animation or interaction first, a sentence second.
+
+Simulators (decided 2026-12-29):
+- One question as the headline, controls on the left, one drawing on the right. The drawing shows the mechanism, not only the result: mutants as tiles, users as squares, patches as tracks through gates, requests as a sequence diagram.
+- The result panel shows the verdict, one reason and one next step. More reasons and the tool output are one click away.
+- No written prediction before a run and no introduction paragraph inside the simulator. The question replaces both.
 
 ## Wording (decided 2026-11-17)
 
@@ -80,7 +87,7 @@ Revised 2026-11-16 after a UI review.
 
 - Astro + TypeScript, content collections; no backend.
 - Runnable examples: CodeMirror 6 (replaceable). Mostly hand-written JS/TS teaching simulators (ported from the `formal-verification` demos on the Hetzner server, which stays untouched), real WASM only where worth it (Z3, Pyodide), lazy-loaded.
-- Fresh design: information architecture first, light design touch; light + dark mode.
+- Design (revised 2026-12-29): cool grey paper, black ink, one yellow for the next action and the current place, one hue per funnel layer; Archivo for headlines, Atkinson Hyperlegible for text; light + dark mode. The home page funnel is an exercise: twelve bugs, five layers to switch off.
 - No cookies, no analytics, no external fonts.
 - The site verifies itself: unit + property tests for engines, typecheck, lint, Playwright smoke tests (both languages), link checker, tool-data schema check, mutation testing of engines → "How this site verifies itself" page.
 

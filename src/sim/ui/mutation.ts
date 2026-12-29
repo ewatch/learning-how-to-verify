@@ -1,8 +1,9 @@
 import { illustrations } from '../../data/simulation-copy';
-import { h, codeView, codeEditor, pill, sleep, reducedMotion, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
+import { bench, h, codeView, codeEditor, sleep, reducedMotion, roleTag, resultPanel, stage, type Lang, type ResultView, type TagKind } from './kit';
+import './mutation.css';
 import { runWithCoverage } from '../engine/jsrun';
 import { vitestReport, vitestMessage } from '../engine/outcome';
-import { generateMutants, runMutant, mutationScore, mutationOutcome, strykerReport, type MutantKind, type MutantResult, type MutationOutcome, type MutationRun } from '../engine/mutate';
+import { generateMutants, runMutant, mutationScore, mutationOutcome, strykerReport, type Mutant, type MutantKind, type MutantResult, type MutationOutcome, type MutationRun } from '../engine/mutate';
 
 const fakeRepo = () => ({ saved: [] as unknown[], save(x: unknown) { this.saved.push(x); } });
 const fakeMailer = () => ({ sent: [] as unknown[], send(to: string, text: string) { this.sent.push({ to, text }); } });
@@ -14,8 +15,8 @@ export const EXAMPLES: Example[] = [
   {
     name: { en: 'Fee: boundaries', de: 'Gebühr: Grenzwerte' },
     explain: {
-      en: 'Senior pets (8 years or older) cost half. The tests cover <b>100% of the lines</b> and look complete. Run mutation testing and watch which mutants survive.',
-      de: 'Tiere ab 8 Jahren kosten die Hälfte. Die Tests decken <b>100 % der Zeilen</b> ab und wirken vollständig. Starte das Mutation Testing und achte darauf, welche Mutanten überleben.',
+      en: 'The tests run <b>every line</b>. Do they also check every line?',
+      de: 'Die Tests führen <b>jede Zeile</b> aus. Prüfen sie auch jede Zeile?',
     },
     code: `function adoptionFee(ageYears) {
   if (ageYears >= 8) {
@@ -49,8 +50,8 @@ test("boundary: 7 pays the full fee", () => {
   {
     name: { en: 'Reserve: weak assertions', de: 'Reservieren: schwache Assertions' },
     explain: {
-      en: 'Typical business code with side effects. The test calls the function but checks almost nothing: whether the pet is marked, saved, or the person notified goes unnoticed. The error case is not tested at all.',
-      de: 'Typischer Fachcode mit Seiteneffekten. Der Test ruft die Funktion auf, prüft aber fast nichts: Ob das Tier markiert, gespeichert oder die Person benachrichtigt wird, merkt niemand. Der Fehlerfall wird gar nicht getestet.',
+      en: 'The function saves and sends an email. The test checks almost nothing of that.',
+      de: 'Die Funktion speichert und sendet eine E-Mail. Der Test prüft davon fast nichts.',
     },
     code: `function reserve(pet, person, repo, mailer) {
   if (pet.reservedBy) {
@@ -84,8 +85,8 @@ test("a reserved pet cannot be reserved again", () => {
   {
     name: { en: 'Oldest pet: equivalent mutants', de: 'Ältestes Tier: äquivalente Mutanten' },
     explain: {
-      en: 'These tests are actually good. Still, two mutants survive because they behave <b>exactly like the original</b>. No test can kill such <b>equivalent mutants</b>; a human has to recognise and mark them. One <code>i--</code> mutant loops forever; it is caught by a timeout and counts as killed.',
-      de: 'Diese Tests sind eigentlich gut. Trotzdem überleben zwei Mutanten, weil sie sich <b>exakt wie das Original</b> verhalten. Solche <b>äquivalenten Mutanten</b> kann kein Test töten; ein Mensch muss sie erkennen und markieren. Ein <code>i--</code>-Mutant läuft endlos; ein Timeout fängt ihn, und er zählt als getötet.',
+      en: 'Two mutants survive good tests, because they behave <b>exactly like the original</b>. Mark them as equivalent. An <code>i--</code> mutant never ends; its timeout counts as killed.',
+      de: 'Zwei Mutanten überleben gute Tests, weil sie sich <b>exakt wie das Original</b> verhalten. Markiere sie als äquivalent. Ein <code>i--</code>-Mutant endet nie; sein Timeout zählt als getötet.',
     },
     code: `function oldestAge(ages) {
   let max = ages[0];
@@ -201,13 +202,13 @@ const R = {
 };
 
 const T = {
-  en: { run: 'Run mutation testing', running: 'Running…', better: 'Load better tests', reset: 'Reset tests', editCode: 'Edit code', editTests: 'Edit tests', done: 'Done editing', code: 'Code under test', tests: 'Tests', coverage: 'Line coverage', score: 'Mutation score', mutants: 'Mutants', killed: 'killed', survived: 'survived', timeout: 'timeout (killed)', invalid: 'does not compile', equivalent: 'equivalent', markEq: 'mark as equivalent', unmarkEq: 'equivalent (undo)', by: 'killed by', isEq: 'Is there any input for which this mutant behaves differently from the original? If not, it is equivalent.', notStarted: 'Not started yet.', checked: 'checked', click: 'Click a row to see the change.', col: ['#', 'Line', 'Change', 'Status'] },
-  de: { run: 'Mutation Testing starten', running: 'Läuft …', better: 'Bessere Tests laden', reset: 'Tests zurücksetzen', editCode: 'Code bearbeiten', editTests: 'Tests bearbeiten', done: 'Fertig', code: 'Getesteter Code', tests: 'Tests', coverage: 'Zeilenabdeckung', score: 'Mutation Score', mutants: 'Mutanten', killed: 'getötet', survived: 'überlebt', timeout: 'Timeout (getötet)', invalid: 'kompiliert nicht', equivalent: 'äquivalent', markEq: 'als äquivalent markieren', unmarkEq: 'äquivalent (zurücknehmen)', by: 'getötet durch', isEq: 'Gibt es überhaupt eine Eingabe, bei der sich dieser Mutant anders verhält als das Original? Wenn nicht, ist er äquivalent.', notStarted: 'Noch nicht gestartet.', checked: 'geprüft', click: 'Zeile anklicken, um die Änderung zu sehen.', col: ['#', 'Zeile', 'Änderung', 'Status'] },
+  en: { run: 'Run mutation testing', running: 'Running…', better: 'Load better tests', reset: 'Reset tests', editCode: 'Edit code', editTests: 'Edit tests', done: 'Done editing', code: 'Code under test', tests: 'Tests', coverage: 'Line coverage', score: 'Mutation score', mutants: 'Mutants', killed: 'killed', survived: 'survived', timeout: 'timeout (killed)', invalid: 'does not compile', equivalent: 'equivalent', markEq: 'mark as equivalent', unmarkEq: 'equivalent (undo)', by: 'killed by', isEq: 'Is there any input for which this mutant behaves differently from the original? If not, it is equivalent.', checked: 'checked', click: 'Each tile is one small change to the code', pick: 'Select a tile to see the change in the code.', line: 'line', wait: 'not run yet', covHint: 'lines that ran', scoreHint: 'changes that a test noticed' },
+  de: { run: 'Mutation Testing starten', running: 'Läuft …', better: 'Bessere Tests laden', reset: 'Tests zurücksetzen', editCode: 'Code bearbeiten', editTests: 'Tests bearbeiten', done: 'Fertig', code: 'Getesteter Code', tests: 'Tests', coverage: 'Zeilenabdeckung', score: 'Mutation Score', mutants: 'Mutanten', killed: 'getötet', survived: 'überlebt', timeout: 'Timeout (getötet)', invalid: 'kompiliert nicht', equivalent: 'äquivalent', markEq: 'als äquivalent markieren', unmarkEq: 'äquivalent (zurücknehmen)', by: 'getötet durch', isEq: 'Gibt es überhaupt eine Eingabe, bei der sich dieser Mutant anders verhält als das Original? Wenn nicht, ist er äquivalent.', checked: 'geprüft', click: 'Jede Kachel ist eine kleine Änderung am Code', pick: 'Wähle eine Kachel, um die Änderung im Code zu sehen.', line: 'Zeile', wait: 'noch nicht geprüft', covHint: 'Zeilen, die liefen', scoreHint: 'Änderungen, die ein Test bemerkt hat' },
 };
 
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
-  const S = { ex: 0, code: '', tests: '', results: [] as MutantResult[], eq: new Set<number>(), cov: null as null | { lines: number[]; hit: Set<number>; pct: number }, run: 0, sel: -1, editing: '' as '' | 'code' | 'tests' };
+  const S = { ex: 0, code: '', tests: '', results: [] as MutantResult[], all: [] as Mutant[], eq: new Set<number>(), cov: null as null | { lines: number[]; hit: Set<number>; pct: number }, run: 0, sel: -1, editing: '' as '' | 'code' | 'tests' };
 
   const exBar = h('div', { class: 'sim-row', role: 'group', 'aria-label': lang === 'en' ? 'Examples' : 'Beispiele' });
   const explain = h('p', { class: 'sim-intro' });
@@ -224,27 +225,21 @@ export function mount(root: HTMLElement, lang: Lang) {
   const testTag = h('span');
   const lastRun: { tests: number; error?: MutationRun['error']; report?: string } = { tests: 0 };
   let suite: TagKind | '' = 'weak';
-  const tbody = h('tbody');
-  const detail = h('div');
+  const wall = h('div', { class: 'mu-wall', role: 'group', 'aria-label': t.mutants });
+  const detail = h('div', { class: 'mu-detail' });
 
-  const metric = (label: string, val: HTMLElement, bar: HTMLElement, c: string) =>
-    h('div', { class: 'sim-metric' }, h('span', {}, label), val, h('div', { class: 'sim-meter', style: `--c:${c}` }, bar));
+  const metric = (label: string, hint: string, val: HTMLElement, bar: HTMLElement, cls: string) =>
+    h('div', { class: `mu-metric ${cls}` }, h('span', {}, h('b', {}, label), ` (${hint})`), h('div', { class: 'mu-bar' }, bar), val);
 
   const matrix = h('div');
   root.append(h('div', { class: 'sim' },
-    exBar, explain,
+    bench([exBar, explain, h('div', { class: 'sim-row' }, runBtn), h('div', { class: 'sim-row' }, betterBtn, resetBtn)],
+      stage(t.click, wall, detail),
+      h('div', { class: 'mu-metrics' }, metric(t.coverage, t.covHint, covVal, covBar, 'cov'), metric(t.score, t.scoreHint, scoreVal, scoreBar, 'score'))),
     h('div', { class: 'sim-cols' },
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.code, codeEditBtn), codeBox),
       h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, h('span', {}, t.tests, ' ', testTag), testEditBtn), testBox),
     ),
-    h('div', { class: 'sim-row' }, runBtn, betterBtn, resetBtn),
-    h('div', { class: 'sim-row' }, metric(t.coverage, covVal, covBar, 'var(--l-static)'), metric(t.score, scoreVal, scoreBar, 'var(--ok)')),
-    h('div', { class: 'sim-cols' },
-      h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.mutants, h('span', { class: 'small muted', style: 'text-transform:none;letter-spacing:0;font-weight:400' }, t.click)),
-        h('table', { class: 'sim-table' }, h('thead', {}, h('tr', {}, ...t.col.map((c) => h('th', {}, c)))), tbody)),
-      detail,
-    ),
-    // the verdict concludes the run: below the mutant list, so it never pushes the list down while it fills
     panel.el, matrix,
   ));
 
@@ -292,36 +287,28 @@ export function mount(root: HTMLElement, lang: Lang) {
   }
   function renderTests() { if (S.editing !== 'tests') testBox.replaceChildren(codeView(S.tests)); }
 
-  function status(r: MutantResult) {
-    if (r.status === 'killed') return pill('ok', `✓ ${t.killed}`);
-    if (r.status === 'timeout') return pill('ok', `⏱ ${t.timeout}`);
-    if (r.status === 'invalid') return pill('idle', t.invalid);
-    return S.eq.has(r.mutant.id) ? pill('idle', `≡ ${t.equivalent}`) : pill('bad', `✗ ${t.survived}`);
-  }
+  type State = 'wait' | 'killed' | 'survived' | 'equivalent' | 'invalid';
+  const stateOf = (r: MutantResult | undefined): State => (!r ? 'wait' : r.status === 'killed' || r.status === 'timeout' ? 'killed' : r.status === 'invalid' ? 'invalid' : S.eq.has(r.mutant.id) ? 'equivalent' : 'survived');
+  const MARK: Record<State, string> = { wait: '', killed: '✓', survived: '✗', equivalent: '≡', invalid: '–' };
+  const nameOf = (r: MutantResult | undefined) => (r?.status === 'timeout' ? t.timeout : { wait: t.wait, killed: t.killed, survived: t.survived, equivalent: t.equivalent, invalid: t.invalid }[stateOf(r)]);
 
+  /** One tile per mutant. All tiles are there before the run, so the wall fills instead of growing. */
   function renderRows() {
-    tbody.replaceChildren();
-    if (!S.results.length) { tbody.append(h('tr', {}, h('td', { colspan: 4, class: 'muted' }, t.notStarted))); return; }
-    const eqInfo = EXAMPLES[S.ex].equivalent ?? {};
-    for (const r of S.results) {
-      const cell = h('td', {}, h('code', {}, r.mutant.desc));
-      if (r.status === 'killed' || r.status === 'timeout') cell.append(h('div', { class: 'sim-hint' }, `${t.by} „${r.by}“: ${r.msg}`));
-      if (r.status === 'survived') {
-        const info = eqInfo[eqKey(r)];
-        cell.append(h('div', { class: 'sim-hint' }, S.eq.has(r.mutant.id) ? (info?.[lang] ?? '') : info ? t.isEq : `→ ${HINTS[r.mutant.kind][lang]}`));
-        cell.append(h('button', { class: 'btn ghost sm', type: 'button', style: 'margin-top:4px', onclick: (e: Event) => { e.stopPropagation(); S.eq.has(r.mutant.id) ? S.eq.delete(r.mutant.id) : S.eq.add(r.mutant.id); renderRows(); renderMetrics(true); } }, S.eq.has(r.mutant.id) ? t.unmarkEq : t.markEq));
-      }
-      const tr = h('tr', { 'data-click': '1', class: r.mutant.id === S.sel ? 'cur' : '', onclick: () => { S.sel = r.mutant.id; renderRows(); renderCode(); renderDetail(); } },
-        h('td', {}, String(r.mutant.id)), h('td', {}, String(r.mutant.line + 1)), cell, h('td', {}, status(r)));
-      tbody.append(tr);
-    }
+    wall.replaceChildren(...S.all.map((m, i) => {
+      const res = S.results[i], state = stateOf(res);
+      return h('button', { type: 'button', class: `mu-tile ${state}`, 'aria-pressed': String(m.id === S.sel), disabled: !res, onclick: () => { S.sel = m.id; renderRows(); renderCode(); renderDetail(); (wall.children[i] as HTMLElement).focus(); } },
+        h('span', { class: 'st', 'aria-hidden': 'true' }, MARK[state]), h('code', {}, m.desc), h('span', { class: 'ln' }, `${t.line} ${m.line + 1}`), h('span', { class: 'visually-hidden' }, nameOf(res)));
+    }));
   }
 
   function renderDetail() {
     const r = S.results.find((x) => x.mutant.id === S.sel);
-    if (!r) { detail.replaceChildren(); return; }
-    detail.replaceChildren(h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, `#${r.mutant.id}: ${r.mutant.desc}`),
-      h('ul', { tabindex: 0, class: 'sim-log' }, ...r.results.map((x) => h('li', { class: x.ok ? 'ok' : 'bad' }, `${x.ok ? '✓' : '✗'} ${x.name}${x.msg ? ` — ${x.msg}` : ''}`)))));
+    if (!r) { detail.replaceChildren(h('p', { class: 'muted' }, t.pick)); return; }
+    const info = (EXAMPLES[S.ex].equivalent ?? {})[eqKey(r)], marked = S.eq.has(r.mutant.id);
+    const line = r.status === 'killed' || r.status === 'timeout' ? `${t.by} „${r.by}“: ${r.msg}`
+      : r.status === 'invalid' ? '' : marked ? (info?.[lang] ?? '') : info ? t.isEq : HINTS[r.mutant.kind][lang];
+    detail.replaceChildren(h('p', {}, h('b', { class: stateOf(r) }, `${MARK[stateOf(r)]} ${nameOf(r)}`), ' ', h('code', {}, r.mutant.desc), ' ', line),
+      ...(r.status === 'survived' ? [h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (marked) S.eq.delete(r.mutant.id); else S.eq.add(r.mutant.id); renderRows(); renderDetail(); renderMetrics(true); detail.querySelector('button')?.focus(); } }, marked ? t.unmarkEq : t.markEq)] : []));
   }
 
   function renderMetrics(final = false, progress?: { done: number; total: number }) {
@@ -336,7 +323,7 @@ export function mount(root: HTMLElement, lang: Lang) {
   }
 
   function reset() {
-    S.run++; S.results = []; S.eq.clear(); S.cov = null; S.sel = -1;
+    S.run++; S.results = []; try { S.all = generateMutants(S.code); } catch { S.all = []; } S.eq.clear(); S.cov = null; S.sel = -1;
     matrix.replaceChildren(); panel.clear(); lastRun.error = undefined; lastRun.report = undefined; runBtn.disabled = false; runBtn.textContent = t.run;
     renderCode(); renderTests(); renderRows(); renderMetrics(); renderDetail();
   }
@@ -385,10 +372,11 @@ export function mount(root: HTMLElement, lang: Lang) {
         if (id !== S.run) return;
         S.results.push(runMutant(m, S.tests, lang, EXTRA));
         S.sel = m.id;
-        renderRows(); renderCode(); renderMetrics(false, { done: S.results.length, total: mutants.length });
+        renderRows(); renderCode(); renderDetail(); renderMetrics(false, { done: S.results.length, total: mutants.length });
         if (delay) await sleep(delay);
       }
-      S.sel = -1; renderRows(); renderCode(); renderMetrics(true);
+      // the first survivor is the interesting one: show its change right away
+      S.sel = S.results.find((r) => r.status === 'survived')?.mutant.id ?? -1; renderRows(); renderCode(); renderDetail(); renderMetrics(true);
     } catch (e) {
       lastRun.error = { kind: 'tests-fail', name: '—', msg: (e as Error).message };
       lastRun.report = `${(e as Error).name}: ${(e as Error).message}`;

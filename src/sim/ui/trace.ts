@@ -14,6 +14,6 @@ export function stepper(lang: Lang, title: string, count: number, draw: (index: 
     body.replaceChildren(draw(index));
   }
   render();
-  return h('div', { class: 'sim-card sim-trace' }, h('strong', {}, title), body,
+  return h('div', { class: 'sim-card sim-trace' }, title && h('strong', {}, title), body,
     count > 1 && h('div', { class: 'sim-row' }, back, position, next));
 }

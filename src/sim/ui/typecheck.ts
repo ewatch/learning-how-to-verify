@@ -1,4 +1,4 @@
-import { h, codeView, segmented, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
+import { bench, h, codeView, stage, segmented, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
 import { TYPE_REVISIONS, TYPECHECK_COPY as T, type TypeRevision } from '../../data/typecheck';
 import type { TypecheckResult } from '../engine/typecheck';
 import { typecheckOutcome, typecheckReport, EXPECTED, type TypecheckOutcome } from '../engine/typecheck-outcome';
@@ -91,6 +91,11 @@ export function typecheckView(o: TypecheckOutcome, report: string, lang: Lang): 
   };
 }
 
+const PIPE = {
+  en: { title: 'The way of a change to main', gate: 'Compiler', checks: 'Behaviour checks', merge: 'Merge', wait: 'waiting', none: 'not reached', errors: (n: number) => `✗ ${n} type error${n === 1 ? '' : 's'}`, ok: '✓ no type errors', pass: (a: number, b: number) => `${a === b ? '✓' : '✗'} ${a} of ${b} pass`, open: '✓ open' },
+  de: { title: 'Der Weg einer Änderung nach main', gate: 'Compiler', checks: 'Verhaltenstests', merge: 'Merge', wait: 'wartet', none: 'nicht erreicht', errors: (n: number) => `✗ ${n} Typfehler`, ok: '✓ keine Typfehler', pass: (a: number, b: number) => `${a === b ? '✓' : '✗'} ${a} von ${b} bestehen`, open: '✓ offen' },
+};
+
 export function mount(root: HTMLElement, lang: Lang) {
   let revision: TypeRevision = 'unchecked';
   let strict = true;
@@ -98,6 +103,13 @@ export function mount(root: HTMLElement, lang: Lang) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const code = h('div');
   const output = h('div', { 'data-typecheck-output': '' });
+  const pipe = h('ol', { class: 'sim-pipe tc-pipe' });
+  const drawPipe = (r?: TypecheckResult) => {
+    const p = PIPE[lang], blocked = Boolean(r?.diagnostics.length), passed = r?.checks.filter((c) => c.pass).length ?? 0, all = r?.checks.length ?? 0;
+    const boxes: [string, string, string][] = !r ? [[p.gate, '', p.wait], [p.checks, '', p.wait], [p.merge, '', p.wait]]
+      : [[p.gate, blocked ? 'bad' : 'ok', blocked ? p.errors(r.diagnostics.length) : p.ok], [p.checks, blocked ? 'skipped' : passed === all ? 'ok' : 'bad', blocked ? p.none : p.pass(passed, all)], [p.merge, !blocked && passed === all ? 'ok' : 'skipped', !blocked && passed === all ? p.open : p.none]];
+    pipe.replaceChildren(...boxes.map(([name, cls, text]) => h('li', { class: `sim-box ${cls}` }, h('code', {}, name), h('b', {}, text))));
+  };
   const panel = resultPanel(lang);
   const run = h('button', { type: 'button', class: 'btn', onclick: check }, T.run[lang]);
   const current = () => TYPE_REVISIONS.find((r) => r.id === revision)!;
@@ -112,6 +124,7 @@ export function mount(root: HTMLElement, lang: Lang) {
   function reset() {
     stop();
     code.replaceChildren(codeView(current().code));
+    drawPipe();
     output.replaceChildren(h('p', { class: 'muted small' }, T.ready[lang]));
     panel.clear();
   }
@@ -121,6 +134,7 @@ export function mount(root: HTMLElement, lang: Lang) {
   }
   function render(result: TypecheckResult) {
     const blocked = result.diagnostics.length > 0;
+    drawPipe(result);
     output.replaceChildren(h('p', { class: 'sim-hint' }, blocked ? T.blocked[lang] : T.passed[lang]));
     if (blocked) {
       const diagnostics = result.diagnostics.map((d) => `reserve.ts(${d.line},${d.column}): error TS${d.code}: ${d.message}`).join('\n');
@@ -129,10 +143,6 @@ export function mount(root: HTMLElement, lang: Lang) {
       output.append(h('ul', { class: 'sim-log' }, ...result.checks.map((c) =>
         h('li', { class: c.pass ? 'ok' : 'bad' }, `${c.pass ? 'PASS' : 'FAIL'} ${T.checks[c.id][lang]}\n  ${c.got}`))));
     }
-    const missing = result.checks.find(c => c.id === 'missing');
-    if (missing || revision === 'unchecked') output.append(h('div', {class:'sim-card sim-trace'},
-      h('strong', {}, T.checks.missing[lang]),
-      h('code', {}, 'pets[id] → undefined → ' + (blocked ? 'TS18048' : missing?.pass ? 'if (!pet) → "missing"' : 'pet.reservedBy → TypeError'))));
     panel.show(typecheckView(typecheckOutcome(revision, strict, result, current().code), typecheckReport(result), lang));
   }
   function check() {
@@ -153,16 +163,11 @@ export function mount(root: HTMLElement, lang: Lang) {
       worker.postMessage({ revision, strict });
     } catch { fail(); }
   }
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, T.intro[lang]),
+  root.append(h('div', { class: 'sim' }, bench([
     segmented(T.revision[lang], TYPE_REVISIONS.map((r) => ({ value: r.id, label: r.label[lang], tag: roleTag(REV_TAG[r.id], lang) })), revision, (value) => { revision = value; reset(); }),
-    code,
-    h('div', { class: 'sim-row' }, run,
-      h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: true, onchange: (event: Event) => { strict = (event.target as HTMLInputElement).checked; reset(); } }), T.strict[lang])),
-    output,
-    panel.el,
-    h('p', { class: 'sim-hint' }, T.scope[lang]),
-  ));
+    h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: true, onchange: (event: Event) => { strict = (event.target as HTMLInputElement).checked; reset(); } }), T.strict[lang]),
+    run,
+  ], stage(PIPE[lang].title, pipe), code, output, panel.el, h('p', { class: 'small muted', style: 'margin:0' }, T.scope[lang]))));
   window.addEventListener('pagehide', stop, { once: true });
   reset();
 }

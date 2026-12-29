@@ -1,7 +1,7 @@
 import { illustrations } from '../../data/simulation-copy';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, segmented, sleep, reducedMotion, rng, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
+import { bench, h, key, keyItem, plot, segmented, stage, svg, sleep, reducedMotion, rng, roleTag, resultPanel, type Lang, type ResultView, type TagKind } from './kit';
 import { thresholds, STAGES, MIN_HITS, runStage, canaryOutcome, canaryReport, type Bug, type StageResult, type CanaryOutcome } from '../engine/canary';
+import './canary.css';
 
 type CV = CanaryOutcome['values'];
 const BUG_TAG: Record<Bug, TagKind> = { none: 'correct', errors: 'bug', silent: 'bug' };
@@ -86,140 +86,95 @@ export function canaryView(o: CanaryOutcome, report: string, lang: Lang): Result
 
 const T = {
   en: {
-    intro: 'Compare v2 with v1 at 5%, 25%, and 50% traffic. If those checks pass, v2 receives all requests. Pick a bug in v2 and whether a business metric is checked.',
-    bug: 'Version 2 has…', bugs: { none: 'no bug', errors: 'a crash bug (8% errors)', silent: 'a silent bug (wrong price, status 200)' },
-    biz: 'Analysis also watches a business metric: share of reservations with the wrong price',
-    start: 'Start rollout', users: 'users', stage: 'Stage', err: 'errors', wrong: 'wrong price', decision: 'Decision',
-    promote: 'continue', rollback: 'roll back', reasons: { errors: `v2 error rate above v1 + 1%, at least ${MIN_HITS} errors`, business: `v2 wrong-price rate above v1 + 1%, at least ${MIN_HITS} wrong prices` },
-    notMeasured: 'not measured', requests: 'requests', complete: 'full rollout',
-    chart: 'Traffic diagram: requests go from users to v1 or v2; the share for v2 grows with each stage. Requests that hit the bug are coloured. The table below lists each stage.',
+    bug: 'Version 2 has …', bugs: { none: 'no bug', errors: 'a crash bug (8% errors)', silent: 'a silent bug (wrong price, status 200)' },
+    biz: 'Also measure the share of wrong prices',
+    start: 'Start rollout', title: 'Each square is 10 requests', v1: 'v1', v2: 'v2', hit: 'request with the bug',
+    err: 'Errors', wrong: 'Wrong prices', limit: 'limit', notMeasured: 'not measured', noBase: 'no v1 left to compare with', few: (n: number) => `only ${n} requests, needs ${MIN_HITS}`,
+    promote: 'Continue', rollback: 'Roll back', complete: 'Rollout complete', wait: 'waiting', stage: 'Stage',
   },
   de: {
-    intro: EXERCISE_DE.canary.intro,
     bug: 'Version 2 hat …', bugs: { none: 'keinen Fehler', errors: 'einen Absturzfehler (8 % Fehler)', silent: 'einen stillen Fehler (falscher Preis, Status 200)' },
-    biz: 'Analyse beobachtet auch eine Geschäftsmetrik: Anteil der Reservierungen mit falschem Preis',
-    start: 'Rollout starten', users: 'Nutzer', stage: 'Stufe', err: 'Fehler', wrong: 'falscher Preis', decision: 'Entscheidung',
-    promote: 'weiter', rollback: 'zurückrollen', reasons: { errors: `Fehlerrate v2 über v1 + 1 %, mindestens ${MIN_HITS} Fehler`, business: `Falschpreis-Rate v2 über v1 + 1 %, mindestens ${MIN_HITS} falsche Preise` },
-    notMeasured: 'nicht gemessen', requests: 'Requests', complete: 'Rollout abgeschlossen',
-    chart: 'Verkehrsdiagramm: Anfragen gehen von den Nutzern an v1 oder v2; der Anteil für v2 wächst mit jeder Stufe. Anfragen, die den Fehler treffen, sind farbig. Die Tabelle darunter listet jede Stufe.',
+    biz: 'Auch den Anteil falscher Preise messen',
+    start: 'Rollout starten', title: 'Jedes Quadrat steht für 10 Requests', v1: 'v1', v2: 'v2', hit: 'Request mit Fehler',
+    err: 'Fehler', wrong: 'Falsche Preise', limit: 'Grenze', notMeasured: 'nicht gemessen', noBase: 'kein v1 mehr zum Vergleichen', few: (n: number) => `nur ${n} Requests, nötig sind ${MIN_HITS}`,
+    promote: 'Weiter', rollback: 'Rollback', complete: 'Rollout abgeschlossen', wait: 'wartet', stage: 'Stufe',
   },
 };
 
+const SIDE = 20; // 20 × 20 squares = one analysis window of 4,000 requests
+
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
-  const S = { bug: 'errors' as Bug, biz: false, run: 0 };
-  const W = 640, H = 170;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.setAttribute('class', 'sim-chart');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', t.chart);
-  const tbody = h('tbody');
-  const panel = resultPanel(lang);
-  let seed = 1001;
-  const chart = h('div');
   const label = illustrations[lang];
+  const S = { bug: 'errors' as Bug, biz: false, run: 0 };
+  let seed = 1001;
+  let stages: StageResult[] = [];
+  const panel = resultPanel(lang);
+  const cols = h('ol', { class: 'cn-stages' });
   const startBtn = h('button', { class: 'btn', type: 'button', onclick: () => start() }, t.start);
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    h('div', { class: 'sim-row' }, segmented(t.bug, (['none', 'errors', 'silent'] as Bug[]).map((b) => ({ value: b, label: t.bugs[b], tag: roleTag(BUG_TAG[b], lang) })), S.bug, (v) => { S.bug = v; reset(); })),
-    h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e: Event) => { S.biz = (e.target as HTMLInputElement).checked; reset(); } }), t.biz, ' ', roleTag('gate', lang)),
-    h('div', { class: 'sim-row' }, startBtn, h('button', {type:'button', class:'btn ghost sm', onclick: () => { seed++; start(); }}, label.traffic), h('span', {class:'small'}, label.policy)),
-    h('div', { class: 'sim-card' }, svg),
-    h('table', { class: 'sim-table' }, h('thead', {}, h('tr', {}, h('th', {}, t.stage), h('th', {}, 'v1'), h('th', {}, 'v2'), h('th', {}, t.decision))), tbody),
-    chart, panel.el,
-  ));
+  root.append(h('div', { class: 'sim' }, bench([
+    segmented(t.bug, (['none', 'errors', 'silent'] as Bug[]).map((b) => ({ value: b, label: t.bugs[b], tag: roleTag(BUG_TAG[b], lang) })), S.bug, (v) => { S.bug = v; reset(); }),
+    h('label', { class: 'inline' }, h('input', { type: 'checkbox', onchange: (e: Event) => { S.biz = (e.target as HTMLInputElement).checked; reset(); } }), h('span', {}, t.biz, ' ', roleTag('gate', lang))),
+    h('div', { class: 'sim-row' }, startBtn, h('button', { type: 'button', class: 'btn ghost', onclick: () => { seed++; start(); } }, label.traffic)),
+  ],
+  stage(t.title, cols, key(keyItem('cn-k1', t.v1), keyItem('cn-k2', t.v2), keyItem('k-bad', t.hit))),
+  panel.el)));
 
-  type Dot = { x: number; lane: 1 | 2; bad: boolean; el: SVGCircleElement };
-  let dots: Dot[] = [];
-  let weight = 0;
-  const laneY = (l: 1 | 2) => (l === 1 ? 52 : 122);
+  /** The window as squares: v2 fills up from the bottom, requests that hit the bug are red. */
+  const squares = (weight: number, s?: StageResult) => plot(`${weight}% v2`, (w) => w, (w) => {
+    const step = w / SIDE, size = Math.max(2, step - 1.5);
+    const total = SIDE * SIDE, v2 = s ? Math.round(s.v2.req / 10) : 0, bad = s ? s.v2.err + s.v2.wrong : 0, hits = bad ? Math.max(1, Math.round(bad / 10)) : 0;
+    return Array.from({ length: total }, (_, i) => {
+      const fromEnd = total - 1 - i; // 0 = last square
+      // spread the hits over the v2 area instead of drawing one red block
+      const isV2 = fromEnd < v2, hit = isV2 && hits > 0 && Math.floor((fromEnd * hits) / v2) !== Math.floor(((fromEnd - 1) * hits) / v2);
+      return svg('rect', { x: (i % SIDE) * step, y: Math.floor(i / SIDE) * step, width: size, height: size, class: !s ? 'cn-0' : hit ? 'cn-hit' : isV2 ? 'cn-2' : 'cn-1' });
+    });
+  });
 
-  function frame(svgW = W) {
-    svg.innerHTML = `
-      <rect x="4" y="66" width="70" height="40" rx="6" fill="var(--paper-2)" stroke="var(--rule-strong)"/><text x="39" y="90" text-anchor="middle">${t.users}</text>
-      <rect x="${svgW - 130}" y="28" width="120" height="48" rx="6" fill="color-mix(in srgb, var(--l-static) 14%, var(--card))" stroke="var(--l-static)"/>
-      <text x="${svgW - 70}" y="56" text-anchor="middle" style="fill:var(--ink);font-weight:700">v1 · ${100 - weight}%</text>
-      <rect x="${svgW - 130}" y="98" width="120" height="48" rx="6" fill="color-mix(in srgb, var(--l-verification) 16%, var(--card))" stroke="var(--l-verification)"/>
-      <text x="${svgW - 70}" y="126" text-anchor="middle" style="fill:var(--ink);font-weight:700">v2 · ${weight}%</text>`;
-    for (const d of dots) svg.append(d.el);
+  function gauge(name: string, x: ReturnType<typeof thresholds>[number] | null, why: string) {
+    if (!x) return h('div', { class: 'cn-gauge off' }, h('b', {}, name), h('div', { class: 'cn-bar' }), h('span', {}, why));
+    const scale = Math.max(0.02, x.limit, x.observed) * 1.12;
+    const bar = h('div', { class: 'cn-bar' }, h('i', { style: `width:${(100 * x.observed) / scale}%`, class: x.crossed ? 'bad' : '' }), h('u', { style: `left:${(100 * x.limit) / scale}%` }));
+    return h('div', { class: `cn-gauge${x.crossed ? ' crossed' : ''}` }, h('b', {}, `${name} ${p1(x.observed * 100, lang)}`), bar,
+      h('span', {}, `${t.limit} ${p1(x.limit * 100, lang)}${x.observed > x.limit && !x.crossed ? `, ${t.few(x.hits)}` : ''}`));
   }
 
-  function spawn(r: () => number) {
-    const lane: 1 | 2 = r() * 100 < weight ? 2 : 1;
-    const bad = lane === 2 && S.bug !== 'none' && r() < (S.bug === 'errors' ? 0.08 : 0.3);
-    const el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    el.setAttribute('r', '4');
-    el.setAttribute('fill', bad ? (S.bug === 'errors' ? 'var(--bad)' : 'var(--warn)') : 'var(--ink-3)');
-    // drawn right away: `frame()` only re-attaches dots when a stage changes, so traffic would
-    // otherwise appear in bursts at stage changes and leave the lanes empty in between
-    el.setAttribute('cx', '74');
-    el.setAttribute('cy', '86');
-    svg.append(el);
-    dots.push({ x: 74, lane, bad, el });
+  function column(weight: number, i: number) {
+    const s = stages[i];
+    const stopped = !s && stages.at(-1)?.decision === 'rollback';
+    const checks = s ? thresholds(s, S.biz) : [];
+    const none = s?.weight === 100 ? t.noBase : '';
+    return h('li', { class: `cn-stage${s ? ` ${s.decision}` : stopped ? ' never' : ''}`, 'data-weight': weight },
+      h('strong', { class: 'cn-w' }, `${weight}${lang === 'de' ? ' %' : '%'} v2`), squares(weight, s).el,
+      s ? gauge(t.err, checks.find((c) => c.metric === 'err') ?? null, none) : null,
+      s ? gauge(t.wrong, checks.find((c) => c.metric === 'wrong') ?? null, S.biz ? none : t.notMeasured) : null,
+      h('p', { class: 'cn-decision' }, !s ? (stopped ? '' : t.wait) : s.decision === 'rollback' ? `↩ ${t.rollback}` : s.weight === 100 ? t.complete : `${t.promote} →`));
   }
+  const render = () => cols.replaceChildren(...STAGES.map(column));
 
-  let anim = 0;
-  function animate(r: () => number) {
-    cancelAnimationFrame(anim);
-    const loop = () => {
-      if (Math.random() < 0.6) spawn(r);
-      for (const d of dots) {
-        d.x += 4;
-        const tx = W - 140, y0 = 86, y1 = laneY(d.lane);
-        const p = Math.min(1, (d.x - 74) / (tx - 74));
-        d.el.setAttribute('cx', String(d.x));
-        d.el.setAttribute('cy', String(y0 + (y1 - y0) * Math.min(1, p * 1.6)));
-      }
-      dots = dots.filter((d) => { if (d.x > W - 140) { d.el.remove(); return false; } return true; });
-      anim = requestAnimationFrame(loop);
-    };
-    anim = requestAnimationFrame(loop);
-  }
-
-  function row(s: StageResult) {
-    const pct = (n: number, d: number) => (d ? `${((100 * n) / d).toFixed(1)}%` : '–');
-    const cell = (c: StageResult['v1']) => h('td', {}, `${n(c.req, lang)} ${t.requests}`, h('br'), `${t.err} ${pct(c.err, c.req)}`, h('br'), h('span', { class: 'muted small' }, S.biz ? `${t.wrong} ${pct(c.wrong, c.req)}` : `${t.wrong}: ${t.notMeasured}`));
-    return h('tr', { class: s.decision === 'rollback' ? 'cur' : '' }, h('td', {}, `${s.weight}%`), cell(s.v1), cell(s.v2),
-      h('td', {}, s.decision === 'rollback' ? h('span', { class: 'sim-pill bad' }, `↩ ${t.rollback}`) : h('span', { class: 'sim-pill ok' }, s.weight === 100 ? t.complete : `→ ${t.promote}`), s.reason ? h('div', { class: 'sim-hint' }, t.reasons[s.reason]) : ''));
-  }
-
-  function reset() { S.run++; cancelAnimationFrame(anim); dots = []; weight = 0; tbody.replaceChildren(); chart.replaceChildren(); panel.clear(); frame(); startBtn.disabled = false; }
+  function reset() { S.run++; stages = []; panel.clear(); render(); startBtn.disabled = false; }
 
   async function start() {
     reset();
     const id = S.run;
     startBtn.disabled = true;
     const r = rng(seed);
-    const stages: StageResult[] = [];
-    if (!reducedMotion()) animate(rng(seed));
-    for (const w of STAGES) {
-      weight = w; frame();
-      if (!reducedMotion()) await sleep(1400);
+    for (const [i, w] of STAGES.entries()) {
+      if (i && !reducedMotion()) await sleep(700);
       if (id !== S.run) return;
       const s = runStage(w, { bug: S.bug, businessMetric: S.biz, seed: 0 }, r);
       stages.push(s);
-      tbody.append(row(s));
-      const rates = thresholds(s, S.biz);
-      if (rates.length) {
-        const scale = Math.max(.02, ...rates.flatMap(x => [x.limit, x.observed])) * 1.1;
-        chart.replaceChildren(h('div', { class:'sim-card sim-trace' },
-          h('strong', {}, `${t.stage} ${w}%`), h('div', { class: 'small muted' }, label.threshold),
-          ...rates.map(x => h('div', {},
-            h('div', { class:'small' }, `${x.metric === 'err' ? t.err : t.wrong} · v1 ${p1(x.baseline*100,lang)} · ${label.limit} ${p1(x.limit*100,lang)} · v2 ${p1(x.observed*100,lang)}${x.observed > x.limit && !x.crossed ? ` (${x.hits} < ${MIN_HITS})` : ''} ${x.crossed ? '✗' : '✓'}`),
-            h('div', { class:'sim-meter', style:'position:relative' },
-              h('i', { style:`width:${100*x.observed/scale}%;background:var(--${x.crossed ? 'bad':'ok'})` }),
-              h('span', { style:`position:absolute;inset-block:0;left:${100*x.limit/scale}%;border-left:2px solid var(--ink)` }))))));
-      }
-      if (s.decision === 'rollback') { weight = 0; frame(); break; }
+      cols.children[i]!.replaceWith(column(w, i));
+      if (s.decision === 'rollback') break;
     }
-    if (!reducedMotion()) await sleep(900);
+    if (!reducedMotion()) await sleep(400);
     if (id !== S.run) return;
-    cancelAnimationFrame(anim); dots = []; frame();
+    render();
     const opts = { bug: S.bug, businessMetric: S.biz };
     panel.show(canaryView(canaryOutcome(opts, stages), canaryReport(opts, stages), lang));
     startBtn.disabled = false;
   }
-  frame();
+  render();
 }

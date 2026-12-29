@@ -1,5 +1,5 @@
 .pv { margin: 0; }
-.pv-stage { --vz-max: 560px; }
+.pv-stage { --vz-max: 700px; }
 .pv-stage svg { overflow: visible; }
 .pv svg text { font-family: inherit; font-size: 12.5px; fill: var(--ink-2); }
 .pv svg .tb { fill: var(--ink); font-weight: 600; }

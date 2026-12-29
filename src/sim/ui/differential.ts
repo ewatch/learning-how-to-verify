@@ -1,8 +1,8 @@
 import { simulationCopy } from '../../data/simulation-copy';
 import { stepper } from './trace';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeView, segmented, roleTag, resultPanel, type Lang, type ResultView } from './kit';
-import { OLD, NEW, breakdown, priceSteps, compare, differentialOutcome, differentialReport, type Diff, type DiffOutcome } from '../engine/differential';
+import { bench, codeView, h, key, keyItem, plot, resultPanel, roleTag, segmented, stage, svg, type Lang, type ResultView } from './kit';
+import './differential.css';
+import { OLD, NEW, VOUCHERS, priceSteps, samples, differentialOutcome, differentialReport, type Diff, type DiffOutcome, type Sample } from '../engine/differential';
 
 type DV = DiffOutcome['values'];
 const nf = (x: number, l: Lang) => x.toLocaleString(l);
@@ -65,72 +65,85 @@ export function differentialView(o: DiffOutcome, lang: Lang): ResultView {
 
 const T = {
   en: {
-    intro: 'An agent was asked to "clean up" the voucher pricing. All existing example tests still pass. Run the old and the new version side by side on 2,000 random prices and voucher codes, and compare.',
-    old: 'Old (reference)', neu: 'New', run: 'Compare on 2,000 inputs', allow: 'Accept intended change: lower-case voucher codes now work',
+    old: 'Old (reference)', neu: 'New version', run: 'Compare 2,000 inputs', allow: 'Accept the intended change: lower-case codes now work',
     versions: { round: 'Refactor 1', ceil: 'Refactor 2', integer: 'Refactor 3' },
-    agree: (a: number, n: number) => `${a.toLocaleString('en')} of ${n.toLocaleString('en')} inputs satisfy the comparison policy`,
-    diffs: 'Differences', minimal: 'Smallest differing price',
-    intended: 'intended', cents: 'cents', voucher: 'voucher', empty: '(none)',
+    title: 'Each dot is one input: a price and a voucher code', none: 'no code', same: 'same price', intended: 'different, intended', unexpected: 'different, unexpected',
+    empty: 'Old and new version have not run yet.', code: 'Show both versions of the code', price: 'price',
   },
   de: {
-    intro: EXERCISE_DE.differential.intro,
-    old: 'Alt (Referenz)', neu: 'Neu', run: 'Auf 2.000 Eingaben vergleichen', allow: 'Gewollte Änderung akzeptieren: Gutscheincodes in Kleinbuchstaben funktionieren jetzt',
+    old: 'Alt (Referenz)', neu: 'Neue Version', run: '2.000 Eingaben vergleichen', allow: 'Gewollte Änderung akzeptieren: Codes in Kleinbuchstaben gelten jetzt',
     versions: { round: 'Refactor 1', ceil: 'Refactor 2', integer: 'Refactor 3' },
-    agree: (a: number, n: number) => `${a.toLocaleString('de')} von ${n.toLocaleString('de')} Eingaben erfüllen die Vergleichsregel`,
-    diffs: 'Unterschiede', minimal: 'Kleinster abweichender Preis',
-    intended: 'gewollt', cents: 'Cent', voucher: 'Gutschein', empty: '(keiner)',
+    title: 'Jeder Punkt ist eine Eingabe: ein Preis und ein Gutscheincode', none: 'kein Code', same: 'gleicher Preis', intended: 'anders, gewollt', unexpected: 'anders, unerwartet',
+    empty: 'Alte und neue Version sind noch nicht gelaufen.', code: 'Beide Versionen des Codes ansehen', price: 'Preis',
   },
 };
 
-export function mount(root: HTMLElement, lang: Lang) {
-  const t = T[lang];
-  const S = { v: 'round', allow: true, seed: 8 };
-  const newCode = h('div');
-  const out = h('div', { class: 'grid', style: 'gap:10px' });
-  const panel = resultPanel(lang);
+const RUNS = 2000, MAX = 20000;
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    h('div', { class: 'sim-row' }, segmented(t.neu, NEW.map((n) => ({ value: n.id, label: t.versions[n.id as keyof typeof t.versions], tag: roleTag(n.kind === 'integer' ? 'correct' : 'bug', lang) })), S.v, (v) => { S.v = v; render(); out.replaceChildren(); panel.clear(); })),
-    h('div', { class: 'sim-cols' },
-      h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.old), codeView(OLD.code)),
-      h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.neu), newCode)),
+export function mount(root: HTMLElement, lang: Lang) {
+  const t = T[lang], label = simulationCopy[lang];
+  const S = { v: 'round', allow: true, seed: 8 };
+  let points: Sample[] = [], current: Diff | null = null;
+  const newCode = h('div');
+  const inspect = h('div');
+  const panel = resultPanel(lang);
+  const keyBox = h('div');
+  const summary = () => (points.length ? (['same', 'intended', 'unexpected'] as const).map((k) => `${t[k]}: ${points.filter((p) => p.kind === k).length}`).join(', ') : t.empty);
+
+  const chart = plot(() => `${t.title}. ${summary()}`, 4 * 58 + 26, (w) => {
+    const L = 74, LANE = 58;
+    const x = (cents: number) => L + ((w - L - 8) * cents) / MAX;
+    const out: SVGElement[] = [];
+    VOUCHERS.forEach((v, k) => out.push(
+      svg('rect', { x: L, y: k * LANE + 2, width: w - L, height: LANE - 6, class: 'df-lane' }),
+      svg('text', { x: L - 8, y: k * LANE + LANE / 2 + 3, 'text-anchor': 'end', class: v ? 'mono s' : 's' }, v || t.none)));
+    for (const e of [0, 50, 100, 150, 200]) out.push(svg('text', { x: x(e * 100), y: 4 * LANE + 16, class: 's', 'text-anchor': e === 200 ? 'end' : e ? 'middle' : 'start' }, `${e} €`));
+    // a fixed spread inside the lane, so the dots do not lie on one line; differences are drawn last
+    const y = (p: { cents: number; voucher: string }, i: number) => VOUCHERS.indexOf(p.voucher) * LANE + 9 + ((i * 37) % 40);
+    const order = { same: 0, intended: 1, unexpected: 2 };
+    points.map((p, i) => ({ p, i })).sort((a, b) => order[a.p.kind] - order[b.p.kind]).forEach(({ p, i }) => out.push(svg('circle', { cx: x(p.cents), cy: y(p, i), r: p.kind === 'same' ? 1.8 : 2.8, class: `df-${p.kind}${p.kind === 'intended' && !S.allow ? ' block' : ''}` })));
+    if (current) {
+      const i = points.findIndex((p) => p.cents === current!.cents && p.voucher === current!.voucher);
+      if (i >= 0) out.push(svg('circle', { cx: x(current.cents), cy: y(points[i]!, i), r: 9, class: 'df-cur' }));
+    }
+    return out;
+  });
+
+  root.append(h('div', { class: 'sim' }, bench([
+    segmented(t.neu, NEW.map((n) => ({ value: n.id, label: t.versions[n.id as keyof typeof t.versions], tag: roleTag(n.kind === 'integer' ? 'correct' : 'bug', lang) })), S.v, (v) => { S.v = v; reset(); }),
+    h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { S.allow = (e.target as HTMLInputElement).checked; run(); } }), h('span', {}, t.allow)),
     h('div', { class: 'sim-row' },
       h('button', { class: 'btn', type: 'button', onclick: () => run() }, t.run),
-      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { S.seed++; run(); } }, simulationCopy[lang].new),
-      h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { S.allow = (e.target as HTMLInputElement).checked; run(); } }), t.allow)),
-    panel.el,
-    out,
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.seed++; run(); } }, label.new)),
+  ], stage(t.title, chart.el, keyBox), panel.el, inspect),
+  h('details', { class: 'disclose' }, h('summary', {}, t.code), h('div', { class: 'body sim-cols' },
+    h('div', {}, h('div', { class: 'sim-card-title' }, t.old), codeView(OLD.code)),
+    h('div', {}, h('div', { class: 'sim-card-title' }, t.neu), newCode))),
   ));
 
-  function render() { newCode.replaceChildren(codeView(NEW.find((n) => n.id === S.v)!.code)); }
+  function draw() {
+    const n = (k: Sample['kind']) => (points.length ? ` (${points.filter((p) => p.kind === k).length.toLocaleString(lang)})` : '');
+    keyBox.replaceChildren(key(keyItem('k-idle k-dot', t.same + n('same')), keyItem('df-k k-dot', t.intended + n('intended')), keyItem('k-bad k-dot', t.unexpected + n('unexpected'))));
+    chart.redraw();
+  }
+  function reset() { points = []; current = null; inspect.replaceChildren(); panel.clear(); newCode.replaceChildren(codeView(NEW.find((n) => n.id === S.v)!.code)); draw(); }
 
   function run() {
-    const label = simulationCopy[lang];
     const v = NEW.find((n) => n.id === S.v)!;
-    const n = 2000;
-    const r = compare(v.fn, S.seed, n, S.allow);
-    const row = (d: Diff) => h('tr', {}, h('td', {}, String(d.cents)), h('td', {}, h('code', {}, d.voucher || t.empty)), h('td', {}, String(d.old)), h('td', { style: 'color:var(--bad);font-weight:700' }, String(d.neu)), h('td', {}, d.intended ? h('span', { class: 'sim-pill idle' }, t.intended) : ''));
-    const { identical, expected, unexpected } = breakdown(v, S.seed, n);
-    // the bar counts what the verdict counts: identical prices plus accepted intended changes
-    const meter = h('div', { class: 'sim-meter', style: '--c:var(--ok)' }, h('i', { style: `width:${(100 * r.agree) / n}%` }));
-    const parts: Node[] = [h('div', { class: 'sim-metric' }, h('span', {}, t.agree(r.agree, n)), meter),
-      h('div', { class: 'sim-row' }, `${label.same}: ${identical} · ${label.expected}: ${expected.length} · ${label.unexpected}: ${unexpected.length}`)];
-    const examples = [...unexpected.slice(0, 4), ...expected.slice(0, 4)];
-    if (examples.length) parts.push(stepper(lang, label.inspect, examples.length, i => {
-      const d = examples[i]!;
-      const math = priceSteps(v, d);
-      return h('div', {}, h('strong', {}, `${d.cents} ct · ${d.voucher || t.empty} · ${d.intended ? label.expected : label.unexpected}`),
-        h('div', { class: 'branch' }, `${t.old}: ${math.original} = ${d.old}`),
-        h('div', { class: 'branch' }, `${t.neu}: ${math.revised} = ${d.neu}`),
-        h('code', {}, `Δ ${math.delta} ct`));
-    }));
-    panel.show(differentialView(differentialOutcome(S.v, S.seed, n, S.allow), lang));
-    if (r.diffs.length) {
-      parts.push(h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, `${t.diffs} (${r.diffs.length})`),
-        h('div', { style: 'overflow-x:auto', tabindex: 0, role: 'region', 'aria-label': t.diffs }, h('table', { class: 'sim-table' }, h('thead', {}, h('tr', {}, h('th', {}, t.cents), h('th', {}, t.voucher), h('th', {}, t.old), h('th', {}, t.neu), h('th', {}, h('span', { class: 'visually-hidden' }, t.intended)))), h('tbody', {}, ...r.diffs.slice(0, 8).map(row))))));
-    }
-    out.replaceChildren(...parts);
+    points = samples(v, S.seed, RUNS);
+    const pick = (kind: Sample['kind']) => points.filter((p) => p.kind === kind).slice(0, 4).map((p): Diff => ({ cents: p.cents, voucher: p.voucher, old: OLD.fn(p.cents, p.voucher), neu: v.fn(p.cents, p.voucher), intended: kind === 'intended' }));
+    const examples = [...pick('unexpected'), ...pick('intended')];
+    current = null;
+    inspect.replaceChildren(...(examples.length ? [stepper(lang, label.inspect, examples.length, (i) => {
+      const d = examples[i]!, math = priceSteps(v, d);
+      current = d;
+      chart.redraw();
+      const side = (name: string, formula: string, result: number) => h('div', { class: 'df-side' }, h('span', { class: 'small' }, name), h('code', {}, formula), h('b', {}, `${result} ct`));
+      return h('div', {}, h('p', { class: 'small' }, `${t.price} ${d.cents} ct, ${d.voucher || t.none}: ${d.intended ? t.intended : t.unexpected}`),
+        h('div', { class: 'df-math' }, side(t.old, math.original, d.old), h('span', { class: `df-delta ${d.intended ? '' : 'bad'}` }, `${math.delta > 0 ? '+' : '−'}${Math.abs(math.delta)} ct`), side(t.neu, math.revised, d.neu)));
+    })] : []));
+    draw();
+    panel.show(differentialView(differentialOutcome(S.v, S.seed, RUNS, S.allow), lang));
   }
-  render();
+  reset();
 }

@@ -10,7 +10,7 @@ const { sim, lang } = Astro.props;
   .sim-mount { min-height: 120px; }
 </style>
 <script>
-  import { prompts, simulationCopy, details } from '../data/simulation-copy';
+  import { prompts } from '../data/simulation-copy';
   const loaders: Record<string, () => Promise<{ mount: (el: HTMLElement, lang: 'en' | 'de') => void }>> = {
     unit: () => import('../sim/ui/unit'),
     typecheck: () => import('../sim/ui/typecheck'),
@@ -42,19 +42,10 @@ const { sim, lang } = Astro.props;
       mod.mount(el, lang);
       const prompt = prompts[key];
       if (!prompt) return;
-      const prediction = document.createElement('details');
-      prediction.className = 'disclose sim-prediction';
-      const title = document.createElement('summary');
-      title.textContent = simulationCopy[lang].predict;
-      const label = document.createElement('label');
-      label.textContent = prompt[lang === 'de' ? 1 : 0];
-      const note = document.createElement('textarea');
-      note.placeholder = details[lang].note;
-      note.rows = 2;
-      label.append(note);
-      prediction.append(title, label);
-      prediction.ontoggle = () => el.classList.toggle('predicting', prediction.open);
-      el.prepend(prediction);
+      const question = document.createElement('p');
+      question.className = 'sim-question';
+      question.textContent = prompt[lang === 'de' ? 1 : 0];
+      (el.querySelector('.sim') ?? el).prepend(question);
     }, { rootMargin: '300px' });
     io.observe(el);
   }

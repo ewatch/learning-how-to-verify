@@ -1,0 +1,416 @@
+import type { L } from './types';
+
+/** The working vocabulary of one practice: the words that specialists use for it, each with a one-line meaning. */
+export interface VocabTerm { term: L; def: L }
+
+/** [term, meaning (en), meaning (de), German term if it differs] */
+type Row = [term: string, en: string, de: string, deTerm?: string];
+
+const ROWS: Record<string, Row[]> = {
+  // ---------- codebase ----------
+  architecture: [
+    ['Bounded context', 'A part of the system in which each domain term has one meaning.', 'Ein Teil des Systems, in dem jeder Fachbegriff genau eine Bedeutung hat.'],
+    ['Cohesion', 'How closely the parts inside one module belong together.', 'Wie eng die Teile innerhalb eines Moduls zusammengehören.'],
+    ['Deep module', 'A small interface that hides a large amount of behavior.', 'Eine kleine Schnittstelle, hinter der viel Verhalten steckt.'],
+    ['Dependency rule', 'Dependencies point one way: domain code never imports the UI or database.', 'Abhängigkeiten zeigen in eine Richtung: Domain-Code importiert nie UI oder Datenbank.'],
+    ['Fitness function', 'An automatic check that measures one architecture rule on every change.', 'Ein automatischer Check, der eine Architekturregel bei jeder Änderung misst.'],
+  ],
+  refactoring: [
+    ['Behavior preservation', 'Same inputs, same observable results, before and after the step.', 'Gleiche Eingaben, gleiche beobachtbare Ergebnisse, vor und nach dem Schritt.', 'Verhaltenserhalt'],
+    ['Code smell', 'A sign in the structure that a change will be harder than necessary.', 'Ein Hinweis in der Struktur, dass Änderungen unnötig schwer werden.'],
+    ['Seam', 'A place where you can replace behavior without an edit at that place.', 'Eine Stelle, an der du Verhalten austauschen kannst, ohne sie zu ändern.'],
+    ['Codemod', 'A script that changes code through its syntax tree, not through text search.', 'Ein Skript, das Code über den Syntaxbaum ändert, nicht über Textsuche.'],
+    ['Strangler fig', 'New code replaces an old system piece by piece while both run.', 'Neuer Code ersetzt ein altes System Stück für Stück, während beide laufen.'],
+  ],
+  'threat-modeling': [
+    ['STRIDE', 'Six threat types: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege.', 'Sechs Bedrohungsarten: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege.'],
+    ['Trust boundary', 'The line where data passes from a less trusted to a more trusted part.', 'Die Grenze, an der Daten in einen Bereich mit mehr Vertrauen gelangen.'],
+    ['Attack surface', 'All points where an attacker can send input or read data.', 'Alle Stellen, an denen Angreifende Eingaben senden oder Daten lesen können.'],
+    ['Data flow diagram', 'A drawing of processes, stores and the data that moves between them.', 'Eine Zeichnung der Prozesse, Speicher und Datenflüsse dazwischen.', 'Datenflussdiagramm'],
+    ['Residual risk', 'The risk that remains after the controls are in place.', 'Das Risiko, das trotz der Schutzmaßnahmen bleibt.', 'Restrisiko'],
+  ],
+
+  // ---------- static ----------
+  'type-systems': [
+    ['Soundness', 'A sound type system accepts no program that breaks its type rules at run time.', 'Ein korrektes (sound) Typsystem lässt kein Programm zu, das seine Typregeln zur Laufzeit verletzt.'],
+    ['Narrowing', 'A check in the code reduces the possible types after it.', 'Eine Prüfung im Code schränkt die möglichen Typen danach ein.'],
+    ['Discriminated union', 'Variants that share one tag field, which tells them apart.', 'Varianten mit einem gemeinsamen Feld, an dem man sie unterscheidet.'],
+    ['Exhaustiveness', 'The compiler reports a case that the code does not handle.', 'Der Compiler meldet einen Fall, den der Code nicht behandelt.'],
+    ['Branded type', 'A distinct type for the same raw data, such as `Cents` and `Years`.', 'Ein eigener Typ für dieselben Rohdaten, etwa `Cents` und `Years`.'],
+  ],
+  lint: [
+    ['AST', 'Abstract syntax tree: the structure of the code that lint rules examine.', 'Abstract Syntax Tree: die Struktur des Codes, die Lint-Regeln prüfen.'],
+    ['Rule severity', '`error` stops the build. `warn` only prints a message.', '`error` stoppt den Build. `warn` gibt nur eine Meldung aus.'],
+    ['Autofix', 'The linter rewrites the code itself when the correction is safe.', 'Der Linter korrigiert den Code selbst, wenn das sicher möglich ist.'],
+    ['Suppression', 'A comment that turns off a rule for one place. It needs a reason.', 'Ein Kommentar, der eine Regel an einer Stelle abschaltet. Er braucht eine Begründung.'],
+    ['Floating promise', 'An asynchronous call whose result or error nobody waits for.', 'Ein asynchroner Aufruf, auf dessen Ergebnis oder Fehler niemand wartet.'],
+  ],
+  'static-analysis': [
+    ['Data flow analysis', 'Follows which values can reach each point of the program.', 'Verfolgt, welche Werte jede Stelle im Programm erreichen können.', 'Datenflussanalyse'],
+    ['Source / sink', 'Source: where untrusted data enters. Sink: where it can cause damage.', 'Source: wo nicht vertrauenswürdige Daten hineinkommen. Sink: wo sie Schaden anrichten können.'],
+    ['Call graph', 'A map of which function can call which other function.', 'Eine Karte, welche Funktion welche andere aufrufen kann.'],
+    ['Abstract interpretation', 'Runs the program with value ranges instead of concrete values.', 'Führt das Programm mit Wertebereichen statt mit konkreten Werten aus.'],
+    ['False negative', 'A real defect that the analysis does not report.', 'Ein echter Fehler, den die Analyse nicht meldet.'],
+  ],
+  'security-scanning': [
+    ['CVE', 'A public identifier for one known vulnerability in one product.', 'Eine öffentliche Kennung für eine bekannte Schwachstelle in einem Produkt.'],
+    ['CWE', 'A category of weakness, such as CWE-89 for SQL injection.', 'Eine Kategorie von Schwachstellen, etwa CWE-89 für SQL Injection.'],
+    ['Transitive dependency', 'A package that you did not choose, but that one of your packages needs.', 'Ein Paket, das du nicht gewählt hast, das aber eines deiner Pakete braucht.', 'Transitive Abhängigkeit'],
+    ['Reachability', 'Tells you if your code can call the vulnerable function at all.', 'Sagt, ob dein Code die verwundbare Funktion überhaupt aufrufen kann.'],
+    ['Secret rotation', 'Replace an exposed credential. Its deletion from the code is not sufficient.', 'Ein offengelegtes Secret ersetzen. Es nur aus dem Code zu löschen, reicht nicht.'],
+  ],
+  ci: [
+    ['Required check', 'A check that must pass before the merge button works.', 'Ein Check, der bestehen muss, bevor ein Merge möglich ist.'],
+    ['Merge queue', 'Tests each change together with the changes that merge before it.', 'Testet jede Änderung zusammen mit den Änderungen, die vor ihr gemerged werden.'],
+    ['Hermetic build', 'A build that uses only its declared inputs, so each run gives the same result.', 'Ein Build, der nur deklarierte Eingaben nutzt und deshalb immer dasselbe Ergebnis liefert.'],
+    ['Quarantine', 'A place for flaky tests: they run, but do not block a merge.', 'Ein Bereich für Flaky Tests: Sie laufen, blockieren aber keinen Merge.'],
+    ['Lead time', 'The time from a commit until it runs in production.', 'Die Zeit von einem Commit, bis er in Produktion läuft.'],
+  ],
+  'docs-checks': [
+    ['Doctest', 'A code example in the documentation that runs as a test.', 'Ein Codebeispiel in der Dokumentation, das als Test läuft.'],
+    ['Link rot', 'Links that worked at first and now lead nowhere.', 'Links, die früher funktionierten und jetzt ins Leere führen.'],
+    ['Docs drift', 'The code changed and the documentation did not.', 'Der Code hat sich geändert, die Dokumentation nicht.'],
+    ['Single source of truth', 'One place holds the fact. All other places are generated from it.', 'Eine Stelle enthält die Information. Alle anderen werden daraus erzeugt.'],
+  ],
+  tdd: [
+    ['Red', 'Write a test first and see it fail for the expected reason.', 'Schreibe zuerst einen Test und sieh ihn aus dem erwarteten Grund fehlschlagen.'],
+    ['Green', 'Write only the code that makes this test pass.', 'Schreibe nur so viel Code, dass dieser Test besteht.'],
+    ['Refactor', 'Improve the structure while all tests stay green.', 'Verbessere die Struktur, während alle Tests grün bleiben.'],
+    ['Triangulation', 'Add a second example so that a hard-coded answer no longer passes.', 'Ergänze ein zweites Beispiel, damit eine fest eingetragene Antwort nicht mehr besteht.'],
+    ['Outside-in', 'Start with a test of the feature, then work toward the units.', 'Beginne mit einem Test des Features und arbeite dich zu den Units vor.'],
+  ],
+  'test-integrity': [
+    ['Protected path', 'Files that only a named owner can approve, such as `tests/`.', 'Dateien, die nur eine benannte Person freigeben darf, etwa `tests/`.'],
+    ['Special-casing', 'Code that recognizes the test input and returns the expected answer.', 'Code, der die Testeingabe erkennt und die erwartete Antwort zurückgibt.'],
+    ['Assertion weakening', 'A change that makes a check accept more results than before.', 'Eine Änderung, nach der ein Check mehr Ergebnisse akzeptiert als vorher.'],
+    ['Skip', 'A disabled test: the run is green, but the behavior is not checked.', 'Ein abgeschalteter Test: Der Lauf ist grün, das Verhalten aber ungeprüft.'],
+    ['Separation of duties', 'Who writes the code does not also approve the change to its tests.', 'Wer den Code schreibt, gibt nicht auch die Änderung an den Tests frei.', 'Funktionstrennung'],
+  ],
+  'unit-tests': [
+    ['Arrange – Act – Assert', 'Prepare the input, make one call, compare one result.', 'Eingabe vorbereiten, einmal aufrufen, ein Ergebnis vergleichen.'],
+    ['Equivalence class', 'A group of inputs that the code should treat in the same way.', 'Eine Gruppe von Eingaben, die der Code gleich behandeln soll.', 'Äquivalenzklasse'],
+    ['Boundary value', 'The last input before and the first input after a rule changes.', 'Die letzte Eingabe vor und die erste nach einem Regelwechsel.', 'Grenzwert'],
+    ['Fixture', 'Prepared data or state that a test starts from.', 'Vorbereitete Daten oder ein Zustand, von dem ein Test ausgeht.'],
+    ['Pure function', 'Same input, same output, no side effects. Easy to test.', 'Gleiche Eingabe, gleiche Ausgabe, keine Side Effects. Leicht zu testen.'],
+  ],
+  'functional-tests': [
+    ['Black box', 'The test knows the interface and the requirement, not the code inside.', 'Der Test kennt Schnittstelle und Anforderung, nicht den Code dahinter.'],
+    ['Happy path', 'The case in which each step works.', 'Der Fall, in dem jeder Schritt funktioniert.'],
+    ['Negative test', 'Checks that invalid input is rejected with the correct error.', 'Prüft, dass ungültige Eingaben mit dem richtigen Fehler abgelehnt werden.', 'Negativtest'],
+    ['Decision table', 'Lists each combination of conditions with its expected result.', 'Listet jede Kombination von Bedingungen mit dem erwarteten Ergebnis.', 'Entscheidungstabelle'],
+  ],
+  'component-tests': [
+    ['Component boundary', 'The interface at which the test drives the component.', 'Die Schnittstelle, über die der Test die Komponente ansteuert.', 'Komponentengrenze'],
+    ['Fake', 'A simple working substitute, such as an in-memory database.', 'Ein einfacher, funktionierender Ersatz, etwa eine Datenbank im Speicher.'],
+    ['Stub', 'Returns prepared answers to calls.', 'Liefert vorbereitete Antworten auf Aufrufe.'],
+    ['Mock', 'Checks that the expected calls occurred.', 'Prüft, ob die erwarteten Aufrufe stattgefunden haben.'],
+    ['Accessible role', 'Finds an element the way assistive technology does, for example as a button.', 'Findet ein Element so wie assistive Technik, zum Beispiel als Button.'],
+  ],
+  'integration-tests': [
+    ['Test container', 'A real database or queue in a disposable container for each run.', 'Eine echte Datenbank oder Queue in einem Wegwerf-Container für jeden Lauf.'],
+    ['Transaction isolation', 'How much one database transaction sees of the others.', 'Wie viel eine Datenbank-Transaktion von den anderen sieht.'],
+    ['Migration test', 'Applies the schema change to realistic data before production does.', 'Wendet die Schemaänderung auf realistische Daten an, bevor Produktion es tut.'],
+    ['Idempotency', 'A repeated call has the same effect as one call.', 'Ein wiederholter Aufruf hat dieselbe Wirkung wie ein einzelner.', 'Idempotenz'],
+    ['Test data isolation', 'Each test has its own data, so the order does not matter.', 'Jeder Test hat eigene Daten, deshalb ist die Reihenfolge egal.'],
+  ],
+  'e2e-tests': [
+    ['User journey', 'One complete task through the real interface.', 'Eine vollständige Aufgabe über die echte Oberfläche.'],
+    ['Locator', 'How the test finds an element. Prefer role and label to CSS class.', 'Wie der Test ein Element findet. Rolle und Label sind besser als CSS-Klassen.'],
+    ['Auto-wait', 'Waits for a condition, not for a fixed number of seconds.', 'Wartet auf eine Bedingung, nicht auf eine feste Zahl von Sekunden.'],
+    ['Test pyramid', 'Many small tests, fewer integrated tests, few end-to-end tests.', 'Viele kleine Tests, weniger integrierte, wenige End-to-End-Tests.', 'Testpyramide'],
+    ['Trace', 'A recording of each step, with screenshots and network calls.', 'Eine Aufzeichnung jedes Schritts mit Screenshots und Netzwerkaufrufen.'],
+  ],
+  'acceptance-tests': [
+    ['Acceptance criterion', 'A condition that the requester checks before accepting the feature.', 'Eine Bedingung, die vor der Abnahme eines Features erfüllt sein muss.', 'Akzeptanzkriterium'],
+    ['Given – When – Then', 'Initial state, action, expected result.', 'Ausgangszustand, Aktion, erwartetes Ergebnis.'],
+    ['Example mapping', 'A short session that finds rules, examples and open questions for a story.', 'Ein kurzes Treffen, das Regeln, Beispiele und offene Fragen zu einer Story findet.'],
+    ['Ubiquitous language', 'Tests, code and domain experts use the same words.', 'Tests, Code und Fachleute verwenden dieselben Wörter.'],
+    ['Traceability', 'A link from each requirement to the tests that check it.', 'Eine Verbindung von jeder Anforderung zu den Tests, die sie prüfen.'],
+  ],
+  'regression-tests': [
+    ['Reproduction', 'The smallest set of steps that shows the error each time.', 'Die kleinste Schrittfolge, die den Fehler jedes Mal zeigt.', 'Reproduktion'],
+    ['Fail before, pass after', 'The test is red on the old code and green on the corrected code.', 'Der Test ist mit dem alten Code rot und mit der Korrektur grün.'],
+    ['Bisect', 'A binary search through commits for the one that caused the error.', 'Eine binäre Suche nach dem Commit, der den Fehler verursacht hat.'],
+    ['Root cause', 'The reason for the error, not only the place where it became visible.', 'Der Grund für den Fehler, nicht nur die Stelle, an der er sichtbar wurde.'],
+  ],
+  'smoke-tests': [
+    ['Health endpoint', 'A URL that reports if the service and its dependencies respond.', 'Eine URL, die meldet, ob der Dienst und seine Abhängigkeiten antworten.'],
+    ['Critical path', 'The few functions without which the service has no use.', 'Die wenigen Funktionen, ohne die der Dienst keinen Nutzen hat.', 'Kritischer Pfad'],
+    ['Deployment gate', 'A failed smoke test stops the deployment or starts a rollback.', 'Ein fehlgeschlagener Smoke-Test stoppt das Deployment oder startet einen Rollback.'],
+    ['Synthetic check', 'The same short test, repeated on a schedule in production.', 'Derselbe kurze Test, regelmäßig in Produktion wiederholt.'],
+  ],
+  'snapshot-tests': [
+    ['Baseline', 'The approved output that later runs are compared with.', 'Der freigegebene Output, mit dem spätere Läufe verglichen werden.'],
+    ['Golden master', 'A recording of the current output of code that has no tests.', 'Eine Aufzeichnung des aktuellen Outputs von Code ohne Tests.'],
+    ['Characterization test', 'Records what the code does now, correct or not.', 'Hält fest, was der Code jetzt tut, ob richtig oder falsch.', 'Charakterisierungstest'],
+    ['Scrubber', 'Removes values that change on each run, such as dates and ids.', 'Entfernt Werte, die sich bei jedem Lauf ändern, etwa Datum und IDs.'],
+    ['Snapshot fatigue', 'People approve large differences without reading them.', 'Große Abweichungen werden freigegeben, ohne sie zu lesen.'],
+  ],
+  'contract-tests': [
+    ['Provider', 'The service that supplies the API.', 'Der Dienst, der die API bereitstellt.'],
+    ['Consumer', 'The program that uses the API and depends on some of its fields.', 'Das Programm, das die API nutzt und von einigen Feldern abhängt.'],
+    ['Consumer-driven contract', 'Each consumer records only the fields that it needs.', 'Jeder Consumer hält nur die Felder fest, die er braucht.'],
+    ['Breaking change', 'A change that makes an existing consumer fail.', 'Eine Änderung, nach der ein vorhandener Consumer nicht mehr funktioniert.'],
+    ['Tolerant reader', 'A consumer that ignores the fields it does not know.', 'Ein Consumer, der unbekannte Felder ignoriert.'],
+  ],
+  'ui-ux-tests': [
+    ['Visual baseline', 'The approved screenshot for one browser, size and theme.', 'Der freigegebene Screenshot für einen Browser, eine Größe und ein Theme.'],
+    ['WCAG', 'The accessibility guidelines that most automatic checks refer to.', 'Die Richtlinien zur Barrierefreiheit, auf die sich die meisten Checks beziehen.'],
+    ['Accessibility tree', 'What the browser gives to a screen reader: role, name and state.', 'Was der Browser an einen Screenreader weitergibt: Rolle, Name und Zustand.'],
+    ['Contrast ratio', 'Brightness of text against its background. 4.5:1 is the minimum for body text (AA).', 'Helligkeit von Text zum Hintergrund. 4,5:1 ist das Minimum für Fließtext (AA).', 'Kontrastverhältnis'],
+    ['Focus order', 'The sequence in which the Tab key moves through the page.', 'Die Reihenfolge, in der die Tabulatortaste durch die Seite führt.', 'Fokusreihenfolge'],
+  ],
+  'property-based-tests': [
+    ['Generator', 'Produces random inputs of the correct form, such as carts.', 'Erzeugt zufällige Eingaben in der richtigen Form, etwa Warenkörbe.'],
+    ['Seed', 'The number that lets you repeat the same random run.', 'Die Zahl, mit der sich derselbe Zufallslauf wiederholen lässt.'],
+    ['Round trip', 'Encode, then decode: the result must equal the input.', 'Kodieren, dann dekodieren: Das Ergebnis muss der Eingabe entsprechen.'],
+    ['Metamorphic relation', 'How the output must change when the input changes in a known way.', 'Wie sich die Ausgabe bei einer bekannten Änderung der Eingabe ändern muss.'],
+    ['Stateful testing', 'Generates sequences of operations and compares them with a simple model.', 'Erzeugt Folgen von Operationen und vergleicht sie mit einem einfachen Modell.'],
+  ],
+  'fuzz-tests': [
+    ['Coverage-guided', 'Keeps an input if it reaches new code, then changes it further.', 'Behält eine Eingabe, wenn sie neuen Code erreicht, und verändert sie weiter.'],
+    ['Seed corpus', 'Valid example inputs that the fuzzer starts from.', 'Gültige Beispieleingaben, mit denen der Fuzzer beginnt.'],
+    ['Mutator', 'Changes bytes: flips, inserts, deletes or combines them.', 'Verändert Bytes: Er kippt, ergänzt, löscht oder kombiniert sie.'],
+    ['Crash triage', 'Sorts many crashes into the few distinct causes behind them.', 'Sortiert viele Abstürze nach den wenigen Ursachen dahinter.'],
+    ['Dictionary', 'Tokens of the input format, such as `<` or `%`, for the fuzzer to use.', 'Token des Eingabeformats, etwa `<` oder `%`, die der Fuzzer verwendet.'],
+  ],
+  'mutation-tests': [
+    ['Mutation operator', 'The rule for a change, for example `<` becomes `<=`.', 'Die Regel für eine Änderung, zum Beispiel wird `<` zu `<=`.'],
+    ['Killed', 'At least one test fails because of the mutant.', 'Mindestens ein Test schlägt wegen des Mutanten fehl.'],
+    ['Survived', 'All tests pass although the code is changed: an assertion is missing.', 'Alle Tests bestehen trotz Änderung: Es fehlt eine Assertion.'],
+    ['Weak test', 'Runs the line, but does not check its result.', 'Führt die Zeile aus, prüft aber ihr Ergebnis nicht.', 'Schwacher Test'],
+    ['Diff-based mutation', 'Makes mutants only in the lines that the change touches.', 'Erzeugt Mutanten nur in den geänderten Zeilen.'],
+  ],
+  coverage: [
+    ['Line coverage', 'The share of lines that ran during the tests.', 'Der Anteil der Zeilen, die während der Tests liefen.'],
+    ['Branch coverage', 'The share of decision outcomes (true and false) that ran during the tests.', 'Der Anteil der Verzweigungsausgänge, die während der Tests liefen.'],
+    ['Diff coverage', 'Coverage of the changed lines only.', 'Coverage nur für die geänderten Zeilen.'],
+    ['MC/DC', 'Shows that each condition alone can change a decision. Used in avionics.', 'Zeigt, dass jede Bedingung allein die Entscheidung ändern kann. Üblich in der Luftfahrt.'],
+    ['Goodhart’s law', 'A measure that becomes a target stops being a good measure.', 'Wird eine Kennzahl zum Ziel, taugt sie nicht mehr als Kennzahl.', 'Goodharts Gesetz'],
+  ],
+  'differential-testing': [
+    ['Reference implementation', 'The version whose results you trust for the comparison.', 'Die Version, deren Ergebnissen du beim Vergleich vertraust.', 'Referenzimplementierung'],
+    ['Pseudo-oracle', 'A second program that supplies the expected value.', 'Ein zweites Programm, das den Erwartungswert liefert.'],
+    ['Intended difference', 'A deviation that the new requirement asks for.', 'Eine Abweichung, die die neue Anforderung verlangt.', 'Gewollte Abweichung'],
+    ['Tolerance', 'The permitted deviation, for example for floating point values.', 'Die erlaubte Abweichung, zum Beispiel bei Gleitkommazahlen.', 'Toleranz'],
+    ['Common-mode error', 'Both versions contain the same error, so nothing differs.', 'Beide Versionen enthalten denselben Fehler, deshalb weicht nichts ab.'],
+  ],
+  'benchmark-tests': [
+    ['Warm-up', 'Runs before the measurement, until caches and the JIT are stable.', 'Läufe vor der Messung, bis Caches und JIT stabil sind.'],
+    ['Noise', 'Variation between runs that the code did not cause.', 'Schwankung zwischen Läufen, die nicht vom Code kommt.', 'Rauschen'],
+    ['Confidence interval', 'The range in which the true value probably lies.', 'Der Bereich, in dem der wahre Wert wahrscheinlich liegt.', 'Konfidenzintervall'],
+    ['Dead code elimination', 'The compiler removes work whose result nobody uses.', 'Der Compiler entfernt Arbeit, deren Ergebnis niemand nutzt.'],
+    ['Allocation', 'Memory that one operation requests. Often steadier than time.', 'Speicher, den eine Operation anfordert. Oft stabiler als die Zeit.', 'Allokation'],
+  ],
+  'performance-tests': [
+    ['Throughput', 'Completed requests in each second.', 'Erledigte Requests pro Sekunde.', 'Durchsatz'],
+    ['Tail latency', 'The time of the slowest requests, for example p99.', 'Die Zeit der langsamsten Requests, zum Beispiel p99.'],
+    ['Performance budget', 'A limit that makes the build fail, for example p95 < 300 ms.', 'Ein Grenzwert, der den Build stoppt, zum Beispiel p95 < 300 ms.'],
+    ['Bottleneck', 'The resource that limits the whole system.', 'Die Ressource, die das ganze System begrenzt.', 'Engpass'],
+    ['Workload model', 'The mix and rate of requests that the test sends.', 'Die Mischung und Rate der Requests, die der Test sendet.'],
+  ],
+  'load-tests': [
+    ['Virtual user', 'A script that behaves like one user and waits for each answer.', 'Ein Skript, das sich wie eine Person verhält und auf jede Antwort wartet.'],
+    ['Open / closed model', 'Open: requests arrive at a fixed rate. Closed: users wait for answers.', 'Offen: Requests kommen mit fester Rate. Geschlossen: Nutzer warten auf Antworten.', 'Offenes / geschlossenes Modell'],
+    ['Saturation', 'The point where more traffic only makes queues longer.', 'Der Punkt, ab dem mehr Traffic nur die Warteschlangen verlängert.', 'Sättigung'],
+    ['Coordinated omission', 'A slow server delays the test tool, so slow requests go missing.', 'Ein langsamer Server bremst das Testtool, deshalb fehlen langsame Requests in der Messung.'],
+    ['Backpressure', 'The system slows its callers down before it fails.', 'Das System bremst seine Aufrufer, bevor es ausfällt.'],
+  ],
+  'soak-tests': [
+    ['Memory leak', 'Memory that the program keeps although it no longer needs it.', 'Speicher, den das Programm behält, obwohl es ihn nicht mehr braucht.'],
+    ['Connection leak', 'Connections that code opens and never returns to the pool.', 'Verbindungen, die der Code öffnet und nie an den Pool zurückgibt.'],
+    ['Steady state', 'Load and resource use stay level over time.', 'Last und Ressourcenverbrauch bleiben über die Zeit gleich.'],
+    ['Slope', 'The growth per hour. It tells you when the limit is reached.', 'Der Anstieg pro Stunde. Er zeigt, wann die Grenze erreicht ist.', 'Steigung'],
+  ],
+  'config-tests': [
+    ['Schema validation', 'Checks names, types and permitted values before the config loads.', 'Prüft Namen, Typen und erlaubte Werte, bevor die Config geladen wird.'],
+    ['Policy as code', 'Rules for infrastructure that a tool can run, for example with OPA.', 'Regeln für Infrastruktur, die ein Tool ausführen kann, zum Beispiel mit OPA.'],
+    ['Config drift', 'The running configuration no longer matches the repository.', 'Die laufende Konfiguration entspricht nicht mehr dem Repository.'],
+    ['Dry run', 'Shows the effect of a change without making it.', 'Zeigt die Wirkung einer Änderung, ohne sie auszuführen.'],
+    ['Fail fast', 'A wrong value stops the start, not the first request.', 'Ein falscher Wert stoppt den Start und nicht erst den ersten Request.'],
+  ],
+
+  // ---------- verification ----------
+  'formal-verification': [
+    ['Safety', 'Something bad never happens: Rex never has two owners.', 'Etwas Schlechtes passiert nie: Rex hat nie zwei Besitzer.'],
+    ['Liveness', 'Something good happens in the end: each request gets an answer.', 'Etwas Gutes passiert irgendwann: Jeder Request bekommt eine Antwort.'],
+    ['State space', 'All states that the model can reach.', 'Alle Zustände, die das Modell erreichen kann.', 'Zustandsraum'],
+    ['Weakest precondition', 'The least that must hold before the code so that its result is correct.', 'Das Mindeste, was vor dem Code gelten muss, damit das Ergebnis stimmt.'],
+    ['Proof obligation', 'One statement that the verifier must show to be true.', 'Eine einzelne Aussage, die der Verifier zeigen muss.'],
+  ],
+  contracts: [
+    ['Blame', 'A failed precondition points to the caller, a failed postcondition to the function.', 'Eine verletzte Precondition weist auf den Aufrufer, eine verletzte Postcondition auf die Funktion.'],
+    ['Class invariant', 'Holds after each public operation of an object.', 'Gilt nach jeder öffentlichen Operation eines Objekts.'],
+    ['Fail-stop', 'The program stops at the first violation, before wrong data spreads.', 'Das Programm stoppt beim ersten Verstoß, bevor sich falsche Daten ausbreiten.'],
+    ['Defensive programming', 'Each function checks its input again. A contract says who must check.', 'Jede Funktion prüft Eingaben erneut. Ein Contract legt fest, wer prüfen muss.', 'Defensive Programmierung'],
+  ],
+  sanitizers: [
+    ['Instrumentation', 'Extra checks that the compiler adds to the program.', 'Zusätzliche Prüfungen, die der Compiler in das Programm einbaut.', 'Instrumentierung'],
+    ['Use-after-free', 'Code reads memory that it has already released.', 'Code liest Speicher, den er bereits freigegeben hat.'],
+    ['Undefined behavior', 'The language permits any result, so the error can stay hidden.', 'Die Sprache erlaubt jedes Ergebnis, deshalb kann der Fehler verborgen bleiben.', 'Undefiniertes Verhalten'],
+    ['Happens-before', 'The order that locks guarantee. Without it, two accesses are a race.', 'Die Reihenfolge, die Locks garantieren. Ohne sie sind zwei Zugriffe ein Data Race.'],
+    ['ASan / TSan / UBSan', 'Checks for memory errors, data races and undefined behavior.', 'Prüfungen auf Speicherfehler, Data Races und undefiniertes Verhalten.'],
+  ],
+  'tap-compare': [
+    ['Response diff', 'The comparison of two answers, field by field.', 'Der Vergleich zweier Antworten, Feld für Feld.'],
+    ['Noise filter', 'Ignores fields that always differ, such as timestamps.', 'Ignoriert Felder, die sich immer unterscheiden, etwa Zeitstempel.'],
+    ['Baseline pair', 'Two copies of the old version show which differences are normal.', 'Zwei Kopien der alten Version zeigen, welche Abweichungen normal sind.'],
+    ['Safe method', 'A request that only reads, such as GET. You can send it twice.', 'Ein Request, der nur liest, etwa GET. Du kannst ihn doppelt senden.'],
+  ],
+  shadowing: [
+    ['Mirrored traffic', 'Copies of live requests. The user never sees their answers.', 'Kopien echter Requests. Die Antworten darauf sieht niemand.', 'Gespiegelter Traffic'],
+    ['Dark launch', 'The new code runs in production, but its result is not shown.', 'Der neue Code läuft in Produktion, sein Ergebnis wird aber nicht gezeigt.'],
+    ['Write isolation', 'The shadow must not charge, mail or change real data.', 'Der Shadow darf nichts abbuchen, versenden oder an echten Daten ändern.'],
+    ['Fire and forget', 'The live path does not wait for the shadow.', 'Der Live-Pfad wartet nicht auf den Shadow.'],
+  ],
+  canarying: [
+    ['Baseline', 'The old version under the same traffic at the same time.', 'Die alte Version mit demselben Traffic zur selben Zeit.'],
+    ['Canary analysis', 'An automatic comparison of the metrics of both versions.', 'Ein automatischer Vergleich der Metriken beider Versionen.', 'Canary-Analyse'],
+    ['Bake time', 'How long a stage must run before the next one starts.', 'Wie lange eine Stufe laufen muss, bevor die nächste beginnt.'],
+    ['Business metric', 'Measures the result, such as correct totals, not only HTTP status.', 'Misst das Ergebnis, etwa korrekte Summen, nicht nur den HTTP-Status.', 'Fachliche Metrik'],
+    ['Rollback', 'All traffic returns to the previous version.', 'Der gesamte Traffic geht zurück an die vorherige Version.'],
+  ],
+  'traffic-shaping': [
+    ['Weighted routing', 'Divides requests by share, for example 95 to 5.', 'Verteilt Requests nach Anteilen, zum Beispiel 95 zu 5.'],
+    ['Rate limit', 'The maximum number of requests per client and time.', 'Die maximale Zahl von Requests pro Client und Zeit.'],
+    ['Load shedding', 'Rejects some requests early so that the others succeed.', 'Lehnt einige Requests früh ab, damit die übrigen gelingen.'],
+    ['Circuit breaker', 'Stops calls to a failing dependency for a time.', 'Unterbricht Aufrufe an eine gestörte Abhängigkeit für eine Weile.'],
+    ['Sticky session', 'The same user always reaches the same version.', 'Dieselbe Person erreicht immer dieselbe Version.'],
+  ],
+  'feature-flags': [
+    ['Kill switch', 'A flag that turns a feature off without a deployment.', 'Ein Flag, das ein Feature ohne Deployment abschaltet.'],
+    ['Targeting', 'Rules that say who gets the feature, such as staff first.', 'Regeln, wer das Feature bekommt, zum Beispiel zuerst das Team.'],
+    ['Bucketing', 'A hash of the user id gives each user a fixed place.', 'Ein Hash der User-ID gibt jeder Person einen festen Platz.'],
+    ['Deploy ≠ release', 'Deploy moves the code. Release shows it to users.', 'Deploy bringt den Code in Produktion. Release zeigt ihn den Nutzern.'],
+    ['Flag debt', 'Old flags whose unused branch is still in the code.', 'Alte Flags, deren ungenutzter Zweig noch im Code steht.'],
+  ],
+  monitoring: [
+    ['Golden signals', 'Latency, traffic, errors and saturation.', 'Latenz, Traffic, Fehler und Sättigung.'],
+    ['SLI', 'The measured value behind an SLO, such as the share of good requests.', 'Der Messwert hinter einem SLO, etwa der Anteil guter Requests.'],
+    ['Error budget', 'The failures that the SLO permits: 99.5% leaves 0.5%.', 'Die Fehler, die das SLO erlaubt: 99,5 % lassen 0,5 % übrig.'],
+    ['Burn rate', 'How fast the service uses up its error budget.', 'Wie schnell der Dienst sein Error Budget verbraucht.'],
+    ['Alert fatigue', 'Too many alerts, so that people ignore the important one.', 'Zu viele Alerts, sodass der wichtige übersehen wird.'],
+  ],
+  'exception-tracking': [
+    ['Fingerprint', 'The key that groups equal errors into one issue.', 'Der Schlüssel, der gleiche Fehler zu einem Issue zusammenfasst.'],
+    ['Source map', 'Translates minified code back to the original lines.', 'Übersetzt minifizierten Code zurück in die ursprünglichen Zeilen.'],
+    ['Breadcrumbs', 'The last events before the error.', 'Die letzten Ereignisse vor dem Fehler.'],
+    ['Release health', 'The share of sessions without a crash for each version.', 'Der Anteil der Sitzungen ohne Absturz je Version.'],
+    ['Swallowed exception', 'An empty `catch` hides the error from every tool.', 'Ein leeres `catch` versteckt den Fehler vor jedem Tool.', 'Verschluckte Exception'],
+  ],
+  teeing: [
+    ['Tee', 'Splits one stream into two equal copies.', 'Teilt einen Datenstrom in zwei gleiche Kopien.'],
+    ['Replay', 'Sends recorded traffic again, for example to a test system.', 'Sendet aufgezeichneten Traffic erneut, zum Beispiel an ein Testsystem.'],
+    ['Pseudonymization', 'Replaces personal data before the copy leaves production.', 'Ersetzt personenbezogene Daten, bevor die Kopie Produktion verlässt.', 'Pseudonymisierung'],
+    ['Consumer offset', 'The position up to which a consumer has read the stream.', 'Die Position, bis zu der ein Consumer den Strom gelesen hat.'],
+  ],
+  profiling: [
+    ['Flame graph', 'Shows call stacks. The width of a bar is its share of the time.', 'Zeigt Call Stacks. Die Breite eines Balkens ist sein Anteil an der Zeit.'],
+    ['Sampling', 'Looks at the stack many times per second instead of timing each call.', 'Schaut viele Male pro Sekunde auf den Stack, statt jeden Aufruf zu messen.'],
+    ['Hot path', 'The code that uses most of the time.', 'Der Code, der die meiste Zeit verbraucht.'],
+    ['Self time', 'Time in the function itself, without the functions that it calls.', 'Zeit in der Funktion selbst, ohne die aufgerufenen Funktionen.'],
+    ['On-CPU / off-CPU', 'Work, or waiting for a disk, lock or network.', 'Rechnen, oder Warten auf Festplatte, Lock oder Netzwerk.'],
+  ],
+  'logs-events': [
+    ['Structured log', 'Fields with names instead of one sentence of text.', 'Benannte Felder statt eines Satzes Text.', 'Strukturiertes Log'],
+    ['Wide event', 'One event per request with all the relevant fields.', 'Ein Event pro Request mit allen relevanten Feldern.'],
+    ['Correlation id', 'The same id in each service that handles the request.', 'Dieselbe ID in jedem Dienst, der den Request bearbeitet.', 'Correlation ID'],
+    ['High cardinality', 'Fields with many different values, such as user id.', 'Felder mit vielen verschiedenen Werten, etwa die User-ID.', 'Hohe Kardinalität'],
+    ['Redaction', 'Removes secrets and personal data before the log is written.', 'Entfernt Secrets und persönliche Daten, bevor das Log geschrieben wird.'],
+  ],
+  'chaos-testing': [
+    ['Steady-state hypothesis', 'What you expect to stay normal during the failure.', 'Was während des Ausfalls normal bleiben soll.'],
+    ['Fault injection', 'Adds a failure on purpose: latency, errors or a lost node.', 'Fügt absichtlich eine Störung ein: Latenz, Fehler oder ein verlorener Knoten.'],
+    ['Abort condition', 'The limit at which the experiment stops itself.', 'Die Grenze, an der das Experiment sich selbst beendet.', 'Abbruchbedingung'],
+    ['Graceful degradation', 'The service loses a feature, not all of its functions.', 'Der Dienst verliert ein Feature, nicht alle Funktionen.'],
+    ['Game day', 'A planned exercise in which the team handles a failure.', 'Eine geplante Übung, bei der das Team einen Ausfall bearbeitet.'],
+  ],
+  'ab-tests': [
+    ['Control / treatment', 'The group with the old version and the group with the new one.', 'Die Gruppe mit der alten und die Gruppe mit der neuen Version.'],
+    ['Statistical power', 'The chance that the test finds an effect that exists.', 'Die Chance, dass der Test einen vorhandenen Effekt findet.'],
+    ['Guardrail metric', 'A value that must not become worse, such as the error rate.', 'Ein Wert, der nicht schlechter werden darf, etwa die Fehlerrate.'],
+    ['Peeking', 'Stopping early when the result looks good. It increases false positives.', 'Früh stoppen, sobald das Ergebnis gut aussieht. Das erhöht die False Positives.'],
+    ['Sample ratio mismatch', 'The groups are not the planned size: the assignment is broken.', 'Die Gruppen haben nicht die geplante Größe: Die Zuteilung ist defekt.'],
+  ],
+  tracing: [
+    ['Span', 'One operation with a start, an end and attributes.', 'Eine Operation mit Start, Ende und Attributen.'],
+    ['Context propagation', 'The trace id travels with the request to each service.', 'Die Trace-ID wandert mit dem Request zu jedem Dienst.'],
+    ['Critical path', 'The spans that determine the total time.', 'Die Spans, die die Gesamtzeit bestimmen.', 'Kritischer Pfad'],
+    ['Tail sampling', 'Decides after the request which traces to keep, such as slow ones.', 'Entscheidet nach dem Request, welche Traces bleiben, etwa langsame.'],
+    ['N+1 query', 'One query for the list, then one more for each entry.', 'Eine Abfrage für die Liste, dann eine weitere für jeden Eintrag.'],
+  ],
+  'dynamic-exploration': [
+    ['Crawler', 'Follows each link and button that it can find.', 'Folgt jedem Link und Button, den er findet.'],
+    ['State graph', 'The screens as nodes and the actions between them as lines.', 'Die Ansichten als Knoten und die Aktionen dazwischen als Linien.', 'Zustandsgraph'],
+    ['Monkey testing', 'Random actions without a plan.', 'Zufällige Aktionen ohne Plan.'],
+    ['Implicit oracle', 'Rules that always hold: no crash, no 500, no dead end.', 'Regeln, die immer gelten: kein Absturz, kein 500, keine Sackgasse.', 'Implizites Orakel'],
+    ['Exploratory testing', 'A person learns, plans and tests at the same time.', 'Eine Person lernt, plant und testet gleichzeitig.', 'Exploratives Testen'],
+  ],
+  'real-user-monitoring': [
+    ['Core Web Vitals', 'LCP, INP and CLS: loading, interaction and layout stability.', 'LCP, INP und CLS: Laden, Interaktion und Stabilität des Layouts.'],
+    ['Field data', 'Measurements from real devices, not from a laboratory.', 'Messwerte von echten Geräten, nicht aus dem Labor.', 'Felddaten'],
+    ['p75', 'The value that 75% of page views reach or beat.', 'Der Wert, den 75 % der Seitenaufrufe erreichen oder unterbieten.'],
+    ['Segment', 'A group such as one device type, network or country.', 'Eine Gruppe, etwa ein Gerätetyp, ein Netz oder ein Land.'],
+    ['Beacon', 'A small request that sends the measurements when the page closes.', 'Ein kleiner Request, der die Messwerte beim Schließen der Seite sendet.'],
+  ],
+  auditing: [
+    ['Append-only', 'New entries are possible. Changes and deletions are not.', 'Neue Einträge sind möglich, Änderungen und Löschen nicht.'],
+    ['Hash chain', 'Each entry contains the hash of the entry before it.', 'Jeder Eintrag enthält den Hash des vorherigen Eintrags.', 'Hash-Kette'],
+    ['Non-repudiation', 'A person cannot credibly deny their own action.', 'Niemand kann die eigene Aktion glaubhaft abstreiten.', 'Nichtabstreitbarkeit'],
+    ['Actor / action / object', 'Who did what to which thing: the core of each entry.', 'Wer hat was womit getan: der Kern jedes Eintrags.', 'Akteur / Aktion / Objekt'],
+    ['Retention', 'How long the entries must be kept.', 'Wie lange die Einträge aufbewahrt werden müssen.', 'Aufbewahrungsfrist'],
+  ],
+
+  // ---------- prose ----------
+  'agent-rules': [
+    ['Context window', 'The amount of text that the model can use at one time.', 'Die Textmenge, die das Modell auf einmal nutzen kann.', 'Kontextfenster'],
+    ['Progressive disclosure', 'A short file points to details that the agent loads when necessary.', 'Eine kurze Datei verweist auf Details, die der Agent bei Bedarf lädt.'],
+    ['Skill', 'Instructions and scripts for one task, loaded when the task occurs.', 'Anleitung und Skripte für eine Aufgabe, geladen, wenn sie ansteht.'],
+    ['Advisory rule', 'A rule in text. The agent can ignore it. A check cannot be ignored.', 'Eine Regel als Text. Der Agent kann sie ignorieren, einen Check nicht.', 'Unverbindliche Regel'],
+    ['Hook', 'A command that runs automatically before or after an agent action.', 'Ein Befehl, der automatisch vor oder nach einer Agent-Aktion läuft.'],
+  ],
+  evals: [
+    ['Grader', 'Decides if an answer is correct: a test, a rule or a model.', 'Entscheidet, ob eine Antwort stimmt: ein Test, eine Regel oder ein Modell.'],
+    ['Task set', 'Real tasks from your repository with a known good result.', 'Echte Aufgaben aus deinem Repository mit bekanntem gutem Ergebnis.', 'Aufgabensatz'],
+    ['Contamination', 'The model has already seen the tasks or answers in training.', 'Das Modell hat die Aufgaben oder Antworten schon im Training gesehen.', 'Kontamination'],
+    ['Trial', 'One run of one task. Repeat it, because results vary.', 'Ein Lauf einer Aufgabe. Wiederhole ihn, weil die Ergebnisse schwanken.'],
+    ['Ablation', 'Remove one part of the setup and measure the difference.', 'Einen Teil des Setups entfernen und den Unterschied messen.'],
+  ],
+
+  // ---------- review ----------
+  'code-review': [
+    ['Diff size', 'Changed lines per review. Small changes get better comments.', 'Geänderte Zeilen pro Review. Kleine Änderungen bekommen bessere Kommentare.', 'Diff-Größe'],
+    ['Blocking comment', 'Must be resolved before merge. All others are suggestions.', 'Muss vor dem Merge geklärt sein. Alle anderen sind Vorschläge.', 'Blockierender Kommentar'],
+    ['Rubber stamp', 'An approval without an examination.', 'Eine Freigabe ohne Prüfung.'],
+    ['Bus factor', 'How many people can be absent before knowledge is lost.', 'Wie viele Personen ausfallen können, bevor Wissen fehlt.'],
+    ['Automation bias', 'People trust a green result or an AI comment too much.', 'Menschen vertrauen einem grünen Ergebnis oder KI-Kommentar zu sehr.'],
+  ],
+  'penetration-tests': [
+    ['Rules of engagement', 'The agreed targets, methods, times and contacts.', 'Die vereinbarten Ziele, Methoden, Zeiten und Kontakte.'],
+    ['Reconnaissance', 'Collects information about the target before the first attempt.', 'Sammelt Informationen über das Ziel vor dem ersten Versuch.'],
+    ['Proof of concept', 'The smallest demonstration that a weakness can be used.', 'Die kleinste Demonstration, dass eine Schwachstelle ausnutzbar ist.'],
+    ['Privilege escalation', 'A step from limited rights to more rights.', 'Ein Schritt von wenigen zu mehr Rechten.'],
+    ['CVSS', 'A score from 0 to 10 for the severity of a weakness.', 'Ein Wert von 0 bis 10 für die Schwere einer Schwachstelle.'],
+  ],
+  'usability-tests': [
+    ['Think-aloud', 'The participant says what they think during the task.', 'Die Testperson sagt während der Aufgabe, was sie denkt.', 'Lautes Denken'],
+    ['Task success rate', 'The share of people who complete the task.', 'Der Anteil der Personen, die die Aufgabe schaffen.', 'Erfolgsquote'],
+    ['Leading question', 'A question that already contains the answer. Avoid it.', 'Eine Frage, die die Antwort schon enthält. Vermeide sie.', 'Suggestivfrage'],
+    ['Severity rating', 'Frequency, effect and persistence of a problem.', 'Häufigkeit, Wirkung und Dauer eines Problems.', 'Schweregrad'],
+    ['Formative / summative', 'Find problems to improve a design, or measure a finished one.', 'Probleme finden, um einen Entwurf zu verbessern, oder einen fertigen messen.', 'Formativ / summativ'],
+  ],
+  'oncall-experience': [
+    ['Runbook', 'The steps for a known alert, ready to use at night.', 'Die Schritte für einen bekannten Alert, auch nachts sofort nutzbar.'],
+    ['Blameless postmortem', 'Examines what made the error possible, not who made it.', 'Untersucht, was den Fehler möglich machte, nicht wer ihn machte.'],
+    ['MTTR', 'The average time from the start of an incident to recovery.', 'Die mittlere Zeit vom Beginn eines Vorfalls bis zur Wiederherstellung.'],
+    ['Toil', 'Repeated manual work that a program could do.', 'Wiederkehrende Handarbeit, die ein Programm erledigen könnte.'],
+    ['RPO / RTO', 'How much data and how much time you may lose at most.', 'Wie viele Daten und wie viel Zeit höchstens verloren gehen dürfen.'],
+  ],
+};
+
+export const TERMS: Record<string, VocabTerm[]> = Object.fromEntries(
+  Object.entries(ROWS).map(([id, rows]) => [id, rows.map(([term, en, de, deTerm]) => ({ term: { en: term, de: deTerm ?? term }, def: { en, de } }))]),
+);
+
+/** Anchor of one term on the glossary page, unique across practices (some words belong to two practices). */
+export const termAnchor = (practiceId: string, i: number) => `t-${practiceId}-${i + 1}`;

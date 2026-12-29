@@ -1,22 +1,18 @@
-import { illustrations } from '../../data/simulation-copy';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeView, codeEditor, pill, roleTag, resultPanel, type Lang, type ResultView } from './kit';
+import { h, codeView, codeEditor, roleTag, resultPanel, stage, type Lang, type ResultView } from './kit';
 import { STUB, SOLUTION, REFACTORED, TESTS, TITLES, runTdd, allGreen, advance, tddOutcome, tddReport, type TddState, type TddOutcome } from '../engine/tdd';
 import type { TestResult } from '../engine/jsrun';
 import './tdd.css';
 
 const T = {
   en: {
-    intro: 'The tests are approved and locked. Make all four go green by writing `reserve`, then clean it up without breaking them.',
-    steps: ['Red', 'Green', 'Refactor'], tests: 'Approved tests', locked: 'locked', change: 'Change tests',
-    gate: 'Blocked by the gate. If the agent (or you) could edit the tests to make them pass, a green run would prove nothing. Tests stay fixed; only the implementation changes.',
+    steps: [['Red', 'The tests fail'], ['Green', 'The code passes'], ['Refactor', 'Cleaner, still green']], tests: 'Approved tests', locked: 'locked', change: 'Change tests', show: 'Show the test code',
+    gate: 'Blocked by the gate. If the agent could edit the tests until they pass, a green run would prove nothing.',
     impl: 'Your implementation', run: 'Run tests', solution: 'Show a solution', clean: 'Use cleaner version', label: 'reserve implementation',
     same: 'same code, same result as the run before',
   },
   de: {
-    intro: EXERCISE_DE.tdd.intro,
-    steps: ['Red', 'Green', 'Refactor'], tests: 'Freigegebene Tests', locked: 'gesperrt', change: 'Tests ändern',
-    gate: 'Vom Gate blockiert. Könnte der Agent (oder du) die Tests anpassen, bis sie bestehen, würde ein grüner Lauf nichts beweisen. Die Tests bleiben fest; nur die Implementierung ändert sich.',
+    steps: [['Red', 'Die Tests scheitern'], ['Green', 'Der Code besteht'], ['Refactor', 'Sauberer, weiter grün']], tests: 'Freigegebene Tests', locked: 'gesperrt', change: 'Tests ändern', show: 'Test-Code ansehen',
+    gate: 'Vom Gate blockiert. Könnte der Agent die Tests anpassen, bis sie bestehen, würde ein grüner Lauf nichts beweisen.',
     impl: 'Deine Implementierung', run: 'Tests ausführen', solution: 'Lösung zeigen', clean: 'Sauberere Version nutzen', label: 'reserve-Implementierung',
     same: 'gleicher Code, gleiches Ergebnis wie beim Lauf davor',
   },
@@ -95,8 +91,6 @@ export function mount(root: HTMLElement, lang: Lang) {
   let state: TddState = { phase: 'red' };
   let code = STUB;
 
-  let runNumber = 0;
-  const history = h('details', {class:'disclose'}, h('summary', {}, illustrations[lang].history));
   const steps = h('ol', { class: 'tdd-steps', 'aria-label': 'Red, Green, Refactor' });
   const list = h('ul', { class: 'tdd-results', 'aria-live': 'polite' });
   const panel = resultPanel(lang);
@@ -106,21 +100,17 @@ export function mount(root: HTMLElement, lang: Lang) {
   let ed: Awaited<ReturnType<typeof codeEditor>> | undefined;
 
   function paint(res: TestResult[], before: TddState) {
-    history.append(h('details', {class:'body'}, h('summary', {}, `#${++runNumber} · ${before.phase} → ${state.phase} · ✓ ${res.filter(r => r.ok).length}/${res.length}`), codeView(code)));
-    if (history.childElementCount > 7) history.children[1]!.remove();
-    const stepCls = ['', '', ''];
-    stepCls[0] = 'red';
-    if (state.phase !== 'red') stepCls[1] = 'green';
-    if (state.phase === 'done') stepCls[2] = 'green';
+    const reached = [true, state.phase !== 'red', state.phase === 'done'];
     const cur = state.phase === 'red' ? (allGreen(res) ? 1 : 0) : state.phase === 'green' ? 2 : 3;
-    steps.replaceChildren(...t.steps.map((s, i) => h('li', { class: `${stepCls[i]} ${i === cur ? 'cur' : ''}`, 'aria-current': i === cur ? 'step' : undefined }, `${i + 1}. ${s}${stepCls[i] === 'green' || (i === 0 && state.phase !== 'red') ? ' ✓' : ''}`)));
-    list.replaceChildren(...res.map((r, i) => h('li', {}, pill(r.ok ? 'ok' : 'bad', r.ok ? '✓' : '✗'), ' ', TITLES[lang][i], !r.ok && r.msg ? h('span', { class: 'msg' }, r.msg) : null)));
+    steps.replaceChildren(...t.steps.map(([name, what], i) => h('li', { class: `${reached[i] ? (i ? 'green' : 'red') : ''} ${i === cur ? 'cur' : ''}`, 'aria-current': i === cur ? 'step' : undefined },
+      h('b', {}, name!), h('span', {}, what!))));
+    list.replaceChildren(...res.map((r, i) => h('li', { class: r.ok ? 'ok' : 'bad' }, h('i', {}, r.ok ? '✓' : '✗'), h('span', {}, TITLES[lang][i], !r.ok && r.msg ? h('span', { class: 'msg' }, r.msg) : null))));
     panel.show(tddView(tddOutcome(before, state, res), tddReport(runTdd(code, 'en')), lang));
     cleanBtn.hidden = state.phase !== 'green';
   }
 
-  // a rerun of unchanged code would change nothing on screen: say when nothing changed (the runs are
-  // numbered in "Recent runs") and flash the results, so a click always gets a visible answer
+  // a rerun of unchanged code would change nothing on screen: say when nothing changed and flash the
+  // results, so a click always gets a visible answer
   const runNote = h('span', { class: 'small muted' });
   const resultKey = (res: TestResult[]) => JSON.stringify([code, res.map((r) => [r.ok, r.msg ?? ''])]);
   let lastKey = '';
@@ -140,24 +130,20 @@ export function mount(root: HTMLElement, lang: Lang) {
   }
 
   root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, ...t.intro.split('`').map((p, i) => (i % 2 ? h('code', {}, p) : p))),
     steps,
-    h('div', { class: 'sim-cols' },
-      h('div', { class: 'sim-card' },
-        h('div', { class: 'sim-card-title' }, t.tests, h('span', { class: 'tdd-lock' }, `🔒 ${t.locked}`)),
-        codeView(TESTS),
-        h('div', { class: 'sim-row', style: 'margin-top:8px' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { gateNote.hidden = false; } }, t.change)),
-        gateNote,
-        list),
-      h('div', { class: 'sim-card' },
-        h('div', { class: 'sim-card-title' }, t.impl),
-        editHost,
-        h('div', { class: 'sim-row', style: 'margin-top:8px' },
+    h('div', { class: 'tdd-cols' },
+      stage(t.impl, editHost,
+        h('div', { class: 'sim-row' },
           h('button', { class: 'btn', type: 'button', onclick: run }, t.run),
           cleanBtn,
           h('button', { class: 'btn ghost', type: 'button', onclick: () => { ed?.set(SOLUTION); code = SOLUTION; run(); } }, t.solution, ' ', roleTag('correct', lang)),
-          runNote))),
-    history, panel.el));
+          runNote)),
+      stage(h('span', { class: 'tdd-tests' }, t.tests, h('span', { class: 'tdd-lock' }, t.locked)),
+        list,
+        h('div', { class: 'sim-row' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { gateNote.hidden = false; } }, t.change)),
+        gateNote,
+        h('details', { class: 'more' }, h('summary', {}, t.show), codeView(TESTS)))),
+    panel.el));
   const first = runTdd(STUB, lang);
   paint(first, state);
   lastKey = resultKey(first);

@@ -1,0 +1,23 @@
+.cn-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 640px) { .cn-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; } }
+.cn-stage { margin: 0; display: grid; gap: 8px; align-content: start; }
+.cn-w { font: 800 var(--fs-lg)/1 var(--font-display); font-stretch: 104%; }
+.cn-0 { fill: var(--paper-2); }
+.cn-1 { fill: var(--rule-strong); }
+.cn-2 { fill: var(--l-verification); }
+.cn-hit { fill: var(--bad); }
+.cn-k1 { --k: var(--rule-strong); } .cn-k2 { --k: var(--l-verification); }
+.cn-stage.never { opacity: .45; }
+.cn-gauge { display: grid; gap: 4px; font-size: var(--fs-sm); line-height: 1.3; }
+.cn-gauge span { color: var(--ink-2); font-size: var(--fs-xs); }
+.cn-bar { position: relative; height: 10px; background: var(--paper-2); }
+.cn-bar i { display: block; height: 100%; background: var(--ok); }
+.cn-bar i.bad { background: var(--bad); }
+.cn-bar u { position: absolute; inset-block: -3px; border-left: 2px solid var(--ink); }
+.cn-gauge.off .cn-bar { background: repeating-linear-gradient(135deg, var(--paper-2) 0 5px, var(--paper) 5px 9px); }
+.cn-gauge.off b { color: var(--ink-3); }
+.cn-gauge.crossed b { color: var(--bad); }
+.cn-decision { margin: 0; font-weight: 700; font-size: var(--fs-ui); }
+.cn-stage.rollback .cn-decision { color: var(--bad); }
+.cn-stage.promote .cn-decision { color: var(--ok); }
+.cn-stage:not(.rollback, .promote) .cn-decision { color: var(--ink-3); font-weight: 400; }

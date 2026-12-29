@@ -1,30 +1,27 @@
 import { illustrations } from '../../data/simulation-copy';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, highlight, rich, sleep, reducedMotion, type Lang } from './kit';
+import { bench, h, highlight, rich, sleep, reducedMotion, type Lang } from './kit';
 import { LEAN_EXAMPLES, type LeanExample } from '../engine/lean';
 
 const KWS = new Set(['def', 'theorem', 'example', 'by', 'with', 'if', 'then', 'else', 'fun', 'match', 'induction', 'simp', 'omega', 'unfold', 'split', 'rw', 'exact', 'intro', 'decide', 'Nat', 'List']);
 const T = {
   en: {
-    intro: 'In Lean 4, you prove a theorem step by step with tactics. After each step, the Infoview shows known facts (above ⊢) and open goals until a small kernel checks the proof.',
-    example: 'Example', prev: '◀ Back', next: 'Next ▶', play: '▶ Play proof', reset: '↺ Reset', or: 'or click a line with a coloured number',
-    infoview: 'Lean Infoview', idle: 'With "Next ▶" the cursor moves through the proof. Here Lean shows what it knows at that point and what is still to show.',
+    example: 'Example', prev: 'Back', next: 'Next', play: 'Play proof', reset: 'Reset', or: 'or click a line with a coloured number',
+    infoview: 'Lean Infoview', idle: 'Click **Next**. Here Lean shows what it knows at this line (above ⊢) and what is still to prove (after ⊢).',
     goal: '1 goal', goals: (n: number) => `${n} goals`, noGoals: 'No goals', caseWord: 'case',
-    note: 'Honest note: Lean itself does not run in the browser. The code is real Lean 4; the goal states are transcribed from what the Infoview shows (error messages slightly shortened). Try it all at live.lean-lang.org.',
+    note: 'Lean does not run in the browser. The code is real Lean 4, and the goal states are transcribed from the Infoview (error messages slightly shortened). Try it at live.lean-lang.org.',
   },
   de: {
-    intro: EXERCISE_DE.lean.intro,
-    example: 'Beispiel', prev: '◀ Zurück', next: 'Weiter ▶', play: '▶ Beweis abspielen', reset: '↺ Zurücksetzen', or: 'oder auf eine Zeile mit farbiger Nummer klicken',
-    infoview: 'Lean Infoview', idle: 'Mit „Weiter ▶“ wandert der Cursor durch den Beweis. Hier erscheint dann, was Lean an dieser Stelle weiß und was noch zu zeigen ist.',
+    example: 'Beispiel', prev: 'Zurück', next: 'Weiter', play: 'Beweis abspielen', reset: 'Zurücksetzen', or: 'oder auf eine Zeile mit farbiger Nummer klicken',
+    infoview: 'Lean Infoview', idle: 'Klicke auf **Weiter**. Hier zeigt Lean, was es an dieser Zeile weiß (über ⊢) und was noch zu beweisen ist (nach ⊢).',
     goal: '1 goal', goals: (n: number) => `${n} goals`, noGoals: 'No goals', caseWord: 'case',
-    note: EXERCISE_DE.lean.note,
+    note: 'Lean läuft nicht im Browser. Der Code ist echtes Lean 4, die Goal States sind aus dem Infoview übernommen (Fehlermeldungen leicht gekürzt). Probiere es unter live.lean-lang.org aus.',
   },
 };
 
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
   const S = { ex: LEAN_EXAMPLES[0]!, idx: -1, run: 0 };
-  const desc = h('div', { class: 'sim-callout' });
+  const desc = h('div', { class: 'sim-hint' });
   const file = h('div', { class: 'sim-card-title' });
   const code = h('div');
   const pos = h('div', { class: 'sim-card-title' }, t.infoview);
@@ -32,25 +29,19 @@ export function mount(root: HTMLElement, lang: Lang) {
   const note = h('div', { class: 'sim-callout', hidden: true });
   const prev = h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.run++; go(Math.max(-1, S.idx - 1)); } }, t.prev);
   const next = h('button', { class: 'btn', type: 'button', onclick: () => { S.run++; go(Math.min(S.ex.steps.length - 1, S.idx + 1)); } }, t.next);
-  const chips = h('div', { class: 'sim-row', role: 'group', 'aria-label': t.example });
-  LEAN_EXAMPLES.forEach((e, i) => chips.append(h('button', { class: 'btn ghost sm', type: 'button', 'aria-pressed': i === 0, onclick: (ev: Event) => {
+  const chips = h('div', { class: 'sim-choices', role: 'group', 'aria-label': t.example });
+  LEAN_EXAMPLES.forEach((e, i) => chips.append(h('button', { class: 'btn ghost sm', type: 'button', 'aria-pressed': String(i === 0), onclick: (ev: Event) => {
     S.ex = e;
     chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === ev.currentTarget)));
     load();
   } }, e.name[lang])));
 
-  root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, t.intro),
-    chips, desc,
-    h('div', { class: 'sim-row' }, prev, next,
-      h('button', { class: 'btn', type: 'button', onclick: () => play() }, t.play),
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.run++; go(-1); } }, t.reset),
-      h('span', { class: 'sim-hint' }, t.or)),
-    h('div', { class: 'sim-cols' },
-      h('div', { class: 'sim-card' }, file, code),
-      h('div', {}, h('div', { class: 'sim-card sim-iv' }, pos, body), note)),
-    h('p', { class: 'sim-hint' }, t.note),
-  ));
+  root.append(h('div', { class: 'sim' }, bench([
+    h('p', { class: 'sim-stage-title' }, t.example), chips, desc,
+    h('div', { class: 'sim-row' }, prev, next),
+    h('div', { class: 'sim-row' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => play() }, t.play), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { S.run++; go(-1); } }, t.reset)),
+    h('span', { class: 'sim-hint' }, t.or),
+  ], h('div', { class: 'sim-stage' }, file, code), h('div', { class: 'sim-stage sim-iv' }, pos, body), note, h('p', { class: 'small muted', style: 'margin:0' }, t.note))));
 
   async function play() {
     const id = ++S.run;
@@ -92,7 +83,7 @@ export function mount(root: HTMLElement, lang: Lang) {
     next.disabled = i >= e.steps.length - 1;
     if (!st) {
       pos.textContent = t.infoview;
-      body.replaceChildren(h('span', { class: 'sim-hint' }, t.idle));
+      body.replaceChildren(h('span', { class: 'sim-hint' }, ...rich(t.idle)));
       note.hidden = true;
       return;
     }

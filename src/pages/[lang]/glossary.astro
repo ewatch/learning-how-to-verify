@@ -3,33 +3,98 @@ import Base from '../../layouts/Base.astro';
 import { GLOSSARY_COPY } from '../../data/page-copy';
 import type { Locale } from '../../data/types';
 import { GLOSSARY } from '../../data/glossary';
-import { PRACTICE_BY_ID } from '../../data/practices';
+import { PRACTICES, PRACTICE_BY_ID } from '../../data/practices';
+import { LAYERS } from '../../data/taxonomy';
+import { TERMS, termAnchor } from '../../data/terms';
 import { href } from '../../i18n/ui';
+import { inline } from '../../lib/inline';
 import { langPaths } from '../../lib/paths';
 export const getStaticPaths = langPaths;
 const { lang } = Astro.props as { lang: Locale };
 const en = lang === 'en';
 const terms = [...GLOSSARY].sort((a, b) => a.term[lang].localeCompare(b.term[lang], lang));
+const count = GLOSSARY.length + Object.values(TERMS).reduce((n, list) => n + list.length, 0);
 ---
 <Base lang={lang} path="glossary/" md={`/${lang}/glossary/index.md`} nav="glossary" title={en ? 'Glossary' : 'Glossar'} description={GLOSSARY_COPY.description[lang]}>
-  <div class="wrap narrow">
-    <header>
+  <div class="wrap">
+    <header class="top">
       <h1>{en ? 'Glossary' : 'Glossar'}</h1>
       <p class="lede">{GLOSSARY_COPY.intro[lang]}</p>
+      <div class="find" hidden>
+        <label for="gl-find">{en ? `Filter ${count} terms` : `${count} Begriffe filtern`}</label>
+        <input id="gl-find" type="search" autocomplete="off" />
+        <p class="small muted" role="status" data-none={en ? 'No term matches.' : 'Kein Begriff passt.'}></p>
+      </div>
+      <nav aria-label={GLOSSARY_COPY.byPractice[lang]}>
+        <a href="#general">{GLOSSARY_COPY.general[lang]}</a>
+        {LAYERS.map((l) => <a href={`#words-${l.id}`} style={`--c: var(--l-${l.id})`}>{l.name[lang]}</a>)}
+      </nav>
     </header>
-    <dl>
-      {terms.map((x) => (
-        <div id={x.id} class="term">
-          <dt>{x.term[lang]}</dt>
-          <dd>{x.def[lang]} {x.see && <a href={href(lang, `practices/${x.see}/`)}>→ {PRACTICE_BY_ID.get(x.see)!.name[lang]}</a>}</dd>
-        </div>
-      ))}
-    </dl>
+
+    <section class="block" id="general">
+      <h2>{GLOSSARY_COPY.general[lang]}</h2>
+      <dl>
+        {terms.map((x) => (
+          <div id={x.id} class="term">
+            <dt>{x.term[lang]}</dt>
+            <dd>{x.def[lang]} {x.see && <a href={href(lang, `practices/${x.see}/`)}>→ {PRACTICE_BY_ID.get(x.see)!.name[lang]}</a>}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    {LAYERS.map((l) => (
+      <section class="block" id={`words-${l.id}`} style={`--c: var(--l-${l.id})`}>
+        <h2>{l.name[lang]}</h2>
+        {PRACTICES.filter((p) => p.layer === l.id).map((p) => (
+          <div class="practice">
+            <h3><a href={href(lang, `practices/${p.id}/`)}>{p.name[lang]}</a></h3>
+            <dl>
+              {TERMS[p.id]!.map((x, i) => (
+                <div id={termAnchor(p.id, i)} class="term"><dt set:html={inline(x.term[lang])} /><dd set:html={inline(x.def[lang])} /></div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </section>
+    ))}
   </div>
 </Base>
+<script>
+  const box = document.querySelector<HTMLElement>('.find')!, input = box.querySelector('input')!, status = box.querySelector<HTMLElement>('[role=status]')!;
+  const terms = [...document.querySelectorAll<HTMLElement>('.term')].map((el) => ({ el, text: el.textContent!.toLowerCase() }));
+  const groups = [...document.querySelectorAll<HTMLElement>('.practice, .block')];
+  box.hidden = false;
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    for (const { el, text } of terms) el.hidden = !text.includes(q);
+    // a practice or a layer without a match disappears as a whole
+    for (const g of groups) g.hidden = !g.querySelector('.term:not([hidden])');
+    status.textContent = terms.some((x) => !x.el.hidden) ? '' : status.dataset.none!;
+  });
+</script>
 <style>
-  .term { padding: 12px 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 80px; }
-  .term:target { background: color-mix(in srgb, var(--warn) 10%, transparent); }
-  dt { font-weight: 700; font-family: var(--font-display); font-size: var(--fs-lg); }
-  dd { margin: 4px 0 0; color: var(--ink-2); }
+  .top { margin-block-end: 12px; }
+  .find { display: grid; gap: 6px; max-width: 26rem; margin-block: 20px 16px; }
+  .find label { font-weight: 700; font-size: var(--fs-ui); }
+  .find input { font: inherit; padding: 10px 12px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--card); color: var(--ink); }
+  .find p { margin: 0; min-height: 1.4em; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav a { padding: 5px 12px; border: 1.5px solid var(--rule-strong); border-inline-start: 8px solid var(--c, var(--ink)); color: var(--ink); text-decoration: none; font-size: var(--fs-ui); }
+  nav a:hover { border-color: var(--ink); border-inline-start-color: var(--c, var(--ink)); }
+  .block { border-top: 6px solid var(--c, var(--ink)); padding-top: 18px; margin-top: 44px; scroll-margin-top: 80px; }
+  .block > h2 { margin: 0 0 20px; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 20px 34px; }
+  .practice { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 10px 32px; padding-block: 20px; border-top: 1px solid var(--rule); }
+  .block > h2 + .practice { border-top: 0; padding-top: 0; }
+  .practice h3 { margin: 0; font-size: var(--fs-lg); line-height: 1.25; }
+  .practice h3 a { color: var(--ink); }
+  .practice dl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .term { scroll-margin-top: 90px; }
+  .term:target { background: var(--hi); color: var(--hi-ink); outline: 8px solid var(--hi); }
+  .term:target :is(dd, a) { color: inherit; }
+  dt { font: 750 var(--fs-body)/1.25 var(--font-display); overflow-wrap: anywhere; }
+  dd { margin: 3px 0 0; color: var(--ink-2); font-size: var(--fs-ui); line-height: 1.45; }
+  [hidden] { display: none; }
+  @media (max-width: 760px) { .practice { grid-template-columns: minmax(0, 1fr); } }
 </style>

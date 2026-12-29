@@ -41,7 +41,7 @@ const cat = (...parts: Bi<string[]>[]): Bi<string[]> => ({ en: parts.flatMap((p)
 
 export const LEAN_EXAMPLES: LeanExample[] = [
   {
-    id: 'never-dearer', name: { en: '🏷️ A discount never makes it dearer', de: '🏷️ Rabatt macht nie teurer' }, file: 'Discount.lean',
+    id: 'never-dearer', name: { en: 'A discount never makes it dearer', de: 'Rabatt macht nie teurer' }, file: 'Discount.lean',
     desc: {
       en: 'From 100 € the pet shop gives 10 % off. Claim: the discounted price is at most the original price **for every price**. `Nat` (natural numbers) counts whole euros, division rounds down.',
       de: 'Ab 100 € gibt der Tiershop 10 % Rabatt. Behauptung: Der Preis mit Rabatt ist **für jeden Preis** höchstens so hoch wie der ursprüngliche. `Nat` (natürliche Zahlen) zählt ganze Euro, die Division rundet ab.',
@@ -66,7 +66,7 @@ export const LEAN_EXAMPLES: LeanExample[] = [
     ],
   },
   {
-    id: 'saves-ten', name: { en: '💰 From 100 € you save ≥ 10 €', de: '💰 Ab 100 € spart man ≥ 10 €' }, file: 'Discount.lean',
+    id: 'saves-ten', name: { en: 'From 100 € you save ≥ 10 €', de: 'Ab 100 € spart man ≥ 10 €' }, file: 'Discount.lean',
     desc: {
       en: 'A statement with a **hypothesis**: if the price is at least 100 €, you save at least 10 €. The hypothesis `h` is available as an assumption.',
       de: 'Eine Aussage mit **Voraussetzung**: Wenn der Preis mindestens 100 € beträgt, spart man mindestens 10 €. Die Voraussetzung `h` steht als Annahme zur Verfügung.',
@@ -84,7 +84,7 @@ export const LEAN_EXAMPLES: LeanExample[] = [
     ],
   },
   {
-    id: 'false-claim', name: { en: '❌ A false claim', de: '❌ Falsche Behauptung' }, file: 'Discount.lean', fails: true,
+    id: 'false-claim', name: { en: 'A false claim', de: 'Falsche Behauptung' }, file: 'Discount.lean', fails: true,
     desc: {
       en: 'What happens when the claim is **not true**? Here we claim that the discounted price is *always* lower. Lean cannot be talked into it: the proof fails exactly at the case where the claim is false.',
       de: 'Was passiert, wenn die Behauptung **nicht stimmt**? Hier wird behauptet, mit Rabatt sei es *immer* billiger. Lean lässt sich nicht überreden: Der Beweis scheitert genau an dem Fall, in dem die Aussage falsch ist.',
@@ -114,7 +114,7 @@ export const LEAN_EXAMPLES: LeanExample[] = [
     ],
   },
   {
-    id: 'baskets', name: { en: '🛒 Merging baskets', de: '🛒 Warenkörbe zusammenlegen' }, file: 'Basket.lean',
+    id: 'baskets', name: { en: 'Merging baskets', de: 'Warenkörbe zusammenlegen' }, file: 'Basket.lean',
     desc: {
       en: 'A basket is a list of prices in cents. Claim: merging two baskets (`++`) gives the same total as adding the two totals, for **lists of any length**. That needs **induction**, which Lean supports directly.',
       de: 'Ein Warenkorb ist eine Liste von Preisen in Cent. Behauptung: Legt man zwei Warenkörbe zusammen (`++`), ist die Summe gleich der Summe der beiden Einzelsummen, und zwar für **Listen jeder Länge**. Dafür braucht man **Induktion**, die Lean direkt unterstützt.',

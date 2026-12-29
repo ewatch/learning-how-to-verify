@@ -5,6 +5,7 @@ import { HOME } from '../data/home';
 import { TECHNIQUES, TECHNIQUES_COPY } from '../data/techniques';
 import { ABOUT_COPY, GLOSSARY_COPY, GUIDES_INDEX_COPY, LIFECYCLE_COPY, STACK_COPY } from '../data/page-copy';
 import { GLOSSARY } from '../data/glossary';
+import { TERMS } from '../data/terms';
 import { GUIDES } from '../data/guides';
 import { SOURCES } from '../data/sources';
 import { TOOLS } from '../data/tools';
@@ -100,7 +101,8 @@ export function glossaryMarkdown(loc: Locale): string {
   const terms = [...GLOSSARY].sort((a, b) => a.term[loc].localeCompare(b.term[loc], loc));
   const out = [`# ${loc === 'en' ? 'Glossary' : 'Glossar'}`, '', GLOSSARY_COPY.description[loc], ''];
   for (const x of terms) out.push(`- **${x.term[loc]}**: ${x.def[loc]}${x.see ? ` (${link(loc, x.see)})` : ''}`);
-  out.push('');
+  out.push('', `## ${GLOSSARY_COPY.byPractice[loc]}`, '');
+  for (const p of PRACTICES) out.push(`### ${link(loc, p.id)}`, '', ...(TERMS[p.id] ?? []).map((x) => `- **${x.term[loc]}**: ${x.def[loc]}`), '');
   return out.join('\n');
 }
 

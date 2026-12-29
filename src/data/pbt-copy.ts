@@ -24,7 +24,7 @@ const how = (v: V, lang: Lang) => METHOD[lang][v.method] ?? METHOD[lang].cumulat
 
 export const PBT_COPY = {
   en: {
-    intro: 'The simulator splits a cart discount (in cents) across the pets in the cart. Each pet gets a share in proportion to its price. The prices are the "weights". Pick an implementation and a property, then generate random carts. When a cart breaks the property, the tool shrinks it to the smallest cart that still fails.',
+    stage: 'Random carts checked', discount: 'Discount', exact: 'exact shares', codeOf: 'Show the code',
     impl: 'Implementation', prop: 'Property', run: 'Generate 200 carts', seed: 'Seed', newSeed: 'New seed',
     props: { sum: 'Shares add up to the discount', bound: 'No share exceeds its weight', nonneg: 'No share is negative', length: 'One share per pet' },
     tried: 'Generated inputs', shrink: 'Shrinking', step: 'step', minimal: 'minimal', noShrink: 'No counterexample, so nothing to shrink.',
@@ -60,7 +60,7 @@ export const PBT_COPY = {
     },
   },
   de: {
-    intro: 'Der Simulator verteilt einen Rabatt in Cent auf die Tiere im Warenkorb. Jedes Tier bekommt einen Anteil im Verhältnis zu seinem Preis. Die Preise sind die Gewichte (weights). Wähle eine Implementierung. Wähle eine Property. Erzeuge zufällige Warenkörbe. Wenn ein Fall fehlschlägt, sucht das Tool mit Shrinking nach einem kleineren Gegenbeispiel.',
+    stage: 'Geprüfte Zufalls-Warenkörbe', discount: 'Rabatt', exact: 'exakte Anteile', codeOf: 'Code ansehen',
     impl: 'Implementierung', prop: 'Property', run: '200 Warenkörbe erzeugen', seed: 'Seed', newSeed: 'Neuer Seed',
     props: { sum: 'Anteile ergeben genau den Rabatt', bound: 'Kein Anteil übersteigt sein Gewicht', nonneg: 'Kein Anteil ist negativ', length: 'Ein Anteil pro Tier' },
     tried: 'Erzeugte Eingaben', shrink: 'Shrinking', step: 'Schritt', minimal: 'minimal', noShrink: 'Kein Gegenbeispiel, also nichts zu verkleinern.',

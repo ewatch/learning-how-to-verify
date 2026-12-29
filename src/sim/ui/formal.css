@@ -1,0 +1,16 @@
+.fm-life { stroke: var(--rule-strong); stroke-width: 1.5; stroke-dasharray: 3 4; } .fm-life.db { stroke: var(--ink); stroke-width: 3; stroke-dasharray: none; }
+.fm-go { stroke: var(--ink); stroke-width: 2.5; } .fm-go.bad { stroke: var(--bad); } .fm-tip { fill: var(--ink); } .fm-tip.bad { fill: var(--bad); } .fm-tip.back { fill: var(--l-static); }
+.fm-back { fill: none; stroke: var(--l-static); stroke-width: 2; stroke-dasharray: 5 4; }
+.fm-dot { fill: var(--ink); }
+.sim-plot text.fm-label { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; } .sim-plot text.fm-label.no { fill: var(--bad); font-weight: 700; }
+.fm-own { fill: var(--ok); stroke: var(--paper); stroke-width: 1.5; } .fm-own.bad { fill: var(--bad); } .sim-plot text.fm-own-t { fill: var(--card); font-weight: 700; }
+.fm-s0 { fill: none; stroke: var(--rule-strong); } .fm-s1 { fill: var(--l-verification); } .fm-bad { fill: var(--bad); } .fm-k { --k: var(--l-verification); }
+.fm-moves { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--rule); padding-top: 10px; }
+.fm-moves p { margin: 0; font-weight: 700; font-size: var(--fs-ui); flex-basis: 100%; } .fm-moves p.bad { color: var(--bad); }
+.fm-undo { margin-inline-start: auto; }
+/* the array of the loop example: bars around zero, the scanned part filled, m as a line */
+.iv-bar { fill: var(--paper-2); stroke: var(--rule-strong); } .iv-bar.seen { fill: var(--l-static); stroke: var(--l-static); } .iv-bar.cur { stroke: var(--ink); stroke-width: 3; }
+.iv-m { stroke: var(--bad); stroke-width: 3; } .sim-plot text.iv-m-t { fill: var(--bad); font-weight: 700; }
+.iv-facts { margin: 0; display: grid; gap: 2px; font-size: var(--fs-ui); }
+.sim-obls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 10px; }
+.wp-in { display: grid; gap: 4px; font-size: var(--fs-ui); font-weight: 700; width: 100%; } .sim .wp-in :is(input, select) { width: 100%; font: var(--fs-ui)/1.4 var(--font-mono); padding: 7px 9px; }

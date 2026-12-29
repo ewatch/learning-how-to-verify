@@ -1,4 +1,4 @@
-.ld-chart { --vz-max: 520px; }
+.ld-chart { --vz-max: 660px; }
 .ld-svg text { font: 15px var(--font-body); fill: var(--ink-2); }
 .ld-svg text.bad { fill: var(--bad); }
 .ld-svg text.q { fill: var(--l-review); }

@@ -1,0 +1,13 @@
+.fz-lane { display: grid; gap: 8px; }
+.fz-lane + .fz-lane { margin-top: 10px; }
+.fz-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.fz-stats { margin-inline-start: auto; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fz-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(4.4rem, 1.6fr); gap: 4px; align-items: end; }
+.fz-ladder li { margin: 0; display: grid; place-items: center; height: 46px; border: 1.5px dashed var(--rule-strong); color: var(--ink-3); background: var(--card); }
+.fz-ladder li code { background: none; padding: 0; color: inherit; font: 700 var(--fs-lg)/1 var(--font-mono); }
+.fz-ladder li.on { background: var(--l-static); border: 1.5px solid var(--l-static); color: var(--card); }
+.fz-ladder li.boom { font-weight: 700; font-size: var(--fs-sm); }
+.fz-ladder li.boom.on { background: var(--bad); border-color: var(--bad); color: var(--card); }
+.fz-last { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.fz-a { fill: none; stroke: var(--rule-strong); stroke-width: 3; } .fz-b { fill: none; stroke: var(--l-static); stroke-width: 3; } .fz-boom { fill: var(--bad); stroke: var(--paper); stroke-width: 2; }
+@media (max-width: 560px) { .fz-ladder { gap: 3px; } .fz-ladder li code { white-space: nowrap; letter-spacing: -.12em; font-size: var(--fs-body); } }

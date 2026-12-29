@@ -1,7 +1,5 @@
-import { illustrations } from '../../data/simulation-copy';
-import { EXERCISE_DE } from '../../data/exercise-copy';
-import { h, codeView, codeEditor, pill, roleTag, resultPanel, type Lang, type ResultView } from './kit';
-import { stepper } from './trace';
+import { h, codeView, codeEditor, roleTag, resultPanel, stage, type Lang, type ResultView } from './kit';
+import './regression.css';
 import { incidentReplay, OLD_CODE, FIXED_CODE, CHANGED_LINE, START_TEST, SAMPLE_TEST, checkRegression, regressionOutcome, regressionReport, type RegressionResult, type RegressionOutcome } from '../engine/regression';
 
 type RV = RegressionOutcome['values'];
@@ -77,53 +75,51 @@ export function regressionView(o: RegressionOutcome, report: string, lang: Lang)
 
 const T = {
   en: {
-    intro: 'Bug report: Ben reserved Rex although Anna already had, because his pet id was `"rex "` with a trailing space. Write one test that fails on the old code and passes on the fix.',
-    diff: 'Old (red) vs. fixed (green)', test: 'Your test', run: 'Run on old and fixed', hint: 'Show a sample test', label: 'regression test',
-    failsOld: 'fails on old', passesFix: 'passes on fix', passesOld: 'passes on old', failsFix: 'fails on fix',
+    report: 'Bug report: Anna reserved Rex. Then Ben reserved Rex too.', old: 'Old code', fixed: 'Fixed code', twice: 'Rex is reserved twice', once: 'Ben gets “taken”', space: 'Yellow: a space at the end of the pet id',
+    diff: 'The fix', test: 'Your test', run: 'Run on old and fixed', hint: 'Show a sample test', label: 'regression test',
+    must: ['must fail', 'must pass'], state: { idle: 'not run', failed: 'fails', passed: 'passes' }, goal: 'A regression test needs both lights',
   },
   de: {
-    intro: EXERCISE_DE.regression.intro,
-    diff: 'Alt (rot) vs. korrigiert (grün)', test: 'Dein Test', run: 'Auf alt und Fix ausführen', hint: 'Beispieltest zeigen', label: 'Regressionstest',
-    failsOld: 'scheitert auf alt', passesFix: 'besteht auf Fix', passesOld: 'besteht auf alt', failsFix: 'scheitert auf Fix',
+    report: 'Fehlerbericht: Anna reservierte Rex. Danach reservierte auch Ben Rex.', old: 'Alter Code', fixed: 'Korrigierter Code', twice: 'Rex ist doppelt reserviert', once: 'Ben bekommt „taken“', space: 'Gelb: ein Leerzeichen am Ende der Tier-ID',
+    diff: 'Der Fix', test: 'Dein Test', run: 'Auf alt und Fix ausführen', hint: 'Beispieltest zeigen', label: 'Regressionstest',
+    must: ['muss scheitern', 'muss bestehen'], state: { idle: 'nicht gelaufen', failed: 'scheitert', passed: 'besteht' }, goal: 'Ein Regressionstest braucht beide Lichter',
   },
 };
 
-const withCode = (s: string) => s.split('`').map((p, i) => (i % 2 ? h('code', {}, p) : p));
-
 export function mount(root: HTMLElement, lang: Lang) {
   const t = T[lang];
-  const frames = incidentReplay();
-  const labels = illustrations[lang];
   let code = START_TEST;
   let ed: Awaited<ReturnType<typeof codeEditor>> | undefined;
-  const editHost = h('div', { class: 'tdd-edit', style: 'border:1px solid var(--rule); border-radius:5px; overflow:hidden' });
-  const badges = h('div', { class: 'sim-row', 'aria-live': 'polite' });
+  const editHost = h('div', { class: 'rg-edit' });
   const panel = resultPanel(lang);
-  const msgs = h('div', { class: 'sim-hint' });
+  const lamps = [t.old, t.fixed].map((name, i) => {
+    const state = h('b', {}, t.state.idle);
+    return { state, el: h('div', { class: 'rg-lamp' }, h('i', { 'aria-hidden': 'true' }), h('span', {}, name, h('small', {}, t.must[i]!)), state) };
+  });
+
+  // the incident, replayed with the same two functions that the test runs against
+  const incident = h('div', { class: 'rg-incident' }, ...incidentReplay().map((frames, j) => h('div', { class: `rg-book ${j ? 'ok' : 'bad'}` },
+    h('p', {}, h('b', {}, j ? t.fixed : t.old)),
+    h('ol', {}, ...[['Anna', 'rex'], ['Ben', 'rex ']].map(([who, id], i) => h('li', { class: frames[i]!.accepted ? '' : 'no' }, h('code', {}, id.trim(), id.endsWith(' ') ? h('mark', {}, '\u00a0') : null), h('span', {}, who), h('i', { 'aria-hidden': 'true' }, frames[i]!.accepted ? '✓' : '✗')))),
+    h('p', { class: 'rg-sum' }, j ? t.once : t.twice))));
 
   function run() {
     code = ed ? ed.get() : code;
     const r: RegressionResult = checkRegression(code, lang);
-    badges.replaceChildren(
-      r.old.failed ? pill('ok', `✓ ${t.failsOld}`) : pill('bad', `✗ ${t.passesOld}`),
-      r.fixed.failed ? pill('bad', `✗ ${t.failsFix}`) : pill('ok', `✓ ${t.passesFix}`));
-    msgs.textContent = r.verdict === 'fix-fails' ? (r.fixed.msg ?? '') : '';
+    [r.old, r.fixed].forEach((side, i) => {
+      lamps[i]!.state.textContent = side.failed ? t.state.failed : t.state.passed;
+      lamps[i]!.el.className = `rg-lamp ${side.failed === (i === 0) ? 'ok' : 'bad'}`;
+    });
     panel.show(regressionView(regressionOutcome(code, r), regressionReport(code, checkRegression(code, 'en')), lang));
   }
 
   root.append(h('div', { class: 'sim' },
-    h('p', { class: 'sim-intro' }, ...withCode(t.intro)),
-    stepper(lang, labels.replay, 2, i => h('div', {}, h('code', {}, i ? 'Ben → "rex␠"' : 'Anna → "rex"'),
-      ...frames.map((side, j) => h('div', { class: 'branch' }, j ? labels.fixed : labels.old,
-        ' · ' + (side[i]!.accepted ? labels.accepted : labels.rejected) + ' · ', h('code', {}, JSON.stringify(side[i]!.keys).replaceAll(' ', '␠')))))),
-    h('div', { class: 'sim-card' }, h('div', { class: 'sim-card-title' }, t.diff), codeView(OLD_CODE, [], { line: CHANGED_LINE, code: FIXED_CODE })),
-    h('div', { class: 'sim-card' },
-      h('div', { class: 'sim-card-title' }, t.test),
-      editHost,
-      h('div', { class: 'sim-row', style: 'margin-top:8px' },
+    h('div', { class: 'rg-top' }, stage(t.report, incident, h('p', { class: 'small muted', style: 'margin:0' }, t.space)), stage(t.diff, codeView(OLD_CODE, [], { line: CHANGED_LINE, code: FIXED_CODE }))),
+    h('div', { class: 'rg-top' },
+      stage(t.test, editHost, h('div', { class: 'sim-row' },
         h('button', { class: 'btn', type: 'button', onclick: run }, t.run),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => { ed?.set(SAMPLE_TEST); code = SAMPLE_TEST; run(); } }, t.hint, ' ', roleTag('correct', lang))),
-      h('div', { style: 'margin-top:8px' }, badges), msgs),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => { ed?.set(SAMPLE_TEST); code = SAMPLE_TEST; run(); } }, t.hint, ' ', roleTag('correct', lang)))),
+      stage(t.goal, h('div', { class: 'rg-lamps', 'aria-live': 'polite' }, ...lamps.map((l) => l.el)))),
     panel.el));
   codeEditor(editHost, START_TEST, (s) => { code = s; }, t.label).then((e) => { ed = e; });
 }

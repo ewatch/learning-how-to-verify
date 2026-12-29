@@ -1,13 +1,24 @@
-.lint-find { display: grid; gap: 4px; }
-.lint-row { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 4px 8px; border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 7%, transparent); border-radius: 0 6px 6px 0; font-size: var(--fs-sm); }
-.lint-row code { font-size: var(--fs-code); overflow-wrap: anywhere; }
-.lint-row mark { background: color-mix(in srgb, var(--bad) 30%, transparent); color: inherit; }
-.lint-editor { border: 1px solid var(--rule-strong); border-radius: 6px; overflow: hidden; }
+.sim-gates label.plain { grid-template-columns: auto 1fr; } .sim-gates label.plain code { background: none; padding: 0; overflow-wrap: anywhere; }
+.lint-find { display: grid; gap: 6px; }
+.lint-row { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 1px 12px; padding: 8px 12px; background: var(--card); box-shadow: inset 5px 0 0 var(--bad); font-size: var(--fs-sm); }
+.lint-row > :not(b) { grid-column: 2; } .lint-row > b { grid-row: 1; }
+.lint-row code { font-size: var(--fs-code); overflow-wrap: anywhere; background: none; padding: 0; } .lint-row .lint-id { color: var(--ink-2); }
+.lint-row mark, .lint-out mark { background: color-mix(in srgb, var(--bad) 28%, transparent); color: inherit; }
+.lint-editor { border: 1px solid var(--rule); overflow: hidden; }
 .lint-editor .sim-textarea { width: 100%; min-height: 240px; font-family: var(--font-mono); }
-.lint-rules { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.lint-rules label { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-sm); }
-.lint-two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.lint-out { border: 2px solid var(--rule-strong); border-radius: 8px; padding: 10px; display: grid; gap: 6px; align-content: start; }
-.lint-out.bad { border-color: var(--bad); }
-.lint-out.ok { border-color: var(--ok); }
+.li-run { fill: var(--ink); } .sim-plot text.li-run-t { fill: var(--paper); }
+.li-wait { fill: var(--paper-2); stroke: var(--rule-strong); stroke-dasharray: 4 3; } .li-save { fill: color-mix(in srgb, var(--l-static) 40%, var(--card)); }
+.li-bang { stroke: var(--bad); stroke-width: 5; } .li-back { fill: none; stroke: var(--ok); stroke-width: 2.5; }
+.sim-plot text.li-bad { fill: var(--bad); } .sim-plot text.li-ok { fill: var(--ok); }
+.lint-two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-block: 14px; }
+.lint-road { border: 1px solid var(--rule); background: var(--paper); padding: 14px 16px; display: grid; gap: 10px; align-content: start; } .lint-road p { margin: 0; font-size: var(--fs-ui); }
+.lint-sign { color: var(--ink-2); }
+/* the road to main: open next to a sign, or shut by a barrier */
+.lint-gap { display: flex; align-items: center; gap: 0; height: 40px; }
+.lint-gap::before, .lint-gap::after { content: ''; height: 6px; background: var(--ink); flex: 1; }
+.lint-gap i { flex: none; inline-size: 10px; block-size: 40px; background: var(--bad); }
+.lint-gap span { order: 4; padding-inline-start: 10px; font-weight: 700; }
+.lint-road.open .lint-gap i { block-size: 6px; background: var(--ink); } .lint-road.shut .lint-gap::after { background: repeating-linear-gradient(90deg, var(--rule-strong) 0 5px, transparent 5px 10px); }
+.lint-out { display: grid; gap: 4px; font-size: var(--fs-sm); } .lint-out > b { font: 750 var(--fs-lg)/1.3 var(--font-display); }
+.lint-out.bad > b { color: var(--bad); } .lint-out.ok > b { color: var(--ok); }
 .lint-out[hidden] { display: none; }
